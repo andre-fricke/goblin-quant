@@ -2,6 +2,10 @@
 
 import logging
 import os
+import queue
+import shutil
+import threading
+import time
 import sys
 import tempfile
 from pathlib import Path
@@ -11,9 +15,19 @@ import AppKit as kit
 import Foundation
 import ServiceManagement as sm
 import certifi
+import objc
+import updater
 
 import goblinquant as g
 from dashboard import Dashboard
+
+
+def message(exc):
+    if isinstance(exc, PermissionError):
+        return "Cannot replace this copy. Move it to ~/Applications and reopen it."
+    if isinstance(exc, ValueError):
+        return str(exc)
+    return f"{type(exc).__name__}. Check your network or see market.log. The current app is unchanged."
 
 
 class GoblinQuantMenu(Foundation.NSObject):
@@ -21,20 +35,32 @@ class GoblinQuantMenu(Foundation.NSObject):
         self.dashboard = dashboard
         self.item = kit.NSStatusBar.systemStatusBar().statusItemWithLength_(kit.NSVariableStatusItemLength)
         self.item.button().setTitle_("GQ")
+        self.results = queue.SimpleQueue()
+        self.updating = self.prompting = False
+        self.available = None
+        self.next_update = 0
         menu = kit.NSMenu.alloc().init()
+        menu.setAutoenablesItems_(False)
         for title, action in [("GoblinQuant", None), ("Open Dashboard", "open:"),
+                              ("Check for Updates…", "update:"),
                               ("Start at Login", "login:"), ("Quit GoblinQuant", "quit:")]:
             entry = menu.addItemWithTitle_action_keyEquivalent_(title, action, "")
             if action:
                 entry.setTarget_(self)
             if action == "login:":
                 self.login_entry = entry
+            elif action == "update:":
+                self.update_entry = entry
             elif not action:
+                entry.setEnabled_(False)
                 self.info = entry
         self.item.setMenu_(menu)
         self.refresh_(None)
         self.timer = Foundation.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
             10.0, self, "refresh:", None, True)
+
+        self.update_timer = Foundation.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
+            1.0, self, "checkResults:", None, True)
 
     def refresh_(self, sender):
         service = sm.SMAppService.mainAppService()
@@ -70,6 +96,90 @@ class GoblinQuantMenu(Foundation.NSObject):
             warning.runModal()
             sm.SMAppService.openSystemSettingsLoginItems()
 
+    @objc.python_method
+    def alert(self, title, detail, action=None):
+        box = kit.NSAlert.alloc().init()
+        box.setMessageText_(title)
+        box.setInformativeText_(detail)
+        box.addButtonWithTitle_(action or "OK")
+        if action:
+            box.addButtonWithTitle_("Later")
+        kit.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+        return box.runModal() == kit.NSAlertFirstButtonReturn
+
+    @objc.python_method
+    def worker(self, kind, fn):
+        self.updating = True
+        self.update_entry.setEnabled_(False)
+        self.update_entry.setTitle_("Downloading and testing…" if kind == "install" else "Checking…")
+
+        def background():
+            try:
+                self.results.put((kind, fn(), None))
+            except Exception as exc:
+                logging.exception("Update failed")
+                self.results.put((kind, None, exc))
+
+        threading.Thread(target=background, daemon=True).start()
+
+    def update_(self, sender):
+        if self.updating:
+            return
+        if self.available:
+            self.offer()
+        else:
+            self.worker("manual", lambda: updater.check(g.VERSION))
+
+    @objc.python_method
+    def offer(self):
+        release = self.available
+        if self.alert(f"Install GoblinQuant {release.version}?",
+                      f"Current version: {g.VERSION}. Download from GitHub, verify, back up your "
+                      "local database and restart GoblinQuant. Your portfolios will be kept.",
+                      "Install & Restart"):
+            self.worker("install", lambda: updater.prepare(release, updater.install_location(sys.executable)))
+
+    def checkResults_(self, sender):
+        if self.prompting:
+            return
+        if not self.updating and time.time() >= self.next_update:
+            self.next_update = time.time() + 86400
+            self.worker("automatic", lambda: updater.check(g.VERSION))
+        try:
+            kind, value, error = self.results.get_nowait()
+        except queue.Empty:
+            return
+        self.prompting = True
+        self.updating = False
+        try:
+            if error:
+                if kind != "automatic":
+                    self.alert("Update failed", message(error))
+                return
+            if kind == "install":
+                try:
+                    updater.launch(value, updater.install_location(sys.executable), g.DATABASE)
+                except Exception as exc:
+                    logging.exception("Failed to prepare restart")
+                    shutil.rmtree(value, ignore_errors=True)
+                    self.alert("Update failed", message(exc))
+                    return
+                self.quit_(None)
+                return
+            self.available = value
+            if kind == "manual":
+                if value:
+                    self.offer()
+                else:
+                    self.alert("You're up to date", f"GoblinQuant {g.VERSION} is the latest release.")
+        finally:
+            self.prompting = False
+            if not self.updating:
+                self.update_entry.setEnabled_(True)
+                self.update_entry.setTitle_(f"Install v{self.available.version}…" if self.available
+                                            else "Check for Updates…")
+                self.item.button().setTitle_("GQ ↑" if self.available else "GQ")
+
     def quit_(self, sender):
         self.dashboard.close()
         kit.NSApplication.sharedApplication().terminate_(None)
@@ -96,6 +206,11 @@ def main():
             dashboard.close()
             Path(sys.argv[sys.argv.index("--smoke-test")+1]).write_text("ok")
             return
+        updater.ready(sys.argv, path.parent)
+        failed = path.parent/"update-failed"
+        if failed.exists():
+            failed.unlink()
+            delegate.alert("Previous version restored", "The update could not start. See update.log for details.")
         delegate.open_(None)
         app.run()
 

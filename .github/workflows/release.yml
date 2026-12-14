@@ -11,6 +11,8 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/mac.yml
+    with:
+      native: false
   publish:
     needs: build
     runs-on: ubuntu-latest

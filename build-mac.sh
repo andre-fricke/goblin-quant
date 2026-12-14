@@ -11,10 +11,12 @@ version=$(cat VERSION)
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install 'pyinstaller==6.22.3' 'pyobjc-framework-Cocoa==12.2.1' 'pyobjc-framework-ServiceManagement==12.2.1' certifi
+mkdir -p build
+clang -Wall -Werror -mmacosx-version-min=13.0 -arch x86_64 -arch arm64 swap.c -o build/gq-swap
 python -m unittest -v
 python -m PyInstaller --clean --noconfirm --windowed --onedir --name GoblinQuant \
   --osx-bundle-identifier com.goblinquant.desktop --target-architecture "$arch" \
-  --collect-data certifi --add-data 'VERSION:.' --add-data 'ui:ui' mac_app.py
+  --add-binary 'build/gq-swap:.' --add-data 'relaunch.sh:.' --collect-data certifi --add-data 'VERSION:.' --add-data 'ui:ui' mac_app.py
 app=dist/GoblinQuant.app
 plist="$app/Contents/Info.plist"
 plutil -replace LSUIElement -bool true "$plist"
@@ -34,3 +36,4 @@ trap 'rm -f "$marker"' EXIT
 "$app/Contents/MacOS/GoblinQuant" --smoke-test "$marker"
 grep -q ok "$marker"
 ditto -c -k --keepParent "$app" dist/GoblinQuant-arm64.zip
+python verify_mac_update.py
