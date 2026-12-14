@@ -1,0 +1,127 @@
+# GoblinQuant · Gesamtkonzept
+
+Stand 14.12.2026 · v0.1.0 · Planungsstand
+
+## 1. Ziel und Rahmen
+
+GoblinQuant soll in kurzen Sitzungen konkrete Antworten geben. Was lohnt sich jetzt, wie viel darf ich ausgeben, was tue ich nach der Abholung und wie viel Gold habe ich tatsächlich verdient? Ziel sind 5 bis 10 Minuten eigener Aufwand pro Sitzung. Die tatsächliche Dauer wird gemessen.
+
+- Ausschließlich WoW Forever auf dem aktuellen Patch. Ausgangsmarkt EU PvP Horde. Fraktionen, Regelsets und neutrale Märkte bleiben getrennt.
+- Englischer Client, englische Oberfläche und englischer Code. Deutsche Projektdokumentation. Addon GoblinQuant, geplanter Befehl /gq.
+- Bestätigte Vorgaben sind 100g Startkapital, lokale Ausführung auf dem MacBook M1, spätere Cloud-Migration, manuelle Postabholung und auswählbare Berufe mit Rängen.
+- In der ersten vollständigen Version steht der Wiederverkauf im Mittelpunkt. Spätere Module nutzen dieselben Bestände und Kosten. Kein laufendes LLM erforderlich.
+- Der Wunsch nach optionalem Auto Purchase bleibt dokumentiert. Geplant ist Quick Buy mit bewusster Bestätigung pro Transaktion. Keine simulierten Eingaben oder unbeaufsichtigten Käufe. Batch Posting bereitet die gesamte Liste vor. Die vom Client verlangten Eingaben bleiben beim Spieler.
+
+## 2. Ein kompletter Handelsdurchlauf
+
+1. Das Dashboard zeigt den Zeitpunkt des letzten Marktsnapshots, fehlende Daten, freies Gold, reservierte Beträge und offene Positionen. Bei unzureichender Datenlage zeigt es den Grund für die leere Liste.
+2. Sniper sortiert Vorschläge nach erwartetem Nettogewinn, Absatzwahrscheinlichkeit und Kapitalbindung. Jede Zeile enthält Item, Variante, Stückzahl, Höchstpreis pro Stück, Gesamtausgabe, Zielpreis, Zeithorizont, geschätzten Gewinn, ROI und Begründung.
+3. Am AH prüft das Addon alle benötigten Preisstufen und den Bestand erneut. Quick Buy bereitet die Menge vor. Preisänderungen, fehlende Angebote oder abgelaufene Daten stoppen die Freigabe. Teilkäufe werden nur in tatsächlich bestätigter Höhe verbucht.
+4. Der Spieler leert den Briefkasten selbst. Das Action Center ordnet erhaltene Mengen den offenen Käufen zu. Bei unklarer Zuordnung fragt es nach. Bereits vorhandene, selbst gefarmte und private Bestände bleiben geschützt.
+5. Das Action Center zeigt die nächste konkrete Handlung. Bei geänderten Preisen wird die beste zulässige Verwendung neu berechnet. Bereits eingeplante Mengen dürfen nicht doppelt verwendet werden.
+6. Sell Queue bündelt verkaufsbereite Positionen. Vor jedem Post werden Preis, verfügbare Menge, Konkurrenz, Dauer, Deposit und Mindestmarge erneut geprüft. Übersprungene Zeilen behalten ihren Grund. Nach Abbruch lässt sich die Liste fortsetzen.
+7. Bestätigte Verkäufe, Rückläufer und Kosten werden abgeglichen. Nur zugeordnete Erlöse zählen als realisiert. Unklare Vorgänge bleiben zur Prüfung offen.
+
+| Aktion | Was der Spieler sieht |
+|---|---|
+| SELL | Menge, Zielpreis pro Stück, Preisuntergrenze, Dauer und erwarteter Nettogewinn |
+| HOLD | Auslöser, Zeitpunkt der nächsten Prüfung und spätester Prüftermin |
+| SEND | Empfänger, Menge, Grund und nächster Verarbeitungsschritt |
+| CRAFT | Charakter, Rezept, Anzahl, vorhandene und fehlende Zutaten, Ergebnis und Marge |
+| DISENCHANT | Charakter, Gegenstand, erwartete Materialwerte und Unsicherheit |
+| VENDOR | Menge, bestätigter NPC-Wert und Vergleich zum AH |
+| REVIEW | Unklare Zuordnung, veraltete Daten oder drohender Verlust mit konkretem Grund |
+
+Beispiel mit fiktiven Preisen und einer angenommenen Gebühr von 5 %. Von 40 Einheiten zu je 42s werden 25 zu je 65s verkauft. Der Einkauf kostet insgesamt 16g 80s. Auf den verkauften Teil entfallen 10g 50s Einkaufskosten und 15g 43s 75c Nettoerlös. Der realisierte Gewinn beträgt 4g 93s 75c vor weiteren Kosten. Die übrigen 15 Einheiten bleiben mit 6g 30s Einstand im Bestand. Dieses Beispiel dient als Abnahmetest.
+
+## 3. Budget und Schutzregeln
+
+Der Spieler weist 100g als Startkapital zu. Die übrigen Werte sind anpassbare Startvorschläge.
+
+| Einstellung | Startwert |
+|---|---:|
+| Goldreserve | 20g |
+| Anfänglich einsetzbar | 80g |
+| Maximale Bindung pro Itemtyp über alle Charaktere | 10g |
+| Mindestgewinn pro Position | 30s |
+| Mindest-ROI nach Kosten | 20 % |
+| Geplante Haltedauer | bis 72 Stunden |
+| Reinvestition realisierter Gewinne | 100 % |
+| Spekulation und seltene BoEs | aus |
+
+Freier Kaufbetrag ist das Minimum aus verfügbarem Bargeld nach Reserve und offenen Zusagen, verbleibendem Handelsbudget und verbleibendem Itemlimit. Deposits binden bis zur Rückzahlung Gold. Offene Käufe, Post und aktive Auktionen werden jeweils nur einmal berücksichtigt. Negative Restbeträge ergeben null. Kein automatischer Verkauf unter Einstand nach Ablauf der Haltedauer.
+
+Spätere wählbare Profile ersetzen die individuellen Grenzen erst nach Vorschau und Bestätigung.
+
+| Profil | Mindest-ROI | Gesamtlimit | Pro Item | Horizont |
+|---|---:|---:|---:|---:|
+| Conservative | 30 % | 50 % | 3 % | 2 Tage |
+| Balanced | 20 % | 70 % | 5 % | 5 Tage |
+| Aggressive | 10 % | 90 % | 10 % | 14 Tage |
+
+Kaufstopps gelten bei alten oder falschen Marktdaten, unplausiblen Preissprüngen, geringer Liquidität, zu hohem Bestand, wiederholten Rückläufern oder erreichtem Tagesverlustlimit. Schwellen werden im Paper Trading kalibriert. Eine neue Installation startet im Simulationsmodus.
+
+## 4. Preisfindung und Strategien
+
+Alle Geldbeträge intern in ganzen Kupferstücken speichern. Stück- und Gesamtpreis strikt trennen. Kosten für die geplante Menge aus allen benötigten Angeboten aufsummieren. Ein einzelnes billiges Stück bestimmt nie den Preis der gesamten Menge.
+
+- Preisbasis aus robusten Medianen über 7, 14 und 30 Tage, 24-Stunden-Trend, Streuung, Markttiefe, Wochentag und Uhrzeit. Fehlende Historie und geringe Stichproben offen anzeigen. Die Vermutung über günstige Sonntage separat auswerten.
+- Absatz aus Marktdaten schätzen und mit eigenen bestätigten Verkäufen abgleichen. Verschwundene Angebote können abgelaufen oder abgebrochen sein. Keine garantierten Verkäufe aus Snapshots ableiten.
+- Erwarteter Gewinn = vorsichtig geschätzter Verkaufserlös abzüglich AH-Gebühr, Einkauf, zusätzlicher Verarbeitungskosten und erwarteter verlorener Deposits. Rückerstattete Deposits verursachen keinen Verlust. Gebühren, Rundung und Dauer am aktuellen Client prüfen.
+- ROI = erwarteter Gewinn geteilt durch eingesetztes Kapital. Bei fehlender Kostenbasis keinen ROI ausweisen. Als Alternative zum Crafting immer den Nettoverkauf der Zutaten berücksichtigen.
+- Mengen nach Budget, Konkurrenz, Preisstufen, bestehendem Bestand und realistischem Absatz begrenzen. Bei gleichem Gewinn kürzere Bindung und weniger Charakterwechsel bevorzugen.
+
+Einzeln schaltbare Strategien sind direkter Wiederverkauf, kurzfristiges Sniping am geöffneten AH, zeitversetzter Verkauf, Einkauf unter verifiziertem NPC-Wert, Alchemy, Disenchanting, Tailoring, weitere Berufe, Materialumwandlung und optional Spekulation. Unsichere Daten führen zu REVIEW.
+
+## 5. Charaktere und Berufe
+
+Jeder Charakter hat frei wählbare Berufe mit Aktivschalter, Rang, exaktem Skill, bekannten Rezepten, Spezialisierungen, Cooldowns und letztem Abgleich. Manuelle Pflege zuerst, automatische Erkennung nach Prüfung der Client-API. Unbekannt und nicht gelernt bleiben unterscheidbar.
+
+| Englischer Rang | Skillobergrenze |
+|---|---:|
+| None | – |
+| Apprentice | 75 |
+| Journeyman | 150 |
+| Expert | 225 |
+| Artisan | 300 |
+
+Der Rang begrenzt den Skill. Der Skill allein bestimmt weder Rang noch Rezeptkenntnis. Beispiel für die Einrichtung ist ein Druid mit Alchemy 300/300 und Herbalism. Ein Priest ist für Enchanting und Tailoring vorgesehen. Der Hunter ist für Leatherworking und Skinning vorgesehen. Keine unbekannten Skills vorbelegen. Ein Bankcharakter ist optional.
+
+Produktionsketten vergleichen direkten Verkauf, Verarbeitung und Entzauberung. Beispiel als Prüfkandidat ist Runecloth kaufen, auf dem passenden Charakter verarbeiten, ein geeignetes Ergebnis entzaubern und Materialien verkaufen. Jeder Schritt erfordert bestätigte Rezepte, Skills, Handelbarkeit und verfügbare Mengen. Zufällige Ergebnisse erhalten eine Bandbreite. Fehlende Rezepte mit Beschaffungskosten und geschätzter Amortisationsmenge separat anzeigen. Charakterwechsel, Versandkosten und Aufwand einbeziehen.
+
+## 6. Architektur und Datenfluss
+
+| Baustein | Verantwortung |
+|---|---|
+| Python und FastAPI | Datenimport, Bewertung, Budget, lokales API |
+| PostgreSQL | Historie, Handelsbuch, Konfiguration und Migrationen |
+| Schlankes Web-Dashboard | Empfehlungen, Simulation und Auswertung |
+| macOS Companion | Freigegebene Daten zwischen lokalem Dienst und Addon übertragen |
+| Lua-Addon | Marktprüfung am AH, Quick Buy, Action Center und Sell Queue |
+| Docker Compose auf ARM64 | Lokaler Betrieb von Backend und Datenbank |
+| Spätere Cloud | Gleiche Container etwa auf ECS oder EC2, PostgreSQL, lokale Companion App |
+
+Auf dem Mac laufen Importe nur im Wachzustand. Beim Aufwachen zuerst Datenalter prüfen und Lücken markieren. Keine erfundenen Zwischenstände. Für Cloud-Migration Konfiguration auslagern, Datenexport und Wiederherstellung testen, authentifizierten Zugriff einrichten. Lokal nur an Loopback binden. Keine Schlüssel im Addon, Git oder Log.
+
+Der Companion ist als asynchrone Brücke geplant. Keine direkte Netzwerkverbindung des Addons voraussetzen. Zuerst manuell importierbare, versionierte Daten mit Markt, Erstellzeit, Ablauf und Größe testen. Für die Rückrichtung SavedVariables nach bestätigtem Schreibzeitpunkt lesen. Keine konkurrierenden Schreibzugriffe auf Clientdateien. Bei fehlender Brücke bleibt das Dashboard eigenständig nutzbar. Keine Live-Synchronisation versprechen.
+
+Kernobjekte sind Markt, Itemvariante, Snapshot, Preisstufe, Charakter, Beruf, Rezept, Empfehlung, Reservierung, Einkaufslos, Bestandsbewegung, Verarbeitung, Auktion, Erlös und Gebühren. Eindeutige Ereignis-IDs verhindern Doppelbuchungen nach Neustart. Teilverkäufe nutzen je Variante FIFO als vorgeschlagene Kostenmethode. Simulation und reale Vorgänge bleiben strikt getrennt. Zeitstempel in UTC speichern und lokal in Europe/Berlin anzeigen.
+
+## 7. Auswertung und Benachrichtigungen
+
+Dashboard mit freiem Gold, gebundenem Kapital, geschätztem Bestandswert, realisiertem Gewinn pro Tag, Woche und Monat, ROI, Verkaufsquote, Haltedauer und Gewinn pro aktiver Minute. Detailansichten für Preisverlauf, Tageszeiten, Strategien, Ladenhüter, Rückläufer und Prognosefehler.
+
+Optionale Telegram- oder Discord-Meldungen enthalten Markt, Datenalter, Menge, Maximalpreis, Investition, Zielpreis, Gewinnspanne und Strategie. Doppelte Meldungen unterdrücken. Versand erst nach Einrichtung durch den Nutzer. Offline-Hinweise dienen zur erneuten Prüfung im Spiel.
+
+Paper Trading simuliert mit späteren Snapshots konservative und optimistische Szenarien einschließlich unverkaufter Ware. Backtests verwenden für jede Entscheidung nur damals verfügbare Informationen. Eigene Verkaufsdaten verbessern später die Schätzung. Ergebnisse und Änderungen an Regeln bleiben nachvollziehbar.
+
+## 8. Machbarkeit und Quellen
+
+Dokumentationsprüfung vom 14.12.2026. Ein echter Import und Tests im englischen Client stehen aus.
+
+- [Marktdaten und Nutzungsbedingungen](https://auctionhouse.tk.gg/data/) beschreiben stündliche Snapshots, geschätzte Verkäufe und maximal einen Abruf pro Markt und Stunde. Als möglicher Einstieg zuerst die Marktübersicht prüfen, den Schlüssel für EU PvP Horde eindeutig bestimmen und anschließend einen Snapshot validieren. Direkten Blizzard-Zugang als separaten Adapter prüfen.
+- [EU PvP Horde](https://wowfah.com/eu/pvp/horde) dient als Vergleich für Markt und Datenalter. Externe Daten reichen für historische Bewertungen. Kurzfristige Angebote erfordern eine erneute AH-Prüfung.
+- [Berufe in Forever](https://www.wowhead.com/forever/de/guide/professions/overview) liefert die Rangbezeichnungen und Obergrenzen.
+- [Blizzard EULA](https://www.blizzard.com/en-us/legal/08b946df-660a-40e4-a072-1fbde65173b1/blizzard-end-user-license-agreement) und [Beispiel für Posting in Forever](https://www.curseforge.com/wow/addons/blackthornes-tradeskills/files/9535745) dienen zur Einordnung der manuellen Bestätigungen.
+
+Vor Addon-Entwicklung Build und Interface-Version, verfügbare AH-Ereignisse, Suchlimits, Preisbestätigung, Teilkäufe, Posting, Gebühren, Postzuordnung, Rezeptzugriff und Datenaustausch prüfen. Pro Ergebnis Build, Datum und Beleg festhalten. Bei fehlender Unterstützung bleibt der jeweilige Schritt manuell.
