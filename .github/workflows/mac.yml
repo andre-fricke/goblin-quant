@@ -5,11 +5,18 @@ on:
     paths: ['**.py', 'ui/**', 'build-mac.sh', '.github/workflows/mac.yml']
   workflow_dispatch:
   workflow_call:
+    inputs:
+      native:
+        description: Use an Apple Silicon runner for release builds
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-26
+    # Independent test builds also provide an arm64-capable fallback when
+    # native release runners are unavailable.
+    runs-on: ${{ inputs.native && 'macos-26' || 'macos-15-intel' }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
