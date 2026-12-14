@@ -32,7 +32,7 @@ Die App öffnet nur eine lokale Adresse auf 127.0.0.1 mit wechselndem Port. Der 
 
 ## Entwicklung und Kommandozeile
 
-Für die Kommandozeile und die Offline-Tests genügt Python ab 3.10 mit SQLite. Zum Erstellen des Mac-Pakets auf Apple Silicon mit Python 3.12 im Repo `bash build-mac.sh` ausführen. Das Skript baut in einer virtuellen Umgebung, prüft die Codesignatur und startet die gepackte App mit einer temporären Datenbank ohne Marktaufruf.
+Für die Kommandozeile und die Offline-Tests genügt Python ab 3.10 mit SQLite. Zum Erstellen des Mac-Pakets auf macOS mit Python 3.12 im Repo `bash build-mac.sh` ausführen. Auf Apple Silicon entsteht ein ARM64-Paket, auf Intel ein Universal-Paket mit ARM64- und Intel-Code. Für den Intel-Build müssen Python und alle nativen Abhängigkeiten beide Architekturen enthalten. Beide Varianten tragen für den stabilen Download-Link denselben ZIP-Namen. Das Skript baut in einer virtuellen Umgebung, prüft die Codesignatur und startet die gepackte App mit einer temporären Datenbank ohne Marktaufruf.
 
 ```sh
 python3 -m unittest -v

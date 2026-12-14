@@ -2,30 +2,34 @@ name: Publish GoblinQuant
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/release.yml']
+    paths: [VERSION]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency: goblinquant-release
 jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/mac.yml
   publish:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
       actions: read
     steps:
-      - name: Promote verified universal build for v0.3.2 if native build is unavailable
+      - uses: actions/download-artifact@v4
+        with:
+          name: GoblinQuant-macOS
+      - name: Verify the tested app and publish a new version
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if gh release view v0.3.2 > /dev/null 2>&1; then exit 0; fi
-          gh api "repos/$GH_REPO/actions/artifacts/16819467228/zip" > build.zip
-          echo 'bfb822b2c6e409bfdf52194386e8ce1c11a6bea6b82796e7f40fbc390e62ff4b  build.zip' | sha256sum -c -
-          unzip -p build.zip GoblinQuant-arm64.zip > GoblinQuant-arm64.zip
-          GITHUB_SHA=d99acfd92351fc085aafae60bd24f5e7ec4ad130
-          version=0.3.2
+          version=$(gh api "repos/$GH_REPO/contents/VERSION?ref=$GITHUB_SHA" --jq .content | base64 --decode)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           unzip -tq GoblinQuant-arm64.zip
           python3 - "$version" <<'PY'
           import plistlib, sys, zipfile
@@ -36,5 +40,5 @@ jobs:
           PY
           sha256sum GoblinQuant-arm64.zip > SHA256SUMS.txt
           gh release create "v$version" GoblinQuant-arm64.zip SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --title "GoblinQuant v$version · macOS Universal" \
-            --notes "Automatic paper trading for both portfolios, with pause and history. No in-game actions. Extract GoblinQuant-arm64.zip and move GoblinQuant.app to Applications. Ad-hoc signed, not notarized. [Changelog](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md) · [Build](https://github.com/$GH_REPO/actions/runs/49413354019)"
+            --target "$GITHUB_SHA" --title "GoblinQuant v$version · Apple Silicon" \
+            --notes "Extract GoblinQuant-arm64.zip and move GoblinQuant.app to Applications. Ad-hoc signed, not notarized. [Changelog](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md) · [Build](https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID)"

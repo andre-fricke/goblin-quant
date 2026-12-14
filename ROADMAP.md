@@ -26,6 +26,8 @@ Für v0.4.0 zuerst Build, Interface-Version und tatsächlich verfügbare AH-Schn
 
 ## Auslieferung
 
+[v0.3.2 Universal-Build](https://github.com/andre-fricke/goblin-quant/actions/runs/49413354019) auf macOS 15.8.3 mit Intel-Prozessor. Alle 31 Tests, ARM64-Prüfung der Mach-O-Dateien, Signaturprüfung und Starttest auf Intel bestanden. Der lokale Browsertest deckt die Übernahme eines simulierten Bestands, die zweite Strategie, den Vergleich, den Verlauf und die gespeicherte Pause ab. Mit dem Marktstand vom 14.12.2026 um 23:04 MEZ wurden je neuem Testdepot neun Positionen für 79g 99s 53c eröffnet. Diese Testwerte sind keine Verkaufsprognose.
+
 [v0.3.1](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.3.1) ist als öffentliche Apple-Silicon-ZIP veröffentlicht. Download ohne Anmeldung, Archivintegrität, SHA-256 und Paketversion geprüft. Beim Test der nächsten Release-Prüfung wurde die korrekte Version akzeptiert und eine abweichende oder ungültige Version abgelehnt.
 
 ## Offene Prüfungen
