@@ -23,6 +23,10 @@ Für v0.4.0 zuerst Build, Interface-Version und tatsächlich verfügbare AH-Schn
 - [ ] **v1.5.0 – Backtesting.** Zeitlich getrennte Testdaten verwenden. Prognosefehler, unverkaufte Ware und realisierte Gewinne separat ausweisen.
 - [ ] **Optionale spätere Cloud-Migration bei Bedarf.** Wiederherstellung aus lokalem Backup, geschützte Verbindung und unabhängigen Betrieb bei ausgeschaltetem Mac prüfen.
 
+## Auslieferung
+
+[v0.3.1](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.3.1) ist als öffentliche Apple-Silicon-ZIP veröffentlicht. Download ohne Anmeldung, Archivintegrität, SHA-256 und Paketversion geprüft. Beim Test der nächsten Release-Prüfung wurde die korrekte Version akzeptiert und eine abweichende oder ungültige Version abgelehnt.
+
 ## Offene Prüfungen
 
 Am 14.12.2026 unter Linux mit Python 3.12 getestet. Ein Live-Snapshot von 21:04:33 UTC ergab 7.409 Items, 417.658 Auktionen und 4.145.059 Einheiten. 37 Items hatten keine aktiven Angebote. Zweiter Import als Duplikat erkannt. SQLite-Integrität und Fremdschlüssel ohne Befund. Acht Offline-Tests bestanden. Bei sechs Stunden zwischen zwei Snapshots fehlen fünf Zwischenstände.

@@ -1,10 +1,15 @@
 # Changelog
 
+## Release-Prozess
+
+- Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
+
 ## v0.3.1 · 14.12.2026
 
 - Eigenständige Apple-Silicon-App mit GQ-Menü, optionalem Login-Start und stündlichem Import.
 - Lokales englisches Dashboard mit zwei Testdepots, Suchfilter, Positionsübersicht, Ausschlussgründen und bestätigter Stapelbuchung.
 - Geänderte Vorschläge werden vor dem Speichern abgewiesen. Keine Spielaktionen.
+- [Öffentlicher Download und SHA-256-Prüfsumme](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.3.1) aus dem verifizierten Original-Build.
 - [Mac-Build](https://github.com/andre-fricke/goblin-quant/actions/runs/49406968204) mit 25 Tests, Codesignaturprüfung und Starttest der gepackten App.
 
 ## v0.3.0 · 14.12.2026

@@ -6,12 +6,10 @@ Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
 ## Installation auf Apple Silicon
 
-[Download v0.3.1 für Apple Silicon](https://github.com/andre-fricke/goblin-quant/actions/runs/49406968204/artifacts/16816765945) · [Build und Testprotokoll](https://github.com/andre-fricke/goblin-quant/actions/runs/49406968204)
+[Aktuelle Mac-ZIP herunterladen](https://github.com/andre-fricke/goblin-quant/releases/latest/download/GoblinQuant-arm64.zip) · [Alle Versionen und Prüfsummen](https://github.com/andre-fricke/goblin-quant/releases)
 
-GitHub speichert Build-Artefakte zeitlich begrenzt. Ist der Download abgelaufen, kann der Workflow erneut gestartet werden.
-
-1. Im [Mac-Build](https://github.com/andre-fricke/goblin-quant/actions/workflows/mac.yml) einen erfolgreichen Lauf öffnen und unter **Artifacts** das Paket **GoblinQuant-macOS** herunterladen. Dazu bei GitHub anmelden.
-2. Das äußere Archiv und danach `GoblinQuant-arm64.zip` entpacken. Die Datei `GoblinQuant.app` nach **Applications** verschieben. Vor einem Update den alten Prozess über **GQ → Quit GoblinQuant** beenden und die geschlossene Datenbank sichern.
+1. Die ZIP über den Download-Link laden. Eine GitHub-Anmeldung ist nicht erforderlich.
+2. `GoblinQuant-arm64.zip` entpacken. Die Datei `GoblinQuant.app` nach **Applications** verschieben. Vor einem Update den alten Prozess über **GQ → Quit GoblinQuant** beenden und die geschlossene Datenbank sichern.
 3. Die App starten. Sie öffnet das lokale Dashboard im Standardbrowser. Über **GQ → Open Dashboard** lässt es sich erneut öffnen. **Start at Login** ist optional. Der Login-Start kann eine Freigabe in den Systemeinstellungen erfordern.
 4. Nach dem ersten Import **Watchlist**, **Positions** oder **Excluded** prüfen. Über **Review simulation** die gesamte Auswahl kontrollieren. **Save simulation** speichert alle vorgeschlagenen Käufe und Verkaufsbuchungen des gewählten Depots, auch ausgefilterte Zeilen.
 
@@ -69,3 +67,10 @@ python3 goblinquant.py paper
 Start mit 100g, 20g Reserve und höchstens 10g pro Item. Die Simulation nimmt 5 % Gebühr und keine verlorenen Deposits an. Der Absatz ist geschätzt. Ein erreichter Angebotspreis belegt keinen Verkauf. Details stehen in [Abschnitt 4 des Konzepts](CONCEPT.md).
 
 Datenbanken aus v0.2 bleiben erhalten. Für alte Zeilen fehlen die historischen Kennzahlen. Sie werden bei erneutem Import der ursprünglichen JSON-Datei ergänzt. Andernfalls genügt der nächste neue Snapshot. Vor einem Versionswechsel die geschlossene Datenbank sichern.
+
+
+## Veröffentlichungen
+
+Für eine neue Version zuerst die Änderungen testen und den Eintrag im Changelog vorbereiten. Anschließend die Datei `VERSION` auf die neue Nummer im Format `X.Y.Z` ohne v setzen. Beim Push dieser Änderung auf `main` startet der [Release-Workflow](.github/workflows/release.yml). Er baut die App auf Apple Silicon, führt Tests und Startprüfung aus und vergleicht die Version im App-Paket mit dem vorgesehenen Release. Erst danach erstellt er den Tag `vX.Y.Z` und veröffentlicht `GoblinQuant-arm64.zip` und `SHA256SUMS.txt`. Ein vorhandenes Release wird nicht überschrieben. Normale Codeänderungen lösen nur den Test-Build aus.
+
+Für eine bestimmte Version lautet der Downloadpfad beispielsweise [v0.3.1](https://github.com/andre-fricke/goblin-quant/releases/download/v0.3.1/GoblinQuant-arm64.zip). Wer die Prüfsumme vergleichen möchte, lädt beide Dateien desselben Releases in ein Verzeichnis und führt dort `shasum -a 256 -c SHA256SUMS.txt` aus.
