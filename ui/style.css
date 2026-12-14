@@ -14,3 +14,13 @@ small{font-size:12px;display:block;font-weight:400}.nav{margin:26px 0 14px}.tabs
 .notes{display:grid;grid-template-columns:1fr 1fr;gap:25px;font-size:13px;margin:10px 0}footer{padding:18px 0;border-top:1px solid var(--line);font-size:12px}
 dialog{max-width:min(440px,93%);padding:25px}dialog::backdrop{background:#0009}h2{margin-top:0}#notice{background:#243236;border-left:3px solid var(--gold);padding:10px 15px}
 @media(max-width:850px){.stats{grid-template-columns:1fr 1fr}.market{display:none}.row{flex-wrap:wrap}.notes{display:block}input{width:100%}.tabs button{padding:8px}.stats div{padding:12px}.summary button{width:100%}.heading{margin:20px 0}.stats{gap:8px}td,th{padding:11px}}
+
+.automation{padding:16px 20px;margin-bottom:16px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.compare div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.compare div+div{border-left:1px solid var(--line);padding-left:16px}
+.compare small{width:100%}
+#toggle{font-size:13px}
+.tabs{flex-wrap:wrap;justify-content:flex-start}
+[hidden]{display:none!important}
+@media(max-width:600px){.automation{padding:12px}.compare{gap:8px}.compare div+div{padding-left:8px}.tabs{gap:1px}.tabs button{padding:6px;font-size:13px}}

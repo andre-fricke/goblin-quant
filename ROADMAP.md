@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 14.12.2026. v0.3.1 ist als Apple-Silicon-App gebaut. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 14.12.2026. v0.3.2 automatisiert beide lokalen Testdepots. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
@@ -13,6 +13,7 @@ Für v0.4.0 zuerst Build, Interface-Version und tatsächlich verfügbare AH-Schn
 - [x] **v0.2.0 – Lokaler Import.** Einen Snapshot mit Python in SQLite speichern. Nach Neustart und simulierter sechsstündiger Pause Datenalter prüfen und fehlende Stunden markieren. Zweiter Import erzeugt keine Duplikate. Falscher Markt, Lücken und alte Daten sind erkennbar.
 - [x] **v0.3.0 – Erste nutzbare Analyse.** Mit 100g Budget, 20g Reserve und 10g Itemlimit eine begründete Einkaufsliste oder Gründe für fehlende Treffer anzeigen. Paper Trading mit späteren Preisen auswerten. Kein Addon erforderlich.
 - [x] **v0.3.1 – macOS-Paket.** Auf Apple Silicon ohne separat installiertes Python, Docker oder Datenbankserver starten. Menüleiste, Login-Start, lokales Dashboard, stündlichen Import, Standby und Update mit Datenerhalt testen.
+- [x] **v0.3.2 – Automatisches Paper Trading.** Neustart, Pause, Altbestand, atomare Buchungen, doppelte Snapshots und eine simulierte Woche geprüft. Vergleich und History im Browser getestet.
 - [ ] **v0.4.0 – Ingame-Prüfung.** Build und Schnittstellen prüfen. Eine Empfehlung übertragen, Preisstufen abgleichen und bei Preisänderung stoppen. Nur bestätigte Ausführung verbuchen.
 - [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.

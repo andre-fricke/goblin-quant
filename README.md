@@ -2,7 +2,7 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.3.1** bringt die Marktanalyse und beide Testdepots auf den Mac. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
+**v0.3.2** simuliert standardmäßig in beiden Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
 
 ## Installation auf Apple Silicon
 
@@ -11,7 +11,15 @@ Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 1. Die ZIP über den Download-Link laden. Eine GitHub-Anmeldung ist nicht erforderlich.
 2. `GoblinQuant-arm64.zip` entpacken. Die Datei `GoblinQuant.app` nach **Applications** verschieben. Vor einem Update den alten Prozess über **GQ → Quit GoblinQuant** beenden und die geschlossene Datenbank sichern.
 3. Die App starten. Sie öffnet das lokale Dashboard im Standardbrowser. Über **GQ → Open Dashboard** lässt es sich erneut öffnen. **Start at Login** ist optional. Der Login-Start kann eine Freigabe in den Systemeinstellungen erfordern.
-4. Nach dem ersten Import **Watchlist**, **Positions** oder **Excluded** prüfen. Über **Review simulation** die gesamte Auswahl kontrollieren. **Save simulation** speichert alle vorgeschlagenen Käufe und Verkaufsbuchungen des gewählten Depots, auch ausgefilterte Zeilen.
+4. **Auto paper trading · Both portfolios** zeigt an, dass beide Depots aktiv sind. Nach dem ersten frischen Snapshot erscheinen die simulierten Käufe direkt unter **Positions**. Der Browser darf geschlossen werden. Der Mac muss wach sein und GQ muss laufen.
+
+### Simulation steuern und vergleichen
+
+- **Pause both** stoppt die automatischen Buchungen. Der Import läuft weiter. Die Einstellung bleibt nach Neustart erhalten. **Start both** verarbeitet einen noch offenen frischen Stand sofort. Die Depotwahl steuert nur die Ansicht.
+- **Conservative** und **Optimistic** starten mit je 100g. Bereits gespeicherte Positionen bleiben beim Update erhalten. Oben stehen realisierter Gewinn, gebundener Einstand und die Anzahl überfälliger Positionen je Depot. Bei unterschiedlichen Startzeitpunkten sind die Ergebnisse nur eingeschränkt vergleichbar.
+- **History** zeigt die letzten 168 automatischen Durchläufe pro Depot mit Käufen, Teilverkäufen, Bargeld, gebundenem Kapital und kumuliertem Gewinn. Ältere manuelle Buchungen fließen in die Salden ein. Ein Gewinn aus Verkäufen sagt wenig über den Restbestand aus. Überfällige Ware bleibt nach 72 Stunden als **REVIEW** gebunden.
+- Im manuellen Modus speichert **Review simulation → Save simulation** den gesamten Vorschlag des ausgewählten Depots einschließlich ausgefilterter Zeilen. Die Vorschau kann noch nicht verbuchte Verkäufe enthalten. Der Vergleich oben zeigt gespeicherte Salden.
+- Beim Fortsetzen werden für bestehende Positionen auch beobachtete Verkaufsmöglichkeiten während der Pause innerhalb der 72 Stunden ausgewertet. Neue Käufe entstehen nur zum jüngsten frischen Stand. Die App erfindet keine fehlenden Stunden.
 
 Zielsystem ist ein Mac mit Apple Silicon ab macOS 13. Das Paket ist lokal signiert (Ad-hoc) und nicht von Apple notarisiert. macOS kann den Start blockieren. Python, SQLite und die Oberfläche liegen im Paket. Docker, getrennte Datenbankdienste und Cloud-Konten sind nicht erforderlich.
 

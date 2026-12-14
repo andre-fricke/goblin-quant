@@ -5,6 +5,7 @@ import json
 from collections import Counter
 from dataclasses import dataclass
 
+SCENARIOS = ("conservative", "optimistic")
 GOLD = 10_000
 HOUR = 3_600_000
 HORIZON = 72 * HOUR
@@ -22,6 +23,14 @@ class Rules:
 
 def setup(db):
     db.executescript("""
+        CREATE TABLE IF NOT EXISTS paper_settings(
+            market TEXT PRIMARY KEY, enabled INTEGER NOT NULL CHECK(enabled IN (0,1)));
+        CREATE TABLE IF NOT EXISTS paper_cycles(
+            market TEXT NOT NULL, stamp INTEGER NOT NULL, scenario TEXT NOT NULL,
+            processed INTEGER NOT NULL, buys INTEGER NOT NULL, fills INTEGER NOT NULL,
+            cash INTEGER NOT NULL, tied INTEGER NOT NULL, realized INTEGER NOT NULL,
+            PRIMARY KEY(market,stamp,scenario)
+        ) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS signals(
             snapshot_id INTEGER NOT NULL, item_id INTEGER NOT NULL,
             samples INTEGER NOT NULL, reference INTEGER, sold_hour INTEGER,
@@ -187,37 +196,82 @@ def preview_id(report, scenario):
 
 def run(db, market, now, stale_after, execute=False, scenario="conservative", rules=Rules(),
         expected=None):
-    if scenario not in ("conservative", "optimistic"):
+    if scenario not in SCENARIOS:
         raise ValueError("Invalid scenario")
     with db:
         db.execute("BEGIN IMMEDIATE")
-        # Preview the same settlement and allocation, rolling it back on exit.
-        sales = settle(db, market, scenario, now)
-        account = portfolio(db, market, scenario, now, rules)
-        latest = db.execute("""
-            SELECT id,source_ms FROM snapshots WHERE market=? ORDER BY source_ms DESC LIMIT 1
-        """, (market,)).fetchone()
-        stamp = latest[1] if latest else None
-        reason = None
-        picks, skipped = [], {}
-        if not latest or not 0 <= now-stamp < stale_after:
-            reason = "stale or future snapshot" if latest else "no snapshots"
-        else:
-            held = {p["item"] for p in account["positions"]}
-            picks, skipped = screen(db, latest[0], rules, account["available"], held)
-        preview = dict(account, sales=sales, stamp=stamp, deals=picks, skipped=dict(skipped), reason=reason)
-        if expected is not None and preview_id(preview, scenario) != expected:
-            raise PreviewChanged()
-        if execute:
-            db.executemany("""
-                INSERT INTO paper_positions(market,scenario,item,opened,quantity,cost_each,
-                    target,fee,checked,remaining) VALUES(?,?,?,?,?,?,?,?,?,?)
-            """, ((market, scenario, d["item"], stamp, d["quantity"], d["price"],
-                   d["target"], rules.fee, stamp, d["quantity"]) for d in picks))
-            account = portfolio(db, market, scenario, now, rules)
-        else:
+        report = _step(db, market, now, stale_after, execute, scenario, rules, expected)
+        if not execute:
             db.rollback()
-        return dict(preview, **account)
+        return report
+
+
+def _step(db, market, now, stale_after, execute, scenario, rules, expected=None):
+    """Apply one scenario inside the caller's SQLite transaction."""
+    sales = settle(db, market, scenario, now)
+    account = portfolio(db, market, scenario, now, rules)
+    latest = db.execute("""
+        SELECT id,source_ms FROM snapshots WHERE market=? ORDER BY source_ms DESC LIMIT 1
+    """, (market,)).fetchone()
+    stamp = latest[1] if latest else None
+    reason = None
+    picks, skipped = [], {}
+    if not latest or not 0 <= now-stamp < stale_after:
+        reason = "stale or future snapshot" if latest else "no snapshots"
+    else:
+        held = {p["item"] for p in account["positions"]}
+        picks, skipped = screen(db, latest[0], rules, account["available"], held)
+    preview = dict(account, sales=sales, stamp=stamp, deals=picks, skipped=dict(skipped), reason=reason)
+    if expected is not None and preview_id(preview, scenario) != expected:
+        raise PreviewChanged()
+    if execute:
+        db.executemany("""
+            INSERT INTO paper_positions(market,scenario,item,opened,quantity,cost_each,
+                target,fee,checked,remaining) VALUES(?,?,?,?,?,?,?,?,?,?)
+        """, ((market, scenario, d["item"], stamp, d["quantity"], d["price"],
+               d["target"], rules.fee, stamp, d["quantity"]) for d in picks))
+        account = portfolio(db, market, scenario, now, rules)
+    return dict(preview, **account)
+
+def automatic(db, market):
+    setting = db.execute("SELECT enabled FROM paper_settings WHERE market=?", (market,)).fetchone()
+    return setting is None or bool(setting[0])
+
+
+def cycle(db, market, now, stale_after, enabled=None):
+    """Commit both portfolios and their checkpoint together, once per fresh snapshot."""
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        if enabled is not None:
+            db.execute("INSERT OR REPLACE INTO paper_settings VALUES(?,?)", (market, int(enabled)))
+        if not automatic(db, market):
+            return False
+        stamp = db.execute("SELECT max(source_ms) FROM snapshots WHERE market=?", (market,)).fetchone()[0]
+        if stamp is None or not 0 <= now-stamp < stale_after:
+            return False
+        if db.execute("SELECT 1 FROM paper_cycles WHERE market=? AND stamp>=?", (market, stamp)).fetchone():
+            return False
+        for scenario in SCENARIOS:
+            result = _step(db, market, now, stale_after, True, scenario, Rules())
+            db.execute("INSERT INTO paper_cycles VALUES(?,?,?,?,?,?,?,?,?)", (
+                market, stamp, scenario, now, len(result["deals"]), len(result["sales"]),
+                result["cash"], result["tied"], result["realized"]))
+        return True
+
+
+def comparison(db, market, now):
+    last = db.execute("SELECT max(processed) FROM paper_cycles WHERE market=?", (market,)).fetchone()[0]
+    accounts = {}
+    for scenario in SCENARIOS:
+        p = portfolio(db, market, scenario, now, Rules())
+        accounts[scenario] = dict(realized=p["realized"], tied=p["tied"], cash=p["cash"],
+                                  review=sum(x["action"] == "REVIEW" for x in p["positions"]))
+    history = [dict(stamp=t, scenario=s, buys=b, fills=f, cash=c, tied=i, realized=r)
+               for t,s,b,f,c,i,r in db.execute("""
+                   SELECT stamp,scenario,buys,fills,cash,tied,realized FROM paper_cycles
+                   WHERE market=? ORDER BY stamp DESC,scenario LIMIT 336
+               """, (market,))]
+    return dict(enabled=automatic(db, market), last=last, accounts=accounts, history=history)
 
 
 def display(report, scenario, execute, utc):

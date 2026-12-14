@@ -8,8 +8,13 @@
 <div class="row heading"><div><div id="status">Connecting…</div><h1>Trading desk</h1></div>
 <div class="tools"><select id="scenario" aria-label="Simulation scenario"><option value="conservative">Conservative</option><option value="optimistic">Optimistic</option></select><button id="sync">Sync now</button></div></div>
 <p id="notice" role="status" hidden></p>
+<section class="panel automation">
+<div class="row"><div><strong id="mode">Automatic simulation</strong><small id="last"></small></div>
+<button id="toggle" disabled>Loading…</button></div>
+<div class="compare" id="compare"></div>
+</section>
 <section class="stats" id="stats"></section>
-<div class="row nav"><div class="tabs"><button class="active" id="watch">Watchlist</button><button id="held">Positions</button><button id="skip">Excluded</button></div>
+<div class="row nav"><div class="tabs"><button class="active" id="watch">Watchlist</button><button id="held">Positions</button><button id="cycles">History</button><button id="skip">Excluded</button></div>
 <input id="filter" type="search" placeholder="Search items or ID" aria-label="Filter table"></div>
 <section class="panel"><div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div><p id="empty">Loading your local portfolio…</p>
 <div class="row summary"><div id="total"></div><button id="apply" disabled>Review simulation →</button></div></section>

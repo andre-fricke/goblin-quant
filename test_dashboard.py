@@ -56,6 +56,7 @@ class DashboardTests(unittest.TestCase):
             return json.load(response)
 
     def test_confirmation_and_replay(self):
+        self.app.automate(False)
         self.app.poll()
         preview = self.request()
         headers = {"Origin": self.app.url, "X-GQ": "paper", "If-Match": preview["version"]}
@@ -66,6 +67,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.app.report("optimistic")["preview"]["tied"], 0)
 
     def test_changed_price_rejected_atomically(self):
+        self.app.automate(False)
         self.app.poll()
         version = self.app.report("conservative")["version"]
         self.now += g.HOUR
@@ -94,3 +96,80 @@ class DashboardTests(unittest.TestCase):
                     self.assertIn(f"GoblinQuant {g.VERSION}".encode(), body)
                     self.assertNotIn(b"__VERSION__", body)
         self.assertEqual(self.request()["market"]["state"], "empty")
+
+    def test_auto_different_fills_without_browser(self):
+        self.app.poll()
+        self.now += g.HOUR
+        self.fetch.return_value = snapshot(1, 1500, 20)
+        self.app.poll()
+        self.assertFalse(self.app.automate())
+        with closing(g.open_db(self.db)) as db:
+            report = dashboard.trading.comparison(db, g.MARKET, self.now)
+        self.assertEqual(len(report["history"]), 4)
+        self.assertEqual(report["accounts"]["conservative"]["realized"], 850)
+        self.assertEqual(report["accounts"]["optimistic"]["realized"], 42500)
+        self.assertEqual(report["accounts"]["conservative"]["tied"], 98000)
+
+    def test_pause_resume_and_restart(self):
+        def toggle(action):
+            headers = {"Origin": self.app.url, "X-GQ": "paper"}
+            with urlopen(Request(self.app.url+"/auto/"+action, method="POST", headers=headers),
+                         timeout=5) as response:
+                self.assertEqual(response.status, 200)
+        toggle("pause")
+        self.app.poll()
+        app = dashboard.Dashboard(self.db, self.fetch, lambda: self.now)
+        self.addCleanup(app.server.server_close)
+        self.assertFalse(app.automate())
+        self.assertFalse(self.request()["automation"]["enabled"])
+        toggle("start")
+        self.assertEqual(len(self.request()["automation"]["history"]), 2)
+        self.assertFalse(app.automate())
+        toggle("pause")
+        self.assertEqual(self.request()["preview"]["tied"], 100000)
+
+    def test_existing_manual_portfolio_preserved(self):
+        self.app.automate(False)
+        self.app.poll()
+        self.app.report("conservative", self.request()["version"])
+        self.app.automate(True)
+        summary = self.request()["automation"]
+        self.assertEqual([x["buys"] for x in summary["history"]], [0,1])
+        self.assertEqual(summary["accounts"]["conservative"]["tied"], 100000)
+
+    def test_atomic_cycle_rollback_and_retry(self):
+        with closing(g.open_db(self.db)) as db:
+            g.ingest(db, snapshot(), T)
+            db.execute("CREATE TRIGGER broken BEFORE INSERT ON paper_cycles "
+                       "WHEN NEW.scenario='optimistic' BEGIN SELECT RAISE(ABORT,'test'); END")
+            with self.assertLogs(level="ERROR"):
+                self.app.process()
+            self.assertTrue(self.app.paper_error)
+            for table in ("paper_cycles", "paper_positions"):
+                self.assertEqual(db.execute(f"SELECT count(*) FROM {table}").fetchone()[0], 0)
+            db.execute("DROP TRIGGER broken")
+        self.assertTrue(self.app.automate())
+        self.assertIsNone(self.app.paper_error)
+
+    def test_stale_and_duplicate_auto(self):
+        self.now += 3*g.HOUR
+        self.app.poll()
+        self.assertFalse(self.request()["automation"]["history"])
+        self.now += g.HOUR
+        self.fetch.return_value = snapshot(4)
+        self.app.poll()
+        self.now += g.HOUR
+        self.app.poll()
+        self.assertEqual(len(self.request()["automation"]["history"]), 2)
+
+    def test_week_of_snapshots(self):
+        with closing(g.open_db(self.db)) as db:
+            for hour in range(169):
+                now = T + hour*g.HOUR
+                g.ingest(db, snapshot(hour, 1500 if hour % 2 else 1000, 1000), now)
+                self.assertTrue(dashboard.trading.cycle(db, g.MARKET, now, g.STALE_AFTER))
+            stats = dashboard.trading.comparison(db, g.MARKET, now)
+            self.assertEqual(len(stats["history"]), 336)
+            for account in stats["accounts"].values():
+                self.assertEqual(account["realized"], 84 * 42500)
+                self.assertEqual(account["cash"]+account["tied"], 1000000+account["realized"])

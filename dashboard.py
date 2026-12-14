@@ -14,7 +14,7 @@ import trading
 ASSETS = Path(__file__).with_name("ui")
 ROUTES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
           "/app.js": ("app.js", "text/javascript")}
-SCENARIOS = ("conservative", "optimistic")
+SCENARIOS = trading.SCENARIOS
 
 
 def clock():
@@ -32,6 +32,7 @@ class Dashboard:
         self.stopped = threading.Event()
         self.busy = False
         self.error = None
+        self.paper_error = None
         self.next_check = 0
         with closing(g.open_db(path)) as db:
             prior = db.execute("SELECT attempted_ms FROM polls WHERE market=?", (g.MARKET,)).fetchone()
@@ -52,10 +53,26 @@ class Dashboard:
         self.server.shutdown()
         self.server.server_close()
 
+    def automate(self, enabled=None):
+        with self.lock, closing(g.open_db(self.path)) as db:
+            changed = trading.cycle(db, g.MARKET, self.now(), g.STALE_AFTER, enabled)
+            self.paper_error = None
+            return changed
+
+    def process(self):
+        try:
+            self.automate()
+        except Exception:
+            logging.exception("Both paper portfolios rolled back")
+            self.paper_error = "Simulation failed. Both portfolios unchanged. Retrying shortly."
+
     def collect(self):
+        self.process()  # Resume even when a recent poll prevents another download.
         while not self.stopped.is_set():
             if self.now() >= self.next_check:
                 self.poll()
+            elif self.paper_error:
+                self.process()
             # Recheck wall time after waking from sleep. Never replay missed requests.
             self.stopped.wait(20)
 
@@ -72,6 +89,7 @@ class Dashboard:
                 last = db.execute("SELECT attempted_ms FROM polls WHERE market=?", (g.MARKET,)).fetchone()
                 self.next_check = last[0] + g.HOUR
             self.error = None
+            self.process()
         except Exception as exc:
             logging.exception("Market import failed")
             self.error = f"Import failed ({type(exc).__name__}). Previous data retained."
@@ -88,14 +106,15 @@ class Dashboard:
             version = trading.preview_id(result, scenario)
             applied = None
             if confirm is not None:
-                if confirm != version or not (result["deals"] or result["sales"]):
+                if trading.automatic(db, g.MARKET) or confirm != version or not (result["deals"] or result["sales"]):
                     raise Changed()
                 applied = trading.run(db, g.MARKET, now, g.STALE_AFTER, True, scenario,
                                       expected=version)
                 result = trading.run(db, g.MARKET, now, g.STALE_AFTER, False, scenario)
                 version = trading.preview_id(result, scenario)
             return dict(market=g.status(db, now), preview=result, version=version,
-                        working=self.busy, error=self.error, nextCheck=self.next_check,
+                        working=self.busy, error=self.paper_error or self.error, nextCheck=self.next_check,
+                        automation=trading.comparison(db, g.MARKET, now),
                         applied=None if not applied else [len(applied["deals"]), len(applied["sales"])])
 
 
@@ -129,6 +148,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, body, mime)
         if self.path == "/sync" and post:
             return self.reply(200, {"started": app.poll()})
+        if post and self.path in ("/auto/start", "/auto/pause"):
+            try:
+                app.automate(self.path == "/auto/start")
+                return self.reply(200, {"ok": True})
+            except Exception:
+                logging.exception("Could not change paper trading mode")
+                return self.reply(500, "Could not change simulation mode.")
         scenario = self.path.removeprefix("/api/")
         if not self.path.startswith("/api/") or scenario not in SCENARIOS:
             return self.reply(404, "Unknown route")

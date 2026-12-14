@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.3.2 · 14.12.2026
+
+- Automatische Simulation für beide Depots beim Start und nach jedem frischen Marktimport. Bestehende Positionen bleiben erhalten.
+- Gemeinsame Pause, gespeicherter Modus, Vergleich beider Depots und Verlauf der letzten 168 Durchläufe.
+- Ausfallsichere gemeinsame Buchung mit Schutz vor doppelter Verarbeitung. Keine Aktionen im Spiel.
+
 ## v0.3.1 · 14.12.2026
 
 - Eigenständige Apple-Silicon-App mit GQ-Menü, optionalem Login-Start und stündlichem Import.
