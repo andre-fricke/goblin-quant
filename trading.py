@@ -1,5 +1,7 @@
 """Offline screening and isolated paper portfolios. All money is integer copper."""
 
+import hashlib
+import json
 from collections import Counter
 from dataclasses import dataclass
 
@@ -174,7 +176,17 @@ def portfolio(db, market, scenario, now, rules):
                 available=max(0, cash-rules.reserve), positions=positions)
 
 
-def run(db, market, now, stale_after, execute=False, scenario="conservative", rules=Rules()):
+class PreviewChanged(Exception):
+    pass
+
+
+def preview_id(report, scenario):
+    payload = json.dumps([scenario, report], sort_keys=True).encode()
+    return hashlib.sha256(payload).hexdigest()
+
+
+def run(db, market, now, stale_after, execute=False, scenario="conservative", rules=Rules(),
+        expected=None):
     if scenario not in ("conservative", "optimistic"):
         raise ValueError("Invalid scenario")
     with db:
@@ -186,13 +198,16 @@ def run(db, market, now, stale_after, execute=False, scenario="conservative", ru
             SELECT id,source_ms FROM snapshots WHERE market=? ORDER BY source_ms DESC LIMIT 1
         """, (market,)).fetchone()
         stamp = latest[1] if latest else None
+        reason = None
+        picks, skipped = [], {}
         if not latest or not 0 <= now-stamp < stale_after:
-            if not execute:
-                db.rollback()
-            return dict(account, sales=sales, stamp=stamp, deals=[], skipped={},
-                        reason="stale or future snapshot" if latest else "no snapshots")
-        held = {p["item"] for p in account["positions"]}
-        picks, skipped = screen(db, latest[0], rules, account["available"], held)
+            reason = "stale or future snapshot" if latest else "no snapshots"
+        else:
+            held = {p["item"] for p in account["positions"]}
+            picks, skipped = screen(db, latest[0], rules, account["available"], held)
+        preview = dict(account, sales=sales, stamp=stamp, deals=picks, skipped=dict(skipped), reason=reason)
+        if expected is not None and preview_id(preview, scenario) != expected:
+            raise PreviewChanged()
         if execute:
             db.executemany("""
                 INSERT INTO paper_positions(market,scenario,item,opened,quantity,cost_each,
@@ -202,7 +217,7 @@ def run(db, market, now, stale_after, execute=False, scenario="conservative", ru
             account = portfolio(db, market, scenario, now, rules)
         else:
             db.rollback()
-        return dict(account, sales=sales, stamp=stamp, deals=picks, skipped=dict(skipped), reason=None)
+        return dict(preview, **account)
 
 
 def display(report, scenario, execute, utc):

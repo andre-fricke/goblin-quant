@@ -126,7 +126,7 @@ def ingest(db, data, now):
 
 
 def download():
-    request = Request(URL, headers={"User-Agent": "GoblinQuant/0.3.0"})
+    request = Request(URL, headers={"User-Agent": "GoblinQuant/0.3.1"})
     with urlopen(request, timeout=45) as response:
         payload = response.read(MAX_BYTES + 1)
     if len(payload) > MAX_BYTES:
