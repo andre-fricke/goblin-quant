@@ -143,7 +143,7 @@ def install_location(executable):
 
 def prepare(release, app):
     # A private sibling directory keeps the swap on the same filesystem.
-    stage = Path(tempfile.mkdtemp(prefix=".gq-update-", dir=app.parent))
+    stage = Path(tempfile.mkdtemp(prefix=".gq-update-", dir=app.parent)).resolve()
     try:
         archive = stage/"update.zip"
         download(release, archive)
@@ -152,7 +152,7 @@ def prepare(release, app):
         candidate = stage/APP
         for path in candidate.rglob("*"):
             if path.is_symlink() and not path.resolve(strict=True).is_relative_to(candidate):
-                raise ValueError("Link leaves application")
+                raise ValueError(f"Link leaves application: {path.name}")
         subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", candidate],
                        check=True, timeout=60)
         marker = stage/"tested"

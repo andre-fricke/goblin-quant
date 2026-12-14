@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.3.3 · 15.12.2026
+
+- **GQ → Check for Updates…**, tägliche Versionsprüfung und Installation nach Bestätigung.
+- Prüfsumme, Paketkennung, Signatur und Probestart vor dem Austausch. SQLite-Sicherung und Wiederherstellung der vorherigen App bei frühem Startfehler.
+- Universal-Build mit zusätzlichem Installationstest. Für v0.3.2 und ältere Versionen ist noch ein manuelles Update nötig.
+
 ## v0.3.2 · 14.12.2026
 
 - Automatische Simulation für beide Depots beim Start und nach jedem frischen Marktimport. Bestehende Positionen bleiben erhalten.

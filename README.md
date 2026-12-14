@@ -2,7 +2,7 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.3.2** simuliert standardmäßig in beiden Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
+**v0.3.3** bietet Updates über das GQ-Menü und simuliert standardmäßig in beiden Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
 
 ## Installation auf Apple Silicon
 
@@ -12,6 +12,15 @@ Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 2. `GoblinQuant-arm64.zip` entpacken. Die Datei `GoblinQuant.app` nach **Applications** verschieben. Vor einem Update den alten Prozess über **GQ → Quit GoblinQuant** beenden und die geschlossene Datenbank sichern.
 3. Die App starten. Sie öffnet das lokale Dashboard im Standardbrowser. Über **GQ → Open Dashboard** lässt es sich erneut öffnen. **Start at Login** ist optional. Der Login-Start kann eine Freigabe in den Systemeinstellungen erfordern.
 4. **Auto paper trading · Both portfolios** zeigt an, dass beide Depots aktiv sind. Nach dem ersten frischen Snapshot erscheinen die simulierten Käufe direkt unter **Positions**. Der Browser darf geschlossen werden. Der Mac muss wach sein und GQ muss laufen.
+
+### Updates ab v0.3.3
+
+Von v0.3.2 und älter einmalig wie oben aktualisieren. Installiere die Anwendung unter `/Applications/GoblinQuant.app` oder `~/Applications/GoblinQuant.app`. Der Ordner muss für dein Benutzerkonto beschreibbar sein.
+
+- **GQ → Check for Updates…** prüft die neueste stabile GitHub-Version. Zusätzlich prüft die laufende App beim Start und anschließend täglich. Bei einem Treffer zeigt die Menüleiste **GQ ↑** und im Menü erscheint **Install v…**.
+- **Install & Restart** lädt das Update, prüft es und startet die App neu. **Later** verschiebt die Installation. Das neu geöffnete Dashboard ersetzt den Link mit der bisherigen Portnummer. Der alte Tab kann geschlossen werden.
+- Die Datenbank bleibt unter `~/Library/Application Support/GoblinQuant/`. Vor dem Austausch entsteht dort eine SQLite-Sicherung namens `before-update.sqlite3`. Sie enthält auch die Testdepots. Bei Problemen helfen `market.log` und `update.log` in diesem Ordner.
+- Kann die App nicht ersetzt werden, verschiebe sie in deinen persönlichen Ordner `~/Applications` und öffne sie erneut. Der Updater fordert keine Administratorrechte an. Für die automatischen Prüfungen reicht eine Verbindung zu GitHub. Es werden keine Handelsdaten übertragen.
 
 ### Simulation steuern und vergleichen
 
@@ -79,6 +88,6 @@ Datenbanken aus v0.2 bleiben erhalten. Für alte Zeilen fehlen die historischen 
 
 ## Veröffentlichungen
 
-Für eine neue Version zuerst die Änderungen testen und den Eintrag im Changelog vorbereiten. Anschließend die Datei `VERSION` auf die neue Nummer im Format `X.Y.Z` ohne v setzen. Beim Push dieser Änderung auf `main` startet der [Release-Workflow](.github/workflows/release.yml). Er baut die App auf Apple Silicon, führt Tests und Startprüfung aus und vergleicht die Version im App-Paket mit dem vorgesehenen Release. Erst danach erstellt er den Tag `vX.Y.Z` und veröffentlicht `GoblinQuant-arm64.zip` und `SHA256SUMS.txt`. Ein vorhandenes Release wird nicht überschrieben. Normale Codeänderungen lösen nur den Test-Build aus.
+Für eine neue Version zuerst die Änderungen testen und den Eintrag im Changelog vorbereiten. Anschließend die Datei `VERSION` auf die neue Nummer im Format `X.Y.Z` ohne v setzen. Beim Push dieser Änderung auf `main` startet der [Release-Workflow](.github/workflows/release.yml). Er baut eine Universal-App für Apple Silicon und Intel, prüft die ARM64-Architektur, führt Tests und eine Installation in einem temporären Verzeichnis aus und vergleicht die Version im App-Paket mit dem vorgesehenen Release. Erst danach erstellt er den Tag `vX.Y.Z` und veröffentlicht `GoblinQuant-arm64.zip` und `SHA256SUMS.txt`. Ein vorhandenes Release wird nicht überschrieben. Normale Codeänderungen lösen nur den Test-Build aus.
 
 Für eine bestimmte Version lautet der Downloadpfad beispielsweise [v0.3.1](https://github.com/andre-fricke/goblin-quant/releases/download/v0.3.1/GoblinQuant-arm64.zip). Wer die Prüfsumme vergleichen möchte, lädt beide Dateien desselben Releases in ein Verzeichnis und führt dort `shasum -a 256 -c SHA256SUMS.txt` aus.

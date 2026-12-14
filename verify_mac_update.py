@@ -14,7 +14,7 @@ def check():
     version = Path("VERSION").read_text().strip()
     package = Path("dist/GoblinQuant-arm64.zip")
     with tempfile.TemporaryDirectory(prefix="GQ update ") as root:
-        folder = Path(root)
+        folder = Path(root).resolve()
         original = folder/updater.APP
         original.mkdir()
         (original/"sentinel").touch()
