@@ -1,17 +1,17 @@
 # GoblinQuant · Roadmap
 
-Stand 14.12.2026. v0.2.0 ist als Kommandozeilenversion umgesetzt. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 14.12.2026. v0.3.0 ist als Kommandozeilenversion umgesetzt. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
-v0.3.0 soll aus gespeicherten Daten eine begründete Beobachtungsliste und simulierte Trades ableiten. Bei fehlender Historie, unbekannter Preistiefe oder veralteten Daten müssen die Ablehnungsgründe sichtbar sein. Reale Käufe bleiben ausgeschlossen.
+Für v0.3.1 die lokale Analyse und beide Testdepots in die macOS-App integrieren. Ziel sind ein stündlicher Import, eine sichtbare Vorschau und ein bewusst aktivierbarer Simulationsmodus. Reale Käufe bleiben ausgeschlossen.
 
 ## Versionen und Abnahmekriterien
 
 - [x] **v0.1.0 – Konzept.** Gesamtumfang, Quellenprüfung, offene technische Fragen, Übergaberegeln und Rollen der Komponenten dokumentiert.
 - [x] **v0.1.1 – Lokaler Betrieb.** Eine eigenständige macOS-App mit SQLite und separatem WoW-Addon als Ziel festgelegt.
 - [x] **v0.2.0 – Lokaler Import.** Einen Snapshot mit Python in SQLite speichern. Nach Neustart und simulierter sechsstündiger Pause Datenalter prüfen und fehlende Stunden markieren. Zweiter Import erzeugt keine Duplikate. Falscher Markt, Lücken und alte Daten sind erkennbar.
-- [ ] **v0.3.0 – Erste nutzbare Analyse.** Mit 100g Budget, 20g Reserve und 10g Itemlimit eine begründete Einkaufsliste oder Gründe für fehlende Treffer anzeigen. Paper Trading mit späteren Preisen auswerten. Kein Addon erforderlich.
+- [x] **v0.3.0 – Erste nutzbare Analyse.** Mit 100g Budget, 20g Reserve und 10g Itemlimit eine begründete Einkaufsliste oder Gründe für fehlende Treffer anzeigen. Paper Trading mit späteren Preisen auswerten. Kein Addon erforderlich.
 - [ ] **v0.3.1 – macOS-Paket.** Auf Apple Silicon ohne separat installiertes Python, Docker oder Datenbankserver starten. Menüleiste, Login-Start, lokales Dashboard, stündlichen Import, Standby und Update mit Datenerhalt testen.
 - [ ] **v0.4.0 – Ingame-Prüfung.** Build und Schnittstellen prüfen. Eine Empfehlung übertragen, Preisstufen abgleichen und bei Preisänderung stoppen. Nur bestätigte Ausführung verbuchen.
 - [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
@@ -26,5 +26,7 @@ v0.3.0 soll aus gespeicherten Daten eine begründete Beobachtungsliste und simul
 ## Offene Prüfungen
 
 Am 14.12.2026 unter Linux mit Python 3.12 getestet. Ein Live-Snapshot von 21:04:33 UTC ergab 7.409 Items, 417.658 Auktionen und 4.145.059 Einheiten. 37 Items hatten keine aktiven Angebote. Zweiter Import als Duplikat erkannt. SQLite-Integrität und Fremdschlüssel ohne Befund. Acht Offline-Tests bestanden. Bei sechs Stunden zwischen zwei Snapshots fehlen fünf Zwischenstände.
+
+v0.3.0 unter Linux mit Python 3.12 geprüft. 19 Offline-Tests bestanden. Der gespeicherte Snapshot von 21:04:33 UTC ergab acht simulierte Käufe für 79g 56s 93c, 20g 43s 07c Restbestand und keine weiteren Käufe bei Wiederholung. Die Verkaufsszenarien wurden mit synthetischen Folgedaten getestet. Die Vorhersagequalität ist noch offen.
 
 Noch offen sind der Test auf Apple Silicon, der direkte Python-Netzabruf auf dem Zielgerät und die Verifikation im englischen Client. Der Live-Abruf erfolgte per HTTPS mit curl und der Import über die JSON-Datei. Die Abrufregeln des Datenanbieters und die Clientgrenzen aus Abschnitt 8 des Konzepts vor dem jeweiligen Schritt erneut prüfen.

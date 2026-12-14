@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+import trading
+
 MARKET = "eu-2-113"
 URL = f"https://auctionhouse.tk.gg/api/m/{MARKET}"
 DATABASE = Path.home() / "Library/Application Support/GoblinQuant/market.sqlite3"
@@ -39,6 +41,7 @@ def open_db(path):
             estimated_sold_24h INTEGER, PRIMARY KEY(snapshot_id, item_id)
         ) WITHOUT ROWID;
     """)
+    trading.setup(db)
     return db
 
 
@@ -94,12 +97,22 @@ def parse(data, now):
 
 def ingest(db, data, now):
     stamp, totals, rows = parse(data, now)
+    features = list(trading.signals(data["items"], rows))
     with db:
         cursor = db.execute("""
             INSERT INTO snapshots(market, source_ms, imported_ms, items, units, listings)
             VALUES(?,?,?,?,?,?) ON CONFLICT(market, source_ms) DO NOTHING
         """, (MARKET, stamp, now, *totals))
         if not cursor.rowcount:
+            existing = db.execute("SELECT id FROM snapshots WHERE market=? AND source_ms=?",
+                                  (MARKET, stamp)).fetchone()[0]
+            if not db.execute("SELECT 1 FROM signals WHERE snapshot_id=?", (existing,)).fetchone():
+                saved = dict(db.execute("SELECT item_id, ask_copper FROM quotes WHERE snapshot_id=?",
+                                        (existing,)))
+                if saved != {key: q[0] for key, (_, q) in rows.items()}:
+                    raise ValueError("Conflicting snapshot")
+                db.executemany("INSERT INTO signals VALUES(?,?,?,?,?)",
+                               ((existing, *feature) for feature in features))
             return "duplicate"
         db.executemany("""
             INSERT INTO items VALUES(?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name
@@ -107,11 +120,13 @@ def ingest(db, data, now):
         """, ((key, name) for key, (name, _) in rows.items()))
         db.executemany("INSERT INTO quotes VALUES(?,?,?,?,?,?,?,?,?)",
                        ((cursor.lastrowid, key, *q) for key, (_, q) in rows.items()))
+        db.executemany("INSERT INTO signals VALUES(?,?,?,?,?)",
+                       ((cursor.lastrowid, *feature) for feature in features))
     return "imported"
 
 
 def download():
-    request = Request(URL, headers={"User-Agent": "GoblinQuant/0.2.0"})
+    request = Request(URL, headers={"User-Agent": "GoblinQuant/0.3.0"})
     with urlopen(request, timeout=45) as response:
         payload = response.read(MAX_BYTES + 1)
     if len(payload) > MAX_BYTES:
@@ -161,14 +176,21 @@ def status(db, now):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, default=DATABASE)
-    parser.add_argument("command", choices=["sync", "status", "import"])
+    parser.add_argument("command", choices=["sync", "status", "import", "scan", "paper"])
     parser.add_argument("file", nargs="?", type=Path)
+    parser.add_argument("--optimistic", action="store_true", help="Use separate optimistic portfolio")
     args = parser.parse_args()
     if (args.command == "import") != bool(args.file):
         parser.error("Only import requires a JSON file")
     now = time.time_ns() // 1_000_000
     try:
         with closing(open_db(args.db)) as db:
+            if args.command in ("scan", "paper"):
+                scenario = "optimistic" if args.optimistic else "conservative"
+                execute = args.command == "paper"
+                report = trading.run(db, MARKET, now, STALE_AFTER, execute, scenario)
+                trading.display(report, scenario, execute, utc)
+                return
             if args.command == "sync":
                 print(sync(db, now))
             elif args.command == "import":

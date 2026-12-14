@@ -1,6 +1,6 @@
 # GoblinQuant · Gesamtkonzept
 
-Stand 14.12.2026 · v0.2.0 · Lokaler Import implementiert, weitere Funktionen geplant
+Stand 14.12.2026 · v0.3.0 · Lokaler Import, Analyse und Paper Trading implementiert
 
 ## 1. Ziel und Rahmen
 
@@ -72,6 +72,16 @@ Alle Geldbeträge intern in ganzen Kupferstücken speichern. Stück- und Gesamtp
 - Mengen nach Budget, Konkurrenz, Preisstufen, bestehendem Bestand und realistischem Absatz begrenzen. Bei gleichem Gewinn kürzere Bindung und weniger Charakterwechsel bevorzugen.
 
 Einzeln schaltbare Strategien sind direkter Wiederverkauf, kurzfristiges Sniping am geöffneten AH, zeitversetzter Verkauf, Einkauf unter verifiziertem NPC-Wert, Alchemy, Disenchanting, Tailoring, weitere Berufe, Materialumwandlung und optional Spekulation. Unsichere Daten führen zu REVIEW.
+
+### Modell in v0.3.0
+
+Die erste Simulation beschränkt sich auf Commodities. Quelle sind die [Felder des Marktüberblicks](https://auctionhouse.tk.gg/data/). Die Preisreihe s muss 24 Einträge enthalten und mit dem aktuellen ask enden. Aus den vorherigen 23 Stunden werden mindestens zwölf positive Preise benötigt. Das Ziel ist der kleinere Wert aus unterem historischem Median und aktuellem gewichteten Angebotsmedian. Das ist eine kurzfristige Heuristik. Längere Zeitfenster und Wochentagseffekte folgen später.
+
+Die Menge ist begrenzt durch depth5, 10 % des geschätzten Tagesabsatzes, 10g je Item und freies Kapital nach 20g Reserve. Pro Item bleibt maximal eine Position offen. Ohne zweite Preisstufe im 5-Prozent-Bereich gilt ask, sonst wird die gesamte Menge mit maximal 105 % von ask in ganzen Kupferstücken kalkuliert. Fehlende Tiefe, alte Daten und Ziele über dem Doppelten des kalkulierten Preises sperren den Kauf.
+
+Pro Stück werden vorläufig 5 % Gebühr aufgerundet. Verlorene Deposits, Wartezeiten und Preisänderungen bei der Ausführung bleiben unberücksichtigt. Ausreichend sind mindestens 30s Gewinn und 20 % ROI. Sortiert wird nach möglichem Nettogewinn, dann ROI und Item-ID. Die Menge wird mit dem jeweils verbleibenden Budget erneut berechnet. Das Verfahren garantiert kein mathematisch optimales Portfolio.
+
+Beide Testdepots sind getrennt. Nur spätere Snapshots bis einschließlich Stunde 72 mit ask mindestens auf Zielniveau lösen simulierte Verkäufe zum Zielpreis aus. Konservativ werden höchstens 10 % des geschätzten Absatzes der aktuellen Stunde aus v angenommen, abgerundet auf ganze Stücke. Optimistisch wird der gesamte Rest verkauft. Nachträgliche Daten vor dem letzten verarbeiteten Zeitpunkt ändern bereits abgerechnete Verkäufe nicht. Nach Ablauf bleibt Restware zum Einstand gebunden und erscheint unter REVIEW. Es gibt noch keine manuelle Auflösung. Der ausgewiesene Gewinn berücksichtigt nur verkaufte Mengen. Für tatsächlich verfügbare Preise und abweichende Mengen ist später eine Ingame-Prüfung nötig.
 
 ## 5. Charaktere und Berufe
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.0 · 14.12.2026
+
+- Vorschau mit Preisobergrenze, Menge, Zielpreis, geschätztem Gewinn, ROI und Ausschlussgründen.
+- Zwei getrennte SQLite-Testdepots mit 100g Startkapital, Teilverkäufen und Prüfung nach 72 Stunden.
+- Historische Kennzahlen aus dem Marktüberblick. Bestehende Datenbanken können die ursprüngliche JSON-Datei erneut einlesen.
+- 19 Offline-Tests und Simulationslauf mit einem echten Marktüberblick.
+
 ## v0.2.0 · 14.12.2026
 
 - Einmaliger Marktimport für EU PvP Horde, JSON-Import und lokale Statusanzeige.
