@@ -2,7 +2,9 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.1.0** enthält die Planung. Es gibt noch keine ausführbare Anwendung. Die erste wirtschaftlich prüfbare Version ist v0.3 mit simuliertem Handel. Der vollständige manuelle Handelsablauf ist für v1.0 geplant.
+**v0.1.1** enthält die Planung. Es gibt noch keine ausführbare Anwendung. Die erste wirtschaftlich prüfbare Version ist v0.3 mit simuliertem Handel. Der vollständige manuelle Handelsablauf ist für v1.0 geplant.
+
+Geplant sind eine eigenständige `GoblinQuant.app` für Apple Silicon und ein WoW-Addon. Die App bündelt Python, SQLite, den stündlichen Import, die Menüleistensteuerung und das lokale Dashboard. Es sind keine separaten Installationen von Python, Docker oder PostgreSQL und kein Cloud-Konto vorgesehen.
 
 - [Gesamtkonzept](CONCEPT.md) enthält alle fachlichen und technischen Entscheidungen.
 - [Roadmap](ROADMAP.md) definiert überprüfbare Versionsziele.

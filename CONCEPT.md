@@ -1,6 +1,6 @@
 # GoblinQuant · Gesamtkonzept
 
-Stand 14.12.2026 · v0.1.0 · Planungsstand
+Stand 14.12.2026 · v0.1.1 · Planungsstand
 
 ## 1. Ziel und Rahmen
 
@@ -8,7 +8,7 @@ GoblinQuant soll in kurzen Sitzungen konkrete Antworten geben. Was lohnt sich je
 
 - Ausschließlich WoW Forever auf dem aktuellen Patch. Ausgangsmarkt EU PvP Horde. Fraktionen, Regelsets und neutrale Märkte bleiben getrennt.
 - Englischer Client, englische Oberfläche und englischer Code. Deutsche Projektdokumentation. Addon GoblinQuant, geplanter Befehl /gq.
-- Bestätigte Vorgaben sind 100g Startkapital, lokale Ausführung auf dem MacBook M1, spätere Cloud-Migration, manuelle Postabholung und auswählbare Berufe mit Rängen.
+- Bestätigte Vorgaben sind 100g Startkapital, lokale Ausführung auf dem MacBook M1, optionale spätere Cloud-Migration, manuelle Postabholung und auswählbare Berufe mit Rängen.
 - In der ersten vollständigen Version steht der Wiederverkauf im Mittelpunkt. Spätere Module nutzen dieselben Bestände und Kosten. Kein laufendes LLM erforderlich.
 - Der Wunsch nach optionalem Auto Purchase bleibt dokumentiert. Geplant ist Quick Buy mit bewusster Bestätigung pro Transaktion. Keine simulierten Eingaben oder unbeaufsichtigten Käufe. Batch Posting bereitet die gesamte Liste vor. Die vom Client verlangten Eingaben bleiben beim Spieler.
 
@@ -93,17 +93,28 @@ Produktionsketten vergleichen direkten Verkauf, Verarbeitung und Entzauberung. B
 
 | Baustein | Verantwortung |
 |---|---|
-| Python und FastAPI | Datenimport, Bewertung, Budget, lokales API |
-| PostgreSQL | Historie, Handelsbuch, Konfiguration und Migrationen |
-| Schlankes Web-Dashboard | Empfehlungen, Simulation und Auswertung |
-| macOS Companion | Freigegebene Daten zwischen lokalem Dienst und Addon übertragen |
+Für den lokalen Betrieb installiert der Nutzer nur `GoblinQuant.app` und das Lua-Addon. Es entstehen keine laufenden Hostingkosten. Python, SQLite und alle benötigten Bibliotheken werden mitgeliefert. Docker, PostgreSQL, ein separater Companion und ein AWS-Konto entfallen.
+
+| Baustein | Verantwortung |
+|---|---|
+| GoblinQuant.app für Apple Silicon | Menüleisten-Icon, optionaler Start beim Login, Importstatus, Dashboard öffnen und App beenden |
+| Integrierter Python-Dienst | Zeitsteuerung, Import, Bewertung, Budget und lokale API über FastAPI |
+| SQLite | Historie, Handelsbuch und Konfiguration im Nutzerverzeichnis außerhalb des App-Pakets. Vor Migrationen sichern und Wiederherstellung testen |
+| Lokales Web-Dashboard | Empfehlungen, Simulation und Auswertung im vorhandenen Browser. Nur an Loopback binden |
+| Integrierte Addon-Verwaltung | Installation und Aktualisierung nach Bestätigung des WoW-Verzeichnisses, Datenaustausch |
 | Lua-Addon | Marktprüfung am AH, Quick Buy, Action Center und Sell Queue |
-| Docker Compose auf ARM64 | Lokaler Betrieb von Backend und Datenbank |
-| Spätere Cloud | Gleiche Container etwa auf ECS oder EC2, PostgreSQL, lokale Companion App |
 
-Auf dem Mac laufen Importe nur im Wachzustand. Beim Aufwachen zuerst Datenalter prüfen und Lücken markieren. Keine erfundenen Zwischenstände. Für Cloud-Migration Konfiguration auslagern, Datenexport und Wiederherstellung testen, authentifizierten Zugriff einrichten. Lokal nur an Loopback binden. Keine Schlüssel im Addon, Git oder Log.
+### Laufzeit und Ausfälle
 
-Der Companion ist als asynchrone Brücke geplant. Keine direkte Netzwerkverbindung des Addons voraussetzen. Zuerst manuell importierbare, versionierte Daten mit Markt, Erstellzeit, Ablauf und Größe testen. Für die Rückrichtung SavedVariables nach bestätigtem Schreibzeitpunkt lesen. Keine konkurrierenden Schreibzugriffe auf Clientdateien. Bei fehlender Brücke bleibt das Dashboard eigenständig nutzbar. Keine Live-Synchronisation versprechen.
+Im Wachzustand stündlich nach neuen Marktdaten suchen. Letzten erfolgreichen Snapshot und Abrufzeitpunkt dauerhaft speichern. Nach Login, Neustart, Standby oder Verbindungsabbruch zuerst das Datenalter prüfen und veraltete Empfehlungen sperren. Den nächsten erlaubten Abruf nutzen, ohne ausgelassene Anfragen gesammelt nachzuholen. Historie nur nachladen, wenn die Quelle entsprechende Daten liefert und ihre Abrufgrenzen es zulassen. Fehlende Stunden sichtbar lassen. Während einer Pause gibt es keine lokalen Scans oder Meldungen.
+
+Entwicklungsziele für den M1 sind unter 200 MB RAM im Hintergrund, unter 1 % CPU im Leerlauf und unter 5 GB zusätzlicher Speicher pro Jahr. Vor Freigabe mit Messwerten prüfen. Für die Speicherprognose Datenbank, Indizes und lokale Sicherungen einbeziehen. Ältere Marktinformationen bei Bedarf verdichten und das persönliche Handelsbuch vollständig erhalten.
+
+### Schnittstellen
+
+Marktimport, Bewertungslogik, Persistenz und Oberfläche getrennt halten. Für eine optionale Cloud-Migration einen versionierten Export mit Wiederherstellung vorsehen. Keine Cloud-Infrastruktur im lokalen Lieferumfang. Keine Schlüssel im Addon, Git oder Log.
+
+Der in die App integrierte Datenaustausch ist als asynchrone Brücke geplant. Keine direkte Netzwerkverbindung des Addons voraussetzen. Zuerst manuell importierbare, versionierte Daten mit Markt, Erstellzeit, Ablauf und Größe testen. Für die Rückrichtung SavedVariables nach bestätigtem Schreibzeitpunkt lesen. Keine konkurrierenden Schreibzugriffe auf Clientdateien. Bei fehlender Brücke bleibt das Dashboard eigenständig nutzbar. Keine Live-Synchronisation versprechen.
 
 Kernobjekte sind Markt, Itemvariante, Snapshot, Preisstufe, Charakter, Beruf, Rezept, Empfehlung, Reservierung, Einkaufslos, Bestandsbewegung, Verarbeitung, Auktion, Erlös und Gebühren. Eindeutige Ereignis-IDs verhindern Doppelbuchungen nach Neustart. Teilverkäufe nutzen je Variante FIFO als vorgeschlagene Kostenmethode. Simulation und reale Vorgänge bleiben strikt getrennt. Zeitstempel in UTC speichern und lokal in Europe/Berlin anzeigen.
 
