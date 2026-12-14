@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 import trading
 
+VERSION = Path(__file__).with_name("VERSION").read_text(encoding="ascii").strip()
 MARKET = "eu-2-113"
 URL = f"https://auctionhouse.tk.gg/api/m/{MARKET}"
 DATABASE = Path.home() / "Library/Application Support/GoblinQuant/market.sqlite3"
@@ -126,7 +127,7 @@ def ingest(db, data, now):
 
 
 def download():
-    request = Request(URL, headers={"User-Agent": "GoblinQuant/0.3.1"})
+    request = Request(URL, headers={"User-Agent": f"GoblinQuant/{VERSION}"})
     with urlopen(request, timeout=45) as response:
         payload = response.read(MAX_BYTES + 1)
     if len(payload) > MAX_BYTES:

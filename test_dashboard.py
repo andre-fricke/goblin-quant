@@ -88,5 +88,9 @@ class DashboardTests(unittest.TestCase):
         for route in ["/", "/app.js", "/style.css"]:
             with urlopen(self.app.url+route, timeout=5) as response:
                 self.assertEqual(response.status, 200)
-                self.assertTrue(response.read())
+                body = response.read()
+                self.assertTrue(body)
+                if route == "/":
+                    self.assertIn(f"GoblinQuant {g.VERSION}".encode(), body)
+                    self.assertNotIn(b"__VERSION__", body)
         self.assertEqual(self.request()["market"]["state"], "empty")

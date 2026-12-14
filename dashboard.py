@@ -123,7 +123,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, "Invalid origin")
         if self.path in ROUTES and not post:
             name, mime = ROUTES[self.path]
-            return self.reply(200, (ASSETS/name).read_bytes(), mime)
+            body = (ASSETS/name).read_bytes()
+            if name == "index.html":
+                body = body.replace(b"__VERSION__", g.VERSION.encode("ascii"))
+            return self.reply(200, body, mime)
         if self.path == "/sync" and post:
             return self.reply(200, {"started": app.poll()})
         scenario = self.path.removeprefix("/api/")
