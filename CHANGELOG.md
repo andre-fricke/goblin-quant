@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.1 · 14.12.2026
+
+- Eigenständige Apple-Silicon-App mit GQ-Menü, optionalem Login-Start und stündlichem Import.
+- Lokales englisches Dashboard mit zwei Testdepots, Suchfilter, Positionsübersicht, Ausschlussgründen und bestätigter Stapelbuchung.
+- Geänderte Vorschläge werden vor dem Speichern abgewiesen. Keine Spielaktionen.
+- [Mac-Build](https://github.com/andre-fricke/goblin-quant/actions/runs/49406968204) mit 25 Tests, Codesignaturprüfung und Starttest der gepackten App.
+
 ## v0.3.0 · 14.12.2026
 
 - Vorschau mit Preisobergrenze, Menge, Zielpreis, geschätztem Gewinn, ROI und Ausschlussgründen.

@@ -1,10 +1,10 @@
 # GoblinQuant · Roadmap
 
-Stand 14.12.2026. v0.3.0 ist als Kommandozeilenversion umgesetzt. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 14.12.2026. v0.3.1 ist als Apple-Silicon-App gebaut. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
-Für v0.3.1 die lokale Analyse und beide Testdepots in die macOS-App integrieren. Ziel sind ein stündlicher Import, eine sichtbare Vorschau und ein bewusst aktivierbarer Simulationsmodus. Reale Käufe bleiben ausgeschlossen.
+Für v0.4.0 zuerst Build, Interface-Version und tatsächlich verfügbare AH-Schnittstellen des englischen WoW-Forever-Clients prüfen. Eine Empfehlung mit Menge und Maximalpreis manuell übertragen. Bis zur Prüfung bleibt der Betrieb auf Simulationen beschränkt.
 
 ## Versionen und Abnahmekriterien
 
@@ -12,7 +12,7 @@ Für v0.3.1 die lokale Analyse und beide Testdepots in die macOS-App integrieren
 - [x] **v0.1.1 – Lokaler Betrieb.** Eine eigenständige macOS-App mit SQLite und separatem WoW-Addon als Ziel festgelegt.
 - [x] **v0.2.0 – Lokaler Import.** Einen Snapshot mit Python in SQLite speichern. Nach Neustart und simulierter sechsstündiger Pause Datenalter prüfen und fehlende Stunden markieren. Zweiter Import erzeugt keine Duplikate. Falscher Markt, Lücken und alte Daten sind erkennbar.
 - [x] **v0.3.0 – Erste nutzbare Analyse.** Mit 100g Budget, 20g Reserve und 10g Itemlimit eine begründete Einkaufsliste oder Gründe für fehlende Treffer anzeigen. Paper Trading mit späteren Preisen auswerten. Kein Addon erforderlich.
-- [ ] **v0.3.1 – macOS-Paket.** Auf Apple Silicon ohne separat installiertes Python, Docker oder Datenbankserver starten. Menüleiste, Login-Start, lokales Dashboard, stündlichen Import, Standby und Update mit Datenerhalt testen.
+- [x] **v0.3.1 – macOS-Paket.** Auf Apple Silicon ohne separat installiertes Python, Docker oder Datenbankserver starten. Menüleiste, Login-Start, lokales Dashboard, stündlichen Import, Standby und Update mit Datenerhalt testen.
 - [ ] **v0.4.0 – Ingame-Prüfung.** Build und Schnittstellen prüfen. Eine Empfehlung übertragen, Preisstufen abgleichen und bei Preisänderung stoppen. Nur bestätigte Ausführung verbuchen.
 - [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.
@@ -29,4 +29,6 @@ Am 14.12.2026 unter Linux mit Python 3.12 getestet. Ein Live-Snapshot von 21:04:
 
 v0.3.0 unter Linux mit Python 3.12 geprüft. 19 Offline-Tests bestanden. Der gespeicherte Snapshot von 21:04:33 UTC ergab acht simulierte Käufe für 79g 56s 93c, 20g 43s 07c Restbestand und keine weiteren Käufe bei Wiederholung. Die Verkaufsszenarien wurden mit synthetischen Folgedaten getestet. Die Vorhersagequalität ist noch offen.
 
-Noch offen sind der Test auf Apple Silicon, der direkte Python-Netzabruf auf dem Zielgerät und die Verifikation im englischen Client. Der Live-Abruf erfolgte per HTTPS mit curl und der Import über die JSON-Datei. Die Abrufregeln des Datenanbieters und die Clientgrenzen aus Abschnitt 8 des Konzepts vor dem jeweiligen Schritt erneut prüfen.
+v0.3.1 im [Build 49406968204](https://github.com/andre-fricke/goblin-quant/actions/runs/49406968204) auf macOS 26.7.3 arm64 geprüft. Alle 25 Tests bestanden. Ad-hoc-Signatur verifiziert und das gebaute Paket mit temporärer Datenbank, Menüinitialisierung, Webressourcen und Portfolio-API gestartet. Im lokalen Chromium-Test wurden Vorschau, Suchfilter, beide Szenarien, Abbruch, Bestätigung und leere oder veraltete Daten geprüft. Standby und Neustart wurden mit simulierter Zeit und erneuter Datenbanköffnung getestet.
+
+Offen bleiben der tatsächliche Login-Start, physischer Standby, manuelles Update mit bestehender Datenbank, Live-Netzabruf im Mac-Paket, Langzeitmessungen, ältere macOS-Versionen und der englische WoW-Client. Es liegt keine Developer-ID-Signatur oder Apple-Notarisierung vor. Der Live-Abruf erfolgte per HTTPS mit curl und der Import über die JSON-Datei. Die Abrufregeln des Datenanbieters und die Clientgrenzen aus Abschnitt 8 des Konzepts vor dem jeweiligen Schritt erneut prüfen.

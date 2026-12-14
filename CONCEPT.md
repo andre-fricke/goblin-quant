@@ -1,6 +1,6 @@
 # GoblinQuant · Gesamtkonzept
 
-Stand 14.12.2026 · v0.3.0 · Lokaler Import, Analyse und Paper Trading implementiert
+Stand 14.12.2026 · v0.3.1 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
 
 ## 1. Ziel und Rahmen
 
@@ -103,16 +103,22 @@ Produktionsketten vergleichen direkten Verkauf, Verarbeitung und Entzauberung. B
 
 | Baustein | Verantwortung |
 |---|---|
-Für den lokalen Betrieb installiert der Nutzer nur `GoblinQuant.app` und das Lua-Addon. Es entstehen keine laufenden Hostingkosten. Python, SQLite und alle benötigten Bibliotheken werden mitgeliefert. Docker, PostgreSQL, ein separater Companion und ein AWS-Konto entfallen.
+Die Marktanalyse läuft mit `GoblinQuant.app` allein. Das separate Lua-Addon ist ab v0.4 geplant. Es entstehen keine laufenden Hostingkosten. Python, SQLite und alle benötigten Bibliotheken werden mitgeliefert. Docker, PostgreSQL, ein separater Companion und ein AWS-Konto entfallen.
 
 | Baustein | Verantwortung |
 |---|---|
 | GoblinQuant.app für Apple Silicon | Menüleisten-Icon, optionaler Start beim Login, Importstatus, Dashboard öffnen und App beenden |
-| Integrierter Python-Dienst | Zeitsteuerung, Import, Bewertung, Budget und lokale API über FastAPI |
+| Integrierter Python-Dienst | Zeitsteuerung, Import, Bewertung, Budget und lokale API über den eingebauten Python-HTTP-Server |
 | SQLite | Historie, Handelsbuch und Konfiguration im Nutzerverzeichnis außerhalb des App-Pakets. Vor Migrationen sichern und Wiederherstellung testen |
 | Lokales Web-Dashboard | Empfehlungen, Simulation und Auswertung im vorhandenen Browser. Nur an Loopback binden |
-| Integrierte Addon-Verwaltung | Installation und Aktualisierung nach Bestätigung des WoW-Verzeichnisses, Datenaustausch |
+| Geplante Addon-Verwaltung | Installation und Aktualisierung nach Bestätigung des WoW-Verzeichnisses, Datenaustausch |
 | Lua-Addon | Marktprüfung am AH, Quick Buy, Action Center und Sell Queue |
+
+### Dashboard und Freigabe in v0.3.1
+
+Die Menüleiste öffnet ein englisches Dashboard im Standardbrowser. Der Server lauscht nur auf der lokalen IPv4-Adresse. Er prüft Host, bei schreibenden Aktionen zusätzlich Origin und eine eigene Anfragekennung. Das Dashboard lädt keine externen Skripte oder Schriften. Die Vorschau wird bei sichtbarem Tab alle 15 Sekunden lokal erneuert. Das ist unabhängig vom stündlichen externen Import.
+
+Die Vorschau enthält auch erwartete Positionsänderungen. Das aktive Depot und der vollständige Vorschlag gehen in eine Prüfsumme ein. Beim Speichern wird die Berechnung innerhalb der Datenbanktransaktion erneut geprüft. Bei Abweichung ist eine neue Bestätigung erforderlich. Der Suchfilter ändert nur die Anzeige. Eine automatische Verbuchung im Hintergrund ist deaktiviert.
 
 ### Laufzeit und Ausfälle
 

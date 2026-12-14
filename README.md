@@ -2,18 +2,31 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.3.0** analysiert Marktüberblicke in SQLite und simuliert Käufe und Verkäufe auf der Kommandozeile. Der vollständige manuelle Handelsablauf ist für v1.0 geplant.
+**v0.3.1** bringt die Marktanalyse und beide Testdepots auf den Mac. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
 
-Geplant sind eine eigenständige `GoblinQuant.app` für Apple Silicon und ein WoW-Addon. Die App bündelt Python, SQLite, den stündlichen Import, die Menüleistensteuerung und das lokale Dashboard. Es sind keine separaten Installationen von Python, Docker oder PostgreSQL und kein Cloud-Konto vorgesehen.
+## Installation auf Apple Silicon
+
+[Download v0.3.1 für Apple Silicon](https://github.com/andre-fricke/goblin-quant/actions/runs/49406968204/artifacts/16816765945) · [Build und Testprotokoll](https://github.com/andre-fricke/goblin-quant/actions/runs/49406968204)
+
+GitHub speichert Build-Artefakte zeitlich begrenzt. Ist der Download abgelaufen, kann der Workflow erneut gestartet werden.
+
+1. Im [Mac-Build](https://github.com/andre-fricke/goblin-quant/actions/workflows/mac.yml) einen erfolgreichen Lauf öffnen und unter **Artifacts** das Paket **GoblinQuant-macOS** herunterladen. Dazu bei GitHub anmelden.
+2. Das äußere Archiv und danach `GoblinQuant-arm64.zip` entpacken. Die Datei `GoblinQuant.app` nach **Applications** verschieben. Vor einem Update den alten Prozess über **GQ → Quit GoblinQuant** beenden und die geschlossene Datenbank sichern.
+3. Die App starten. Sie öffnet das lokale Dashboard im Standardbrowser. Über **GQ → Open Dashboard** lässt es sich erneut öffnen. **Start at Login** ist optional. Der Login-Start kann eine Freigabe in den Systemeinstellungen erfordern.
+4. Nach dem ersten Import **Watchlist**, **Positions** oder **Excluded** prüfen. Über **Review simulation** die gesamte Auswahl kontrollieren. **Save simulation** speichert alle vorgeschlagenen Käufe und Verkaufsbuchungen des gewählten Depots, auch ausgefilterte Zeilen.
+
+Zielsystem ist ein Mac mit Apple Silicon ab macOS 13. Das Paket ist lokal signiert (Ad-hoc) und nicht von Apple notarisiert. macOS kann den Start blockieren. Python, SQLite und die Oberfläche liegen im Paket. Docker, getrennte Datenbankdienste und Cloud-Konten sind nicht erforderlich.
+
+Die App öffnet nur eine lokale Adresse auf 127.0.0.1 mit wechselndem Port. Der erste Abruf startet beim Öffnen, sofern das stündliche Limit es erlaubt. Nach Standby werden verpasste Stunden nicht einzeln abgerufen. Bei Problemen liegt das Log unter `~/Library/Application Support/GoblinQuant/market.log`. Zum Stoppen des Imports die App über das Menü beenden. Das Schließen des Browserfensters genügt dafür nicht.
 
 - [Gesamtkonzept](CONCEPT.md) enthält alle fachlichen und technischen Entscheidungen.
 - [Roadmap](ROADMAP.md) definiert überprüfbare Versionsziele.
 - [Projektregeln](AGENTS.md) sichern die Übergabe zwischen Sessions.
 - [Änderungen](CHANGELOG.md) dokumentieren veröffentlichte Stände.
 
-## Entwicklungsstand testen
+## Entwicklung und Kommandozeile
 
-Python ab 3.10 mit SQLite genügt für diese Vorabversion. Keine zusätzlichen Python-Pakete erforderlich. Wer nur die geplante Mac-App nutzen möchte, kann bis zur Paketierung warten.
+Für die Kommandozeile und die Offline-Tests genügt Python ab 3.10 mit SQLite. Zum Erstellen des Mac-Pakets auf Apple Silicon mit Python 3.12 im Repo `bash build-mac.sh` ausführen. Das Skript baut in einer virtuellen Umgebung, prüft die Codesignatur und startet die gepackte App mit einer temporären Datenbank ohne Marktaufruf.
 
 ```sh
 python3 -m unittest -v
@@ -21,7 +34,7 @@ python3 goblinquant.py sync
 python3 goblinquant.py status
 ```
 
-Der Befehl `sync` ruft einmalig [Auction House](https://auctionhouse.tk.gg/data/) ab. Ein automatischer Hintergrundlauf folgt erst mit der App. Pro Datenbank wird höchstens ein Versuch pro Stunde zugelassen, auch nach Fehlern. Bitte denselben Markt nicht parallel aus mehreren Datenbanken abrufen. `status` arbeitet offline. Die Standarddatei liegt unter `~/Library/Application Support/GoblinQuant/market.sqlite3`.
+Der Befehl `sync` ruft einmalig [Auction House](https://auctionhouse.tk.gg/data/) ab. Die Mac-App führt diesen Schritt stündlich aus. Pro Datenbank wird höchstens ein Versuch pro Stunde zugelassen, auch nach Fehlern. Bitte denselben Markt nicht parallel aus mehreren Datenbanken abrufen. `status` arbeitet offline. Die Standarddatei liegt unter `~/Library/Application Support/GoblinQuant/market.sqlite3`.
 
 Für einen vorhandenen JSON-Marktüberblick funktioniert auch der Offline-Import in eine Testdatenbank.
 
