@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0 · 14.12.2026
+
+- Einmaliger Marktimport für EU PvP Horde, JSON-Import und lokale Statusanzeige.
+- SQLite mit atomaren Schreibvorgängen, Duplikatschutz und einstündiger Abrufsperre.
+- Erkennung von Datenlücken und veralteten Preisen. Acht Offline-Tests und ein echter Marktüberblick geprüft.
+- Noch keine macOS-Paketierung, Hintergrundplanung oder Handelsvorschläge.
+
 ## v0.1.1 · 14.12.2026
 
 - Lokale Architektur auf eine macOS-App mit integrierter Python-Laufzeit, SQLite und separatem Lua-Addon umgestellt.

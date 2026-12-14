@@ -1,6 +1,6 @@
 # GoblinQuant · Gesamtkonzept
 
-Stand 14.12.2026 · v0.1.1 · Planungsstand
+Stand 14.12.2026 · v0.2.0 · Lokaler Import implementiert, weitere Funktionen geplant
 
 ## 1. Ziel und Rahmen
 
@@ -128,9 +128,13 @@ Paper Trading simuliert mit späteren Snapshots konservative und optimistische S
 
 ## 8. Machbarkeit und Quellen
 
-Dokumentationsprüfung vom 14.12.2026. Ein echter Import und Tests im englischen Client stehen aus.
+Am 14.12.2026 wurde ein Live-Marktüberblick von [Auction House](https://auctionhouse.tk.gg/data/) in SQLite importiert. Die Zuordnung EU PvP Horde folgt der Anbietergruppierung mit grp 1, Haus 113 und Schlüssel eu-2-113. Das generische Feld ruleset_name trägt auch hier den Wert Normal. Der Ingame-Abgleich mit dem englischen Client steht noch aus.
 
-- [Marktdaten und Nutzungsbedingungen](https://auctionhouse.tk.gg/data/) beschreiben stündliche Snapshots, geschätzte Verkäufe und maximal einen Abruf pro Markt und Stunde. Als möglicher Einstieg zuerst die Marktübersicht prüfen, den Schlüssel für EU PvP Horde eindeutig bestimmen und anschließend einen Snapshot validieren. Direkten Blizzard-Zugang als separaten Adapter prüfen.
+Die Quelle liefert UTC-Zeitstempel in Millisekunden. Die Spaltennamen aus f ordnen jedem Item die Werte aus o zu. Gespeichert werden ask, ask2 und median als Kupfer pro Stück, listed als Stückzahl, listings als Auktionszahl, depth5 als Stückzahl im Bereich bis 5 % über dem günstigsten Preis und vol24 als geschätzter Absatz. Fehlende Werte bleiben NULL. Ein Angebot ohne Stückpreis ist nur bei leerem Bestand zulässig. Die Übersicht trennt keine Itemvarianten. Vor einem Kauf müssen Variante, Preisstufen und Mengen am AH bestätigt werden.
+
+Eine eindeutige Kombination aus Markt und Quellzeit verhindert Doppelimporte. Abrufversuche werden unabhängig von erfolgreichen Importen gespeichert. Ab 90 Minuten Quellalter gilt ein Datensatz vorläufig als veraltet. Lücken werden aus gerundeten Zeitabständen geschätzt. Dieser Schwellenwert ist eine Projektentscheidung.
+
+- [Marktdaten und Nutzungsbedingungen](https://auctionhouse.tk.gg/data/) beschreiben stündliche Snapshots, geschätzte Verkäufe und maximal einen Abruf pro Markt und Stunde. Der Import nutzt den Endpunkt /api/m/eu-2-113. Ein direkter Blizzard-Adapter bleibt optional.
 - [EU PvP Horde](https://wowfah.com/eu/pvp/horde) dient als Vergleich für Markt und Datenalter. Externe Daten reichen für historische Bewertungen. Kurzfristige Angebote erfordern eine erneute AH-Prüfung.
 - [Berufe in Forever](https://www.wowhead.com/forever/de/guide/professions/overview) liefert die Rangbezeichnungen und Obergrenzen.
 - [Blizzard EULA](https://www.blizzard.com/en-us/legal/08b946df-660a-40e4-a072-1fbde65173b1/blizzard-end-user-license-agreement) und [Beispiel für Posting in Forever](https://www.curseforge.com/wow/addons/blackthornes-tradeskills/files/9535745) dienen zur Einordnung der manuellen Bestätigungen.
