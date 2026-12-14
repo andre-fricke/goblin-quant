@@ -16,7 +16,7 @@ import goblinquant as g
 from dashboard import Dashboard
 
 
-class Menu(Foundation.NSObject):
+class GoblinQuantMenu(Foundation.NSObject):
     def install_(self, dashboard):
         self.dashboard = dashboard
         self.item = kit.NSStatusBar.systemStatusBar().statusItemWithLength_(kit.NSVariableStatusItemLength)
@@ -86,7 +86,7 @@ def main():
         logging.basicConfig(filename=path.with_suffix(".log"), level=logging.WARNING)
         dashboard = Dashboard(path)
         dashboard.start(background=not smoke)
-        delegate = Menu.alloc().init()
+        delegate = GoblinQuantMenu.alloc().init()
         delegate.install_(dashboard)
         if smoke:
             for route in ("/", "/style.css", "/app.js", "/api/conservative"):

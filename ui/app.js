@@ -6,7 +6,7 @@ const gold = c => {
 };
 const time = t => new Date(t).toLocaleString('en-GB',{day:'numeric', month:'short',hour:'2-digit',minute:'2-digit'});
 const sum = (list,key) => list.reduce((s,d)=>s+d[key],0);
-let model, tab='watch', busy=false, version;
+let model, tab='watch', busy=false, version, syncing=false;
 const notice = s => { $('notice').textContent=s; $('notice').hidden=!s; };
 function add(parent,tag,text,cls=''){
   const el=document.createElement(tag); el.textContent=text; el.className=cls; parent.append(el); return el;
@@ -18,7 +18,7 @@ function render(){
   $('status').replaceChildren();
   add($('status'),'span',model.working?'● Importing':fresh?'● Fresh':m.state==='empty'?'● Waiting for data':'● Stale',fresh?'up':'warn');
   add($('status'),'span',m.snapshot_utc?'   ·   '+time(m.snapshot_utc)+'   ·   '+m.age_minutes+' min old':'');
-  $('sync').disabled=busy || model.working || model.nextCheck>Date.now();
+  $('sync').disabled=busy || syncing || model.working || model.nextCheck>Date.now();
   $('sync').textContent=model.working?'Importing…':model.nextCheck>Date.now()?'Next '+time(model.nextCheck).slice(-5):'Sync now';
   $('stats').replaceChildren();
   for(const [label,key,detail] of [['Available','available','After 20g reserve'],['Cash','cash','100g starting balance'],['Invested','tied',p.positions.length+' open positions'],['Realized P&L','realized','Simulated sales only']]){
@@ -61,7 +61,12 @@ async function load(confirm=false){
     if(!r.ok) throw Error(await r.json());
     model=await r.json();
     if(model.applied) notice('Simulation saved · '+model.applied[0]+' buys, '+model.applied[1]+' sale fills.');
-  }catch(e){model=null;notice(e.message+' Refresh to reconnect.');$('sync').disabled=true;}
+  }catch(e){
+    model=null;
+    for(const id of ['stats','rows','head','source','total','method'])$(id).replaceChildren();
+    $('empty').hidden=false;$('empty').textContent='Waiting for a new preview…';
+    $('status').textContent='Refreshing…';notice(e.message);$('sync').disabled=true;
+  }
   finally{busy=false;$('scenario').disabled=false;render();}
 }
 for(const t of ['watch','held','skip']) $(t).onclick=()=>{
@@ -77,8 +82,8 @@ $('apply').onclick=()=>{
 };
 $('dialog').onclose=()=>{if($('dialog').returnValue==='save')load(true);};
 $('sync').onclick=async()=>{
-  $('sync').disabled=true;
-  try{await fetch('/sync',{method:'POST',headers:{'X-GQ':'paper'}});}finally{load();}
+  syncing=true; $('sync').disabled=true; $('sync').textContent='Importing…';
+  try{await fetch('/sync',{method:'POST',headers:{'X-GQ':'paper'}});}catch(e){notice('Could not reach the local app.');}finally{syncing=false;load();}
 };
 load();
 setInterval(()=>{if(!document.hidden && !$('dialog').open)load();},15000);
