@@ -43,16 +43,15 @@ def render(path, now):
             "Conservative: up to 10% of estimated hourly sales. Optimistic: full fill at target.",
         ])
         trial = summary["trial"]
-        lines.extend(["", f"Trial from {stamp(trial['start'])} UTC | {trial['hours']}/168h covered"
-                      f" | {trial['missing']} missing hours | paper only",
+        start = stamp(trial["start"])+" UTC" if trial["start"] else "pending"
+        lines.extend(["", f"Strategy comparison | Start {start} | {trial['runs']} runs | paper only",
                       "Equity = cash + latest asks net of fees. Missing prices = n/a.",
                       "Adaptive: 5g risk cap, 10g otherwise. Partial fills. Exit after 72h subject to volume."])
-        if trial["milestone"]:
-            lines.append(f"First checkpoint {stamp(trial['milestone'])} UTC | equity in copper {trial['checkpoint']}")
         def money(value):
             return tr.money(value) if value is not None else "n/a"
         for scenario, saved in {**trial["accounts"], **summary["accounts"]}.items():
-            lines.extend(["", f"[{scenario.title()}]",
+            title = ("Comparison · " if scenario in tr.TRIAL else "") + scenario.removeprefix("week-").title()
+            lines.extend(["", f"[{title}]",
                           f"Cash {tr.money(saved['cash'])} | available {tr.money(max(0, saved['cash']-rules.reserve))}"
                           f" | invested {tr.money(saved['tied'])} | realized {tr.money(saved['realized'])}"
                           f" | review {saved['review']}",
@@ -69,13 +68,13 @@ def render(path, now):
             rate = f"{100*sold/bought:.1f}%" if bought else "n/a"
             lines.append(f"{len(saved['lots'])} lots | units bought {bought}, sold {sold}, left {bought-sold} | sell-through {rate}")
 
-        lines.append("Trial equity in copper, UTC | Adaptive | Conservative | Optimistic")
+        lines.append("Comparison equity in copper, UTC | Adaptive | Conservative | Optimistic")
         points = {}
         for row in trial["history"]:
             points.setdefault(row["stamp"], {})[row["scenario"]] = row["equity"]
         for t, values in sorted(points.items()):
             lines.append(stamp(t)+" | "+" | ".join(str(values[s]) if values[s] is not None else "-" for s in tr.TRIAL))
-        lines.extend(["", "Automatic history, latest 168 runs per portfolio, UTC",
+        lines.extend(["", f"Original portfolios, latest {tr.HISTORY_LIMIT} runs per portfolio, UTC",
                       "Snapshot | Conservative | Optimistic",
                       "Each cell: buys/fills/cash/invested/cumulative P&L (copper)"])
         cycles = {}

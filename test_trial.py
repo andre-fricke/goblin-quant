@@ -71,18 +71,18 @@ class TrialTests(unittest.TestCase):
         self.assertEqual(self.adaptive()["realized"],-8600)
         self.assertEqual(self.adaptive()["tied"],0)
 
-    def test_week_gap_checkpoint_and_continuation(self):
-        for hour in [0,*range(7,174)]:
+    def test_continuous_comparison_with_gap_and_restart(self):
+        for hour in [0,*range(7,220)]:
             self.tick(hour,1500)
-        self.assertEqual(self.trial()["hours"],167)
-        self.assertIsNone(self.trial()["milestone"])
-        self.tick(174,1500)
-        self.assertEqual(self.trial()["missing"],6)
-        checkpoint = self.trial()["checkpoint"]
-        self.assertEqual(checkpoint,dict.fromkeys(tr.TRIAL,1000000))
-        self.tick(175)
-        self.assertEqual(self.trial()["checkpoint"],checkpoint)
-        self.assertEqual(self.trial()["hours"],169)
+        self.db.close()
+        self.db = g.open_db(self.path)
+        self.tick(220,1500)
+        trial = self.trial()
+        self.assertEqual(trial["start"],T)
+        self.assertEqual(trial["runs"],215)
+        self.assertEqual(set(trial),{"start","runs","accounts","history"})
+        self.assertEqual(len(trial["history"]),tr.HISTORY_LIMIT*len(tr.TRIAL))
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM paper_marks").fetchone()[0],215*3)
 
     def test_trend_volatility_and_warmup(self):
         for i,p in enumerate([1500,1500,1500,1000,1000,1000]):

@@ -169,7 +169,7 @@ class DashboardTests(unittest.TestCase):
                 g.ingest(db, snapshot(hour, 1500 if hour % 2 else 1000, 1000), now)
                 self.assertTrue(dashboard.trading.cycle(db, g.MARKET, now, g.STALE_AFTER))
             stats = dashboard.trading.comparison(db, g.MARKET, now)
-            self.assertEqual(len(stats["history"]), 336)
+            self.assertEqual(len(stats["history"]), 338)
             for account in stats["accounts"].values():
                 self.assertEqual(account["realized"], 84 * 42500)
                 self.assertEqual(account["cash"]+account["tied"], 1000000+account["realized"])

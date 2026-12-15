@@ -2,7 +2,7 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.3.5** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
+**v0.3.6** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
 
 ## Installation auf Apple Silicon
 
@@ -17,7 +17,7 @@ Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
 **GQ → Copy Report** kopiert den Bericht direkt über die Menüleiste. Das funktioniert auch bei geschlossenem Dashboard. Alternativ im Dashboard **Copy Report** anklicken. Wenn der Browser die Zwischenablage blockiert, erscheint der markierte Text zum Kopieren mit **⌘C**. Mit **⌘V** kannst du ihn in einen Chat oder einen Texteditor einfügen. Die App verschickt den Bericht nicht.
 
-Der Bericht enthält die gespeicherten Werte aller Depots unabhängig von Suchfilter und Ansicht. Er zeigt Marktstand und Datenlücken, offene und verkaufte Mengen je Einkauf, Einstand, Ziel, letzten Angebotspreis, Nettoerlös, realisierten Gewinn und die letzten 168 automatischen Läufe je Depot. Detailpreise sind in Kupfer, Zeitangaben in UTC. Der Verlauf zählt Teilverkäufe als einzelne Buchungen. Noch ausstehende Bestätigungen und hypothetische Verkäufe aus der Vorschau sind ausgeschlossen.
+Der Bericht enthält die gespeicherten Werte aller Depots unabhängig von Suchfilter und Ansicht. Er zeigt Marktstand und Datenlücken, offene und verkaufte Mengen je Einkauf, Einstand, Ziel, letzten Angebotspreis, Nettoerlös, realisierten Gewinn und bis zu 200 aktuelle automatische Läufe je Depot. Detailpreise sind in Kupfer, Zeitangaben in UTC. Der Verlauf zählt Teilverkäufe als einzelne Buchungen. Noch ausstehende Bestätigungen und hypothetische Verkäufe aus der Vorschau sind ausgeschlossen.
 
 ### Updates ab v0.3.3
 
@@ -31,9 +31,9 @@ Von v0.3.2 und älter einmalig wie oben aktualisieren. Installiere die Anwendung
 ### Simulation steuern und vergleichen
 
 - **Pause all** stoppt die automatischen Buchungen. Der Import läuft weiter. Die Einstellung bleibt nach Neustart erhalten. **Start all** verarbeitet einen noch offenen frischen Stand sofort. Die Depotwahl steuert nur die Ansicht.
-- **7-day comparison** startet mit dem nächsten frischen, noch unverarbeiteten Marktstand. Adaptive, Conservative und Optimistic erhalten jeweils 100g und 20g Reserve innerhalb dieses Betrags. Der erste Stand nach mindestens 168 abgedeckten Stunden bleibt sichtbar. Lücken verlängern den Test. Die Simulation läuft danach unbegrenzt weiter.
+- **Strategy comparison** startet mit dem nächsten frischen, noch unverarbeiteten Marktstand. Adaptive, Conservative und Optimistic erhalten jeweils 100g und 20g Reserve innerhalb dieses Betrags. Die Simulation läuft ohne Frist. Die Strategien können jederzeit ausgewertet werden.
 - **Original portfolios** enthält die bisherigen beiden Depots samt Verlauf. Nur dort lässt sich bei pausierter Automatik über **Review simulation → Save simulation** eine manuelle Buchung bestätigen. Dabei werden auch ausgefilterte Vorschläge übernommen.
-- **Item P&L** zeigt realisierte und offene Ergebnisse pro Einkauf. **History** zeigt die letzten 168 automatischen Läufe je Depot. Die Kurven zeigen das geschätzte Vermögen über maximal sieben Tage. Fehlende Preise ergeben n/a. Die Haltedauer ist nach eingesetztem Kapital gewichtet.
+- **Item P&L** zeigt realisierte und offene Ergebnisse pro Einkauf. **History** zeigt bis zu 200 aktuelle automatische Läufe je Depot. Die Kurven zeigen das geschätzte Vermögen für die angezeigten Läufe. Ältere Daten bleiben lokal gespeichert. Fehlende Preise ergeben n/a. Die Haltedauer ist nach eingesetztem Kapital gewichtet.
 - Adaptive braucht sechs lokale Preise aus den vorigen acht Stunden. Nach 24 Stunden sinkt das Ziel bei Bedarf bis zum Einstand inklusive Gebühren. Nach 72 Stunden sind Verluste möglich. Ohne Umsatz bleibt Kapital gebunden. Bei den anderen Strategien bleiben überfällige Positionen als **REVIEW** im Bestand.
 - Beim Fortsetzen werden für bestehende Positionen auch beobachtete Verkaufsmöglichkeiten während der Pause innerhalb der 72 Stunden ausgewertet. Neue Käufe entstehen nur zum jüngsten frischen Stand. Die App erfindet keine fehlenden Stunden.
 

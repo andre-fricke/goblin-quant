@@ -1,10 +1,10 @@
 # GoblinQuant · Roadmap
 
-Stand 15.12.2026. v0.3.5 startet den gemeinsamen Wochenvergleich. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 15.12.2026. v0.3.6 vergleicht die Strategien fortlaufend. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
-Mindestens 168 abgedeckte Stunden simulieren, dann Copy Report auf Nettovermögen, Kapitalbindung, Verlustpositionen und Datenlücken prüfen. Für v0.4.0 zuerst Build, Interface-Version und tatsächlich verfügbare AH-Schnittstellen des englischen WoW-Forever-Clients prüfen. Eine Empfehlung mit Menge und Maximalpreis manuell übertragen. Bis zur Prüfung bleibt der Betrieb auf Simulationen beschränkt.
+Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das ist ein persönlicher Zeitplan ohne technische Frist. Laufend Copy Report auf Nettovermögen, Kapitalbindung, Verlustpositionen und Datenlücken prüfen. Für v0.4.0 zuerst Build, Interface-Version und tatsächlich verfügbare AH-Schnittstellen des englischen WoW-Forever-Clients prüfen. Eine Empfehlung mit Menge und Maximalpreis manuell übertragen. Bis zur Prüfung bleibt der Betrieb auf Simulationen beschränkt.
 
 ## Versionen und Abnahmekriterien
 
@@ -17,6 +17,7 @@ Mindestens 168 abgedeckte Stunden simulieren, dann Copy Report auf Nettovermöge
 - [x] **v0.3.3 – In-App-Update.** Versionsprüfung, bestätigter Download, Prüfung vor Installation, Datensicherung und atomarer Austausch.
 - [x] **v0.3.4 – Copy Report.** 43 lokale Tests bestanden. Browserkopie und manuelle Ersatzansicht im Chromium-Test geprüft. Physische Mac-Zwischenablage noch offen.
 - [x] **v0.3.5 – Wochenvergleich.** 50 lokale Tests unter Linux bestanden. Chromium mit 169 synthetischen Ständen, Depotwechsel, Pause und Bericht geprüft. Mac-Paket im Release-Workflow prüfen. Keine Prüfung am Spielclient. Umsatz und Preisstufen bleiben Schätzungen.
+- [x] **v0.3.6 – Fortlaufender Vergleich.** 50 lokale Tests bestanden. Chromium mit 221 synthetischen Ständen und allen fünf Depots geprüft. Keine Änderung der Handelsregeln oder Spielanbindung.
 - [ ] **v0.4.0 – Ingame-Prüfung.** Build und Schnittstellen prüfen. Eine Empfehlung übertragen, Preisstufen abgleichen und bei Preisänderung stoppen. Nur bestätigte Ausführung verbuchen.
 - [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.

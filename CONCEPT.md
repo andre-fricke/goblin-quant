@@ -1,6 +1,6 @@
 # GoblinQuant · Gesamtkonzept
 
-Stand 15.12.2026 · v0.3.5 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
+Stand 15.12.2026 · v0.3.6 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
 
 ## 1. Ziel und Rahmen
 
@@ -122,7 +122,7 @@ Die Vorschau enthält auch erwartete Positionsänderungen. Das aktive Depot und 
 
 ### Copy Report
 
-Das Dashboard und der Menüleisteneintrag erzeugen denselben englischen Text aus einer schreibgeschützten SQLite-Transaktion. Der Bericht enthält die gespeicherten Bestände beider Strategien, alle Einkaufslose mit aggregierten Teilverkäufen, den letzten Angebotspreis, die letzten 168 automatischen Läufe pro Depot und die geschätzte Gesamtzahl fehlender Stunden mit den letzten zehn Lücken. Einzelne Verkaufszeitpunkte pro Item lassen sich aus den bisherigen Daten nicht zuverlässig rekonstruieren. Keine Vorschau, lokalen Pfade oder Logs exportieren. Ausschließlich in die Zwischenablage kopieren.
+Das Dashboard und der Menüleisteneintrag erzeugen denselben englischen Text aus einer schreibgeschützten SQLite-Transaktion. Der Bericht enthält die gespeicherten Bestände aller Depots, alle Einkaufslose mit aggregierten Teilverkäufen, den letzten Angebotspreis, bis zu 200 aktuelle automatische Läufe pro Depot und die geschätzte Gesamtzahl fehlender Stunden mit den letzten zehn Lücken. Einzelne Verkaufszeitpunkte pro Item lassen sich aus den bisherigen Daten nicht zuverlässig rekonstruieren. Keine Vorschau, lokalen Pfade oder Logs exportieren. Ausschließlich in die Zwischenablage kopieren.
 
 ### Aktualisierungen über die Menüleiste
 
@@ -167,9 +167,9 @@ Eine eindeutige Kombination aus Markt und Quellzeit verhindert Doppelimporte. Ab
 
 Vor Addon-Entwicklung Build und Interface-Version, verfügbare AH-Ereignisse, Suchlimits, Preisbestätigung, Teilkäufe, Posting, Gebühren, Postzuordnung, Rezeptzugriff und Datenaustausch prüfen. Pro Ergebnis Build, Datum und Beleg festhalten. Bei fehlender Unterstützung bleibt der jeweilige Schritt manuell.
 
-## Vergleichsphase ab v0.3.5
+## Fortlaufender Strategievergleich
 
-Die bisherigen Depots laufen separat weiter. Die drei neuen Depots buchen ausschließlich automatisch ab dem gleichen frischen Marktstand mit je 100g und identischen Ausgangsdaten. Die abgedeckten Stunden ergeben sich aus dem Minimum von beobachteten Intervallen, Quellzeit und Verarbeitungszeit, bei den Zeitspannen abzüglich geschätzter fehlender Stunden. Beim ersten Erreichen von mindestens 168 Stunden bleibt der gemeinsame Vermögensstand gespeichert. Keine automatische Freigabe für echtes Gold.
+Die bisherigen Depots laufen separat weiter. Die drei neuen Depots buchen ausschließlich automatisch ab dem gleichen frischen Marktstand mit je 100g und identischen Ausgangsdaten. Der Vergleich läuft ohne Frist, Mindestdauer oder Stichtag. Tests, Auswertungen und Entwicklung erfolgen parallel. Die Anzeige begrenzt nur die Anzahl der dargestellten Läufe. Alle Daten bleiben erhalten. Keine automatische Freigabe für echtes Gold.
 
 Adaptive übernimmt die konservativen Teilverkäufe mit höchstens 10 % des geschätzten Stundenabsatzes. Optimistic simuliert vollständige Verkäufe bei erreichtem Ziel als optimistischen Vergleich. Alle Schwellen sind Testannahmen. Adaptive benötigt mindestens sechs lokale Preise der vorherigen acht Stunden. Median der letzten drei gegen ältere Preise dieses Fensters muss über 90 % liegen. Ein Preis unter 60 % des lokalen Tagesmedians oder ein Quartilsabstand über 30 % des Medians sperrt den Kauf. Bei mindestens 15 % Streuung oder fehlendem Wochenmedian gilt ein Limit von 5g, sonst 10g. Maximal 200 Einheiten, 2 % des geschätzten Tagesabsatzes und 10 % der in den vorherigen acht Stunden geschätzten Verkäufe. Lokale Mediane über sieben und 30 Tage deckeln das Kaufziel, sobald der Zeitraum erreicht und mindestens 75 % der Stunden belegt sind.
 

@@ -18,7 +18,7 @@ function chart(history){
   c.width=w*scale;c.height=h*scale;
   const g=c.getContext('2d');g.scale(scale,scale);g.font='11px sans-serif';g.fillStyle='#a1b1b5';
   if(!history.length){g.fillText('Waiting for the first shared snapshot…',10,65);return;}
-  const end=history[0].stamp, rows=history.filter(d=>end-d.stamp<=168*3600000).reverse();
+  const end=history[0].stamp, rows=history.slice().reverse();
   const start=rows[0].stamp;
   const values=rows.filter(d=>d.equity!=null).map(d=>d.equity/10000);
   const lo=Math.min(99,...values),hi=Math.max(101,...values);
@@ -56,8 +56,8 @@ function render(){
     (auto?' · Runs on fresh hourly snapshots with the app open.':' · Market imports continue.');
   $('toggle').textContent=auto?'Pause all':'Start all';
   $('toggle').disabled=busy;
-  $('progress').textContent=trial.start?'7-day comparison · From '+time(trial.start)+' · '+trial.hours+'h covered · '+trial.missing+'h missing · '+
-    (trial.milestone?'Minimum reached on '+time(trial.milestone)+' · Simulation continues':(168-trial.hours)+'h remaining'):'7-day comparison · Starts on the next new automatic snapshot';
+  $('progress').textContent=trial.start?'Strategy comparison · Since '+time(trial.start)+' · '+trial.runs+' runs':
+    'Strategy comparison · Waiting for the first automatic snapshot';
   $('compare').replaceChildren();
   for(const [id,title] of strategies){
     const d=trial.accounts[id], card=add($('compare'),'div','');
@@ -66,7 +66,6 @@ function render(){
     add(card,'small',gold(d.realized)+' realized · '+gold(d.unrealized)+' open');
     add(card,'small',(d.bought?(100*d.sold/d.bought).toFixed(1)+'%':'—')+' sold by unit · '+(d.holding==null?'—':d.holding+'h')+' avg. sold holding time');
     add(card,'small',(d.age==null?'—':d.age+'h')+' avg. open age'+(id==='week-optimistic'?' · ¹ Full fills at target':''));
-    if(trial.milestone)add(card,'small','At 168h · '+gold(trial.checkpoint[id]));
   }
   chart(trial.history);
   if(!selectedTab && auto && p.positions.length) tab='held';
@@ -87,7 +86,7 @@ function render(){
   $('head').replaceChildren(); const tr=add($('head'),'tr',''); headers[tab].forEach(t=>add(tr,'th',t));
   $('rows').replaceChildren();
   const q=$('filter').value.toLowerCase().trim();
-  const list=tab==='lots'?current.lots:tab==='cycles'?(test?trial.history:a.history).slice(0,test?504:336).filter(d=>d.scenario===$('scenario').value):tab==='watch'?p.deals:tab==='held'?p.positions:Object.entries(p.skipped).sort((a,b)=>b[1]-a[1]);
+  const list=tab==='lots'?current.lots:tab==='cycles'?(test?trial.history:a.history).filter(d=>d.scenario===$('scenario').value):tab==='watch'?p.deals:tab==='held'?p.positions:Object.entries(p.skipped).sort((a,b)=>b[1]-a[1]);
   for(const d of list){
     if(tab==='cycles'){
       const row=add($('rows'),'tr','');
@@ -118,7 +117,7 @@ function render(){
   $('apply').hidden=auto || test || tab==='cycles';
   $('apply').disabled=auto || test || busy || !(sales+n);
   if(auto || test || tab==='cycles'){
-    $('total').textContent=tab==='cycles'?'Last 168 automatic runs · Selected portfolio':p.positions.length+' open positions · '+gold(current.tied)+' invested';
+    $('total').textContent=tab==='cycles'?list.length+' recent automatic runs · Selected portfolio':p.positions.length+' open positions · '+gold(current.tied)+' invested';
     add($('total'),'small','Saved equity '+gold(current.equity)+' · Open P&L '+gold(current.unrealized)+' · '+current.review+' to review');
   }
   $('source').textContent=(model.error||'')+' '+(m.items?m.items.toLocaleString()+' items · '+m.listings.toLocaleString()+' auctions · '+m.gaps.reduce((s,g)=>s+g.missing,0)+' missing hours. ':'')+'Hourly checks while the app is running. Times are local.';

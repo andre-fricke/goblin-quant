@@ -7,6 +7,8 @@ from collections import Counter
 from dataclasses import dataclass
 
 SCENARIOS = ("conservative", "optimistic")
+HISTORY_LIMIT = 200
+# Keep the original database keys so existing portfolios continue in place.
 TRIAL = ("adaptive", "week-conservative", "week-optimistic")
 GOLD = 10_000
 HOUR = 3_600_000
@@ -384,30 +386,16 @@ def valuation(db, market, scenario, now, cash):
 
 
 def trial_summary(db, market, accounts):
-    rows = db.execute("""
-        SELECT stamp,processed FROM paper_cycles WHERE market=? AND scenario='adaptive'
-        ORDER BY stamp
-    """, (market,)).fetchall()
-    missing = 0
-    milestone = None
-    hours = 0
-    for i,(stamp,processed) in enumerate(rows):
-        if i:
-            missing += max(0, (stamp-rows[i-1][0]+HOUR//2)//HOUR-1)
-        hours = max(0, min(i, (stamp-rows[0][0])//HOUR-missing,
-                           (processed-rows[0][1])//HOUR-missing))
-        if hours >= 168 and milestone is None:
-            milestone = stamp
+    start, runs = db.execute("""
+        SELECT min(stamp),count(*) FROM paper_cycles WHERE market=? AND scenario='adaptive'
+    """, (market,)).fetchone()
     history = [dict(stamp=t,scenario=s,buys=b,fills=f,cash=c,tied=i,realized=r,equity=e)
                for t,s,b,f,c,i,r,e in db.execute("""
                    SELECT stamp,scenario,buys,fills,cash,tied,realized,equity
                    FROM paper_marks JOIN paper_cycles USING(market,scenario,stamp)
-                   WHERE market=? ORDER BY stamp DESC,scenario LIMIT 507
-               """, (market,))]
-    checkpoint = dict(db.execute("SELECT scenario,equity FROM paper_marks WHERE market=? AND stamp=?",
-                                 (market,milestone)))
-    return dict(start=rows[0][0] if rows else None, hours=hours, missing=missing,
-                milestone=milestone, checkpoint=checkpoint, history=history, accounts=accounts)
+                   WHERE market=? ORDER BY stamp DESC,scenario LIMIT ?
+               """, (market,HISTORY_LIMIT*len(TRIAL)))]
+    return dict(start=start, runs=runs, history=history, accounts=accounts)
 
 
 def comparison(db, market, now):
@@ -422,8 +410,8 @@ def comparison(db, market, now):
     history = [dict(stamp=t, scenario=s, buys=b, fills=f, cash=c, tied=i, realized=r)
                for t,s,b,f,c,i,r in db.execute("""
                    SELECT stamp,scenario,buys,fills,cash,tied,realized FROM paper_cycles
-                   WHERE market=? AND scenario IN ('conservative','optimistic') ORDER BY stamp DESC,scenario LIMIT 336
-               """, (market,))]
+                   WHERE market=? AND scenario IN ('conservative','optimistic') ORDER BY stamp DESC,scenario LIMIT ?
+               """, (market,HISTORY_LIMIT*len(SCENARIOS)))]
     return dict(enabled=automatic(db, market), last=last, trial=trial, accounts=accounts, history=history)
 
 

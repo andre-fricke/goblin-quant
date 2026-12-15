@@ -4,6 +4,11 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.3.6 · 15.12.2026
+
+- Fortlaufender Strategievergleich ohne Wochenziel, Countdown oder festen Auswertungszeitpunkt. Alle fünf Depots behalten ihre Buchungen.
+- Dashboard und Bericht zeigen bis zu 200 aktuelle Läufe je Depot. Die Handelsregeln bleiben unverändert.
+
 ## v0.3.5 · 15.12.2026
 
 - Drei neue Vergleichsdepots mit gemeinsamem Start, mindestens 168 abgedeckten Stunden und gespeichertem Zwischenstand. Beide bisherigen Depots bleiben erhalten.
