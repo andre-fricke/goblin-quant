@@ -4,6 +4,10 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.3.7 · 15.12.2026
+
+- **GQ → Keep Mac Awake** verhindert auf Wunsch den automatischen Ruhezustand am Netzteil. Display und Bildschirmsperre bleiben unabhängig. Die App merkt sich die Auswahl und zeigt den aktuellen Status an.
+
 ## v0.3.6 · 15.12.2026
 
 - Fortlaufender Strategievergleich ohne Wochenziel, Countdown oder festen Auswertungszeitpunkt. Alle fünf Depots behalten ihre Buchungen.

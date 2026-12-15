@@ -20,6 +20,9 @@ import updater
 
 import goblinquant as g
 from dashboard import Dashboard
+from keep_awake import KeepAwake
+
+AWAKE_KEY = "KeepMacAwakeOnAC"
 
 
 def message(exc):
@@ -33,6 +36,9 @@ def message(exc):
 class GoblinQuantMenu(Foundation.NSObject):
     def install_(self, dashboard):
         self.dashboard = dashboard
+        self.awake = KeepAwake()
+        self.preferences = Foundation.NSUserDefaults.standardUserDefaults()
+        self.keep_enabled = "--smoke-test" not in sys.argv and self.preferences.boolForKey_(AWAKE_KEY)
         self.item = kit.NSStatusBar.systemStatusBar().statusItemWithLength_(kit.NSVariableStatusItemLength)
         self.item.button().setTitle_("GQ")
         self.results = queue.SimpleQueue()
@@ -43,12 +49,16 @@ class GoblinQuantMenu(Foundation.NSObject):
         menu.setAutoenablesItems_(False)
         for title, action in [("GoblinQuant", None), ("Open Dashboard", "open:"),
                               ("Copy Report", "copyReport:"), ("Check for Updates…", "update:"),
+                              ("Keep Mac Awake", "toggleAwake:"),
                               ("Start at Login", "login:"), ("Quit GoblinQuant", "quit:")]:
             entry = menu.addItemWithTitle_action_keyEquivalent_(title, action, "")
             if action:
                 entry.setTarget_(self)
             if action == "login:":
                 self.login_entry = entry
+            elif action == "toggleAwake:":
+                self.awake_entry = entry
+                entry.setToolTip_("Prevent idle sleep on AC power while GoblinQuant runs. The display can turn off.")
             elif action == "update:":
                 self.update_entry = entry
             elif not action:
@@ -62,7 +72,19 @@ class GoblinQuantMenu(Foundation.NSObject):
         self.update_timer = Foundation.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
             1.0, self, "checkResults:", None, True)
 
+    def toggleAwake_(self, sender):
+        self.keep_enabled = not self.keep_enabled
+        self.preferences.setBool_forKey_(self.keep_enabled, AWAKE_KEY)
+        self.refreshAwake()
+
+    @objc.python_method
+    def refreshAwake(self):
+        status = self.awake.refresh(self.keep_enabled)
+        self.awake_entry.setState_(int(self.keep_enabled))
+        self.awake_entry.setTitle_("Keep Mac Awake · " + status)
+
     def refresh_(self, sender):
+        self.refreshAwake()
         service = sm.SMAppService.mainAppService()
         self.login_entry.setState_(int(service.status() == sm.SMAppServiceStatusEnabled))
         state = self.dashboard
@@ -198,6 +220,8 @@ class GoblinQuantMenu(Foundation.NSObject):
                 self.item.button().setTitle_("GQ ↑" if self.available else "GQ")
 
     def quit_(self, sender):
+        self.timer.invalidate()
+        self.awake.refresh(False)
         self.dashboard.close()
         kit.NSApplication.sharedApplication().terminate_(None)
 
@@ -216,6 +240,13 @@ def main():
         delegate = GoblinQuantMenu.alloc().init()
         delegate.install_(dashboard)
         if smoke:
+            if delegate.awake_entry.title() != "Keep Mac Awake · Off":
+                raise RuntimeError("Missing power menu")
+            # Exercise the native APIs without modifying the user's preference.
+            if delegate.awake.refresh(True) not in ("Active", "Waiting for AC power"):
+                raise RuntimeError("Idle sleep assertion failed")
+            if delegate.awake.refresh(False) != "Off":
+                raise RuntimeError("Idle sleep release failed")
             for route in ("/", "/style.css", "/app.js", "/api/conservative", "/report"):
                 with urlopen(dashboard.url + route, timeout=10) as response:
                     if not response.read():
@@ -229,7 +260,10 @@ def main():
             failed.unlink()
             delegate.alert("Previous version restored", "The update could not start. See update.log for details.")
         delegate.open_(None)
-        app.run()
+        try:
+            app.run()
+        finally:
+            delegate.awake.refresh(False)
 
 
 if __name__ == "__main__":

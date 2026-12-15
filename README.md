@@ -2,7 +2,7 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.3.6** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
+**v0.3.7** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
 
 ## Installation auf Apple Silicon
 
@@ -12,6 +12,12 @@ Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 2. `GoblinQuant-arm64.zip` entpacken. Die Datei `GoblinQuant.app` nach **Applications** verschieben. Vor einem Update den alten Prozess über **GQ → Quit GoblinQuant** beenden und die geschlossene Datenbank sichern.
 3. Die App starten. Sie öffnet das lokale Dashboard im Standardbrowser. Über **GQ → Open Dashboard** lässt es sich erneut öffnen. **Start at Login** ist optional. Der Login-Start kann eine Freigabe in den Systemeinstellungen erfordern.
 4. **Auto paper trading · All portfolios** zeigt an, dass alle Depots aktiv sind. Nach dem ersten frischen Snapshot erscheinen die simulierten Käufe direkt unter **Positions**. Der Browser darf geschlossen werden. Der Mac muss wach sein und GQ muss laufen.
+
+### Automatischen Ruhezustand verhindern
+
+**GQ → Keep Mac Awake** einmal einschalten. **Active** bedeutet, dass die App den automatischen Ruhezustand bei Inaktivität verhindert. **Waiting for AC power** zeigt an, dass die Funktion eingeschaltet ist und auf Netzstrom wartet. Der Haken steht für die gespeicherte Auswahl. Die App prüft die Stromversorgung beim Einschalten und regulär alle zehn Sekunden. Erneutes Anklicken deaktiviert die Funktion. Bei **Unavailable** oder **Release pending** versucht die App es erneut und schreibt Details in market.log.
+
+Display und Sperrbildschirm können sich wie gewohnt abschalten bzw. aktivieren. Für den Dauerbetrieb das MacBook am Netzteil mit geöffnetem Deckel betreiben. Zuklappen oder manuelles Versetzen in den Ruhezustand kann die Importe unterbrechen. Solange die Option aktiv ist, bleibt der Mac auch bei pausierten Handelsbuchungen für Marktimporte wach. Beim Beenden gibt die App den Schutz frei. Die Auswahl bleibt bei Neustarts und Updates erhalten.
 
 ### Alle Depots mit einem Klick auswerten
 

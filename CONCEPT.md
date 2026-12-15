@@ -1,6 +1,6 @@
 # GoblinQuant · Gesamtkonzept
 
-Stand 15.12.2026 · v0.3.6 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
+Stand 15.12.2026 · v0.3.7 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
 
 ## 1. Ziel und Rahmen
 
@@ -131,6 +131,8 @@ Die App fragt beim Start, täglich während der Laufzeit und auf Wunsch das neue
 In einem privaten temporären Ordner auf demselben Volume prüft die App Archivpfade, Signatur und Startfähigkeit mit einer Testdatenbank. Vor dem Austausch sichert sie die SQLite-Datenbank. Ein lokaler Hilfsprozess wartet auf das Ende der alten App und vertauscht beide Verzeichnisse atomar. Beendet sich die neue App vor ihrer Startbestätigung, wird die bisherige Version zurückgetauscht und geöffnet. Wenn der Start nach 90 Sekunden noch aussteht, bleibt die alte Kopie im temporären Verzeichnis erhalten. Die Datenbank wird nicht automatisch zurückgesetzt. Installation ohne Administratorrechte nur bei Schreibzugriff auf den Installationsordner.
 
 ### Laufzeit und Ausfälle
+
+Optional verhindert **Keep Mac Awake** den automatischen Ruhezustand im Netzbetrieb. Der Schalter ist anfangs aus und wird in den App-Einstellungen gespeichert. IOKit meldet die Energiequelle. Die App hält nur bei Netzbetrieb eine eigene PreventUserIdleSystemSleep-Assertion. Bei unbekannter Energiequelle, Akkubetrieb, Abschalten oder Beenden wird sie freigegeben. Keine Änderung der globalen Energieeinstellungen. Display, Bildschirmsperre, Deckel und manueller Ruhezustand bleiben unter Kontrolle von macOS.
 
 Im Wachzustand stündlich nach neuen Marktdaten suchen. Letzten erfolgreichen Snapshot und Abrufzeitpunkt dauerhaft speichern. Nach Login, Neustart, Standby oder Verbindungsabbruch zuerst das Datenalter prüfen und veraltete Empfehlungen sperren. Den nächsten erlaubten Abruf nutzen, ohne ausgelassene Anfragen gesammelt nachzuholen. Historie nur nachladen, wenn die Quelle entsprechende Daten liefert und ihre Abrufgrenzen es zulassen. Fehlende Stunden sichtbar lassen. Während einer Pause gibt es keine lokalen Scans oder Meldungen.
 
