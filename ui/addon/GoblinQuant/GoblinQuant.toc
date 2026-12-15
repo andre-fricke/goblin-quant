@@ -2,5 +2,6 @@
 ## Title: GoblinQuant
 ## Notes: WoW Forever EU PvP Horde - read-only commodity price checks
 ## Version: __VERSION__
+## SavedVariables: GoblinQuantSettings
 Check.lua
 GoblinQuant.lua

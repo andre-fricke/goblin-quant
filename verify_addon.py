@@ -27,11 +27,14 @@ C_AuctionHouse={
     GetCommoditySearchResultInfo=function(id,i) return rows[i] end
 }
 labels={}
+buttons={}
+fields={}
+checks={}
 function CreateFrame(kind)
     local f=setmetatable({scripts={}}, {__index=function() return function() end end})
     function f:CreateTexture() return CreateFrame("Texture") end
     function f:SetScript(name,handler) self.scripts[name]=handler end
-    function f:SetText(s) self.text=s if s=="Check list" then button=self end end
+    function f:SetText(s) self.text=s buttons[s]=self if s=="Check list" then button=self end end
     function f:GetText() return self.text end
     function f:SetChecked(v) self.checked=v end
     function f:GetChecked() return self.checked end
@@ -41,8 +44,8 @@ function CreateFrame(kind)
         return l
     end
     if kind=="Frame" and not panel then panel=f end
-    if kind=="EditBox" then input=f end
-    if kind=="CheckButton" then confirm=f end
+    if kind=="EditBox" then table.insert(fields,f) input=fields[1] end
+    if kind=="CheckButton" then table.insert(checks,f) confirm=checks[1] end
     if kind=="Button" and not button then button=f end
     return f
 end
@@ -55,6 +58,10 @@ lua.globals().code = bridge.encode(dict(item=3712,quantity=10,price=300),1800000
 lua.globals().batch = bridge.batch([dict(item=6889,quantity=133,price=749,target=1100),
                                     dict(item=3712,quantity=10,price=300,target=500)],
                                    1800000000000,1800000000000)
+lua.globals().plan=bridge.plan_code([
+    dict(item=6889,quantity=133,price=749,target=1100,ask=720,risk=0,rate=5000),
+    dict(item=3712,quantity=10,price=300,target=500,ask=200,risk=1,rate=0)],
+    1800000000000,1800000000000)
 lua.globals().G = ns
 lua.execute("""
 assert(G.parse(code,now))
@@ -87,7 +94,37 @@ end
 local click=button.scripts.OnClick
 local function update(id) panel.scripts.OnEvent(panel,"COMMODITY_SEARCH_RESULTS_UPDATED",id) end
 local function tick(n) now=now+n panel.scripts.OnUpdate(panel,n) end
-input:SetText(batch)
+assert(not G.list(plan,now+600))
+assert(not G.list(plan:gsub("6889","9999"),now))
+local test=G.list(plan,now)
+assert(test[1].risk==0 and test[1].ask==720 and test[1].rate==5000)
+test[1].book={{unitPrice=730,quantity=133}}
+test[2].book=mixed
+local a=G.allocate(test,62132,G.defaults)
+assert(a.reserve==12427 and a.spent==5840+2600)
+assert(test[1].quote.n==8 and test[1].quote.hours==2)
+assert(test[1].quote.profit==2520 and test[1].quote.roi==43)
+assert(not test[2].quote.hours)
+assert(G.allocate(test,0,G.defaults).spent==0)
+assert(not test[1].quote and not test[2].quote)
+assert(G.allocate(test,5000000,G.defaults).spent==97090+2600)
+test[1].excluded=true
+assert(G.allocate(test,5000000,G.defaults).spent==2600)
+test[1].excluded=false
+local strict={reserve=0,limit=100,risky=100,roi=50,fee=5}
+assert(G.allocate(test,5000000,strict).spent==2600)
+strict.fee=50
+assert(G.allocate(test,5000000,strict).spent==0)
+strict.fee=5
+strict.roi=0
+local both={{item=1,qty=10,target=200,cap=180,rate=0,risk=1,book={{unitPrice=100,quantity=10}}},
+            {item=2,qty=10,target=200,cap=180,rate=10000,risk=0,book={{unitPrice=100,quantity=10}}}}
+assert(G.allocate(both,1000,strict).spent==1000)
+assert(both[2].quote.n==10 and not both[1].quote)
+both[2].book={{unitPrice=170,quantity=6},{unitPrice=100,quantity=4}}
+G.allocate(both,1000,strict)
+assert(both[2].quote.n==4 and both[1].quote.n==6)
+input:SetText(plan)
 SlashCmdList.GOBLINQUANT("")
 check("Test 6889")
 click()
@@ -107,9 +144,9 @@ update(3713)
 check("Checking")
 rows={{quantity=133,unitPrice=730}}
 update(6889)
-check("85 / 133")
-check("6g 20s 50c")
-check("Gold limit")
+check("8 / 133")
+check("0g 58s 40c")
+check("Item cap")
 check("43%")
 update(6889)
 tick(1)
@@ -117,8 +154,24 @@ assert(requests==2 and last==3712)
 rows=mixed
 update(3712)
 check("Checked 2 / 2")
-check("Remaining 0g 00s 82c")
-money=500000
+check("Allocated 0g 84s 40c")
+buttons["100g"].scripts.OnClick()
+check("Allocated 9g 96s 90c")
+checks[2]:SetChecked(false)
+checks[2].scripts.OnClick(checks[2])
+check("Allocated 0g 26s 00c")
+checks[2]:SetChecked(true)
+checks[2].scripts.OnClick(checks[2])
+buttons["500g"].scripts.OnClick()
+check("133 / 133")
+assert(requests==2)
+fields[3]:SetText("3")
+buttons["Apply"].scripts.OnClick()
+check("Risk cap cannot exceed")
+buttons["Defaults"].scripts.OnClick()
+buttons["Character"].scripts.OnClick()
+assert(requests==2)
+money=5000000
 panel.scripts.OnEvent(panel,"PLAYER_MONEY")
 check("gold changed")
 click()

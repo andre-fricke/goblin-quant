@@ -54,9 +54,52 @@ def batch(deals, stamp, now):
     return checksum(f"GQ2:{g.MARKET}:{stamp//1000}:{now//1000}:{expires}:" + ",".join(rows))
 
 
+def metrics(db, d, stamp):
+    """Estimate fills per 1000 hours at target, using the conservative fill rule."""
+    rows = db.execute("""
+        SELECT q.ask_copper,s.sold_hour FROM snapshots h
+        CROSS JOIN quotes q ON q.snapshot_id=h.id AND q.item_id=?
+        LEFT JOIN signals s USING(snapshot_id,item_id)
+        WHERE h.market=? AND h.source_ms>? AND h.source_ms<=? AND q.ask_copper>0
+        ORDER BY h.source_ms DESC
+    """, (d["item"], g.MARKET, stamp-72*g.HOUR, stamp)).fetchall()
+    prices = sorted(p for p,v in rows)
+    n = len(prices)
+    known = [(p,v) for p,v in rows if v is not None]
+    rate = 0
+    if len(known) >= 6:
+        units = sum(v//10 for p,v in known if p >= d["target"])
+        rate = min(1000000000, units*1000//len(known))
+    risky = n < 6 or rate == 0
+    if n >= 6:
+        mid = prices[(n-1)//2]
+        risky |= (prices[3*n//4]-prices[n//4])*100 >= 15*mid or rows[0][0]*10 < 9*mid
+    return dict(ask=rows[0][0],risk=int(risky),rate=rate)
+
+
+def plan_code(deals, stamp, now):
+    created = now//1000
+    expires = min(created+600,(stamp+g.STALE_AFTER)//1000)
+    if not 1 <= len(deals) <= 24 or stamp > now or expires <= created:
+        raise ValueError("Invalid plan size or time")
+    rows = []
+    seen = set()
+    for d in deals:
+        item,qty,cap,target,ask,risk,rate = values = tuple(
+            d[k] for k in ("item","quantity","price","target","ask","risk","rate"))
+        if not (all(type(v) is int for v in values) and 1 <= item <= 2147483647
+                and 1 <= qty <= 100000 and 1 <= ask <= cap and qty*cap <= 5000000
+                and 1 <= target <= 10000000 and risk in (0,1)
+                and 0 <= rate <= 1000000000 and item not in seen):
+            raise ValueError("Invalid allocation candidate")
+        seen.add(item)
+        rows.append(":".join(map(str,values)))
+    return checksum(f"GQ3:{g.MARKET}:{stamp//1000}:{created}:{expires}:"+",".join(rows))
+
+
 def recommendations(path, now):
-    # Independent reference budget keeps checks available even for fully invested portfolios.
-    rules = tr.Rules()
+    # Rank by gross opportunity. User-specific fees, ROI and caps apply in the addon.
+    rules = tr.Rules(item_limit=500*tr.GOLD, min_roi=0, fee=0)
     with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as db:
         db.execute("BEGIN")
         latest = db.execute("SELECT id,source_ms FROM snapshots WHERE market=? "
@@ -64,11 +107,17 @@ def recommendations(path, now):
         if not latest or not 0 <= now-latest[1] or now//1000 >= (latest[1]+g.STALE_AFTER)//1000:
             raise ValueError("No fresh snapshot. Wait for the next import.")
         key, stamp = latest
-        deals, _ = tr.screen(db,key,rules,rules.capital-rules.reserve,set())
+        deals, _ = tr.screen(db,key,rules,24*rules.item_limit,set())
         result = []
+        expires = min(now//1000+600,(stamp+g.STALE_AFTER)//1000)
         for deal in deals:
-            if deal["quantity"] > 100000 or deal["item"] > 2147483647:
+            if deal["item"] > 2147483647:
                 continue
-            code, expires = encode(deal,stamp,now)
-            result.append(dict(deal,code=code,check=batch([deal],stamp,now),expires=expires))
-        return dict(stamp=stamp, deals=result, batch=batch(result,stamp,now) if result else None)
+            deal["quantity"] = min(deal["quantity"],100000)
+            deal["cost"] = deal["quantity"]*deal["price"]
+            deal["profit"] = deal["quantity"]*(deal["target"]-deal["price"])
+            deal.update(metrics(db,deal,stamp))
+            result.append(dict(deal,check=plan_code([deal],stamp,now),expires=expires))
+            if len(result)==24:
+                break
+        return dict(stamp=stamp, deals=result, batch=plan_code(result,stamp,now) if result else None)

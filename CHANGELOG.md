@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.4.2 · 15.12.2026
+
+- **Copy AH list** kopiert bis zu 24 Kandidaten direkt aus dem Dashboard. Neues GQ3-Format. Das separate Addon aus **In-game check** erneut installieren.
+- Virtuelle Budgets von 10g bis 500g und Charaktergold mit denselben Preisstufen vergleichen. Reserve, Limits, Mindest-ROI und Gebühren sind konfigurierbar. Einzelne Items per Checkbox ausschließen.
+- Verteilung nach Nettorendite, Risiko und geschätztem Absatz. Anzeige von Snapshot, Livepreis, Ziel und geschätzter Verkaufsdauer. Kein Goldeinsatz.
+
 ## v0.4.1 · 15.12.2026
 
 - **In-game check** exportiert eine ganze Liste oder ein einzelnes Item. Das separate Addon erneut herunterladen und ersetzen.

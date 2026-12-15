@@ -1,6 +1,6 @@
 # GoblinQuant · Gesamtkonzept
 
-Stand 15.12.2026 · v0.4.1 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
+Stand 15.12.2026 · v0.4.2 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
 
 ## 1. Ziel und Rahmen
 
@@ -204,3 +204,15 @@ GQ2 ergänzt pro Item den Zielpreis und unterstützt bis zu 256 eindeutige Eintr
 Nach Bestätigung des Marktes und Klick auf Check list erfolgt jeweils eine Suche. Vor dem nächsten Versand wird die Bereitschaft des AH abgefragt. Keine erneute Suche nach Zeitüberschreitung ohne manuelles Starten einer weiteren Prüfung. Jede Stufe wird nach Abzug eigener Angebote in aufsteigender Preisfolge ausgewertet. Für die Mengenberechnung zählen Stücklimit, Preisgrenze, Angebot und das verbleibende Charaktergold. Das ist eine rein rechnerische Zuordnung ohne zusätzliche Goldreserve. Vergleichswerte pro Item mit dem gesamten Charaktergold stehen im Tooltip. Das simulierte Depot bleibt getrennt.
 
 Prognose in Kupfer = bezahlbare Menge mal abgerundeter Nettozielpreis je Einheit minus geschätzte Anschaffungskosten. Die ROI bezieht sich auf diese Kosten. Der Gesamtbetrag ist eine Summe zeitversetzter Beobachtungen. Eine Änderung am Charaktergold, ein geändertes bereits berücksichtigtes Ergebnis oder Schließen des AH verwirft die Prüfung. 30 Sekunden nach Abschluss oder bei Codeablauf verschwindet die Schätzung. Kein Kauf und keine Reservierung.
+
+## v0.4.2 · Budgetvergleich und Risikogrenzen
+
+Der Nutzer-Screenshot vom 15.12.2026 bestätigt unter v0.4.1 auf Build 1.60.1.71427 einen Durchlauf mit elf abgefragten Items. Von 62132 Kupfer gingen rechnerisch 61420 an Small Egg und 710 an Mageroyal. Zwei Kupfer blieben übrig. Diese Konzentration motiviert die neue Verteilung.
+
+GQ3 liefert maximal 24 Kandidaten nach geschätztem Bruttogewinn. Das bisherige 80g-Referenzbudget entfällt beim Export. Die Vorauswahl behält die grundlegenden Marktfilter, mindestens 3000 Kupfer Bruttogewinn, bis zu 10 % des geschätzten Tagesumsatzes, die bekannte Tiefe, maximal 100000 Einheiten und 500g pro Kandidat. Die App exportiert zusätzlich den Snapshot-Preis, ein Risikomerkmal und einen historischen Absatzwert. Die Hintergrunddepots bleiben unverändert.
+
+Der Absatzwert verwendet bis zu 72 Stunden lokaler Daten und mindestens sechs Beobachtungen mit Preis und Umsatz. Für Stunden ab dem Zielpreis zählen jeweils 10 % des geschätzten Stundenabsatzes abgerundet, darunter null. Division durch die Zahl verwertbarer Beobachtungen ergibt Einheiten je Stunde, übertragen in Tausendsteln. Bei unbekanntem oder fehlendem Absatz, weniger als sechs Preisen, Quartilsabstand ab 15 % des unteren Medians oder letztem Preis unter 90 % dieses Medians gilt das reduzierte Risikolimit. Die ETA teilt die geplante Menge durch den Absatzwert und rundet auf volle Stunden auf. Unsichere Verkaufsprognosen bleiben Schätzungen.
+
+Nach jedem Ergebnis und jeder Änderung vergleicht das Addon alle bereits gelesenen Preisstufen erneut. Jedes Stück muss nach abgerundeter Nettoauszahlung am Verkaufsziel die Mindest-ROI erfüllen. Priorität je Stufe = Nettorendite mal Absatzfaktor mal Risikofaktor. Der Absatzfaktor steigt linear von 0,5 bis 1 bei vollständigem erwartetem Abverkauf der Kandidatenmenge in 24 Stunden. Der Risikofaktor beträgt 0,5 für hohes Risiko, sonst 1. Bei Gleichstand zählt die Listenreihenfolge. Die Heuristik garantiert keine optimale Rendite. Grenzen je Item und Reserve beziehen sich auf das gesamte gewählte Budget. Verfügbare Beträge werden in Kupfer abgerundet. Ausschlüsse gelten für den aktuellen Import. Budget und Ausschlüsse sind lokal und lösen keine weiteren Suchen aus.
+
+Die vereinfachte Übertragung nutzt **Copy AH list** und einmaliges Einfügen in /gq. [Forever-Speicherverhalten](https://wowforeveraddons.com/articles/wow-forever-addon-settings-not-saving) beschreibt den Schreibzeitpunkt von SavedVariables bei Logout oder Reload. Die Einstellungen werden über GoblinQuantSettings gesichert. Für laufende Marktangebote bleibt der manuelle Import die verlässlichere Übergabe. Keine parallelen Schreibzugriffe auf Clientdateien.

@@ -35,10 +35,10 @@ class BridgeTests(unittest.TestCase):
         tr.cycle(self.db,g.MARKET,T,g.STALE_AFTER)
         before=self.path.read_bytes()
         deals=bridge.recommendations(self.path,T)["deals"]
-        self.assertEqual(len(deals),8)
-        self.assertEqual(sum(d["cost"] for d in deals),800000)
+        self.assertEqual(len(deals),10)
+        self.assertEqual(sum(d["cost"] for d in deals),1000000)
         self.assertEqual(self.path.read_bytes(),before)
-        self.assertEqual(deals[0]["code"].split(":")[:2],["GQ1",g.MARKET])
+        self.assertEqual(deals[0]["check"].split(":")[:2],["GQ3",g.MARKET])
         self.assertEqual(deals[0]["expires"],T//1000+600)
 
     def test_invalid_limits(self):
@@ -72,8 +72,8 @@ class BridgeTests(unittest.TestCase):
         result=bridge.recommendations(self.path,T)
         body,check=result["batch"].rsplit(":",1)
         self.assertEqual(bridge.checksum(body),result["batch"])
-        self.assertTrue(body.startswith("GQ2:eu-2-113:"))
-        self.assertTrue(body.endswith("1:100:1000:1500,2:100:1000:1500,3:100:1000:1500"))
+        self.assertTrue(body.startswith("GQ3:eu-2-113:"))
+        self.assertTrue(body.endswith("1:100:1000:1500:1000:1:0,2:100:1000:1500:1000:1:0,3:100:1000:1500:1000:1:0"))
         self.assertNotIn(",",result["deals"][0]["check"])
         self.assertEqual(result["deals"][0]["expires"],T//1000+600)
 
@@ -82,3 +82,22 @@ class BridgeTests(unittest.TestCase):
         for entries in ([],[d,d],[dict(d,target=0)],[dict(d,target=200001)],[d]*257):
             with self.assertRaises(ValueError):
                 bridge.batch(entries,T,T)
+
+    def test_reference_scan_is_bounded_and_independent_of_wallet(self):
+        g.ingest(self.db,snapshot(count=40),T)
+        r=bridge.recommendations(self.path,T)
+        self.assertEqual(len(r["deals"]),24)
+        self.assertEqual(r["batch"].count(","),23)
+        self.assertTrue(all(d["risk"]==1 and d["rate"]==0 for d in r["deals"]))
+
+    def test_target_rate_uses_observed_volume_at_or_above_target(self):
+        for h in range(10):
+            g.ingest(self.db,snapshot(h,1500 if h==0 else 1000,100),T+h*g.HOUR)
+        d=bridge.recommendations(self.path,T+9*g.HOUR)["deals"][0]
+        self.assertEqual((d["ask"],d["rate"],d["risk"]),(1000,1000,0))
+
+    def test_invalid_plan(self):
+        d=dict(item=6889,quantity=133,price=749,target=1100,ask=720,risk=0,rate=5000)
+        for entries in ([],[d,d],[dict(d,ask=800)],[dict(d,risk=2)],[dict(d,rate=-1)],[d]*25):
+            with self.assertRaises(ValueError):
+                bridge.plan_code(entries,T,T)

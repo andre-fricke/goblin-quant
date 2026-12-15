@@ -1,10 +1,10 @@
 # GoblinQuant · Roadmap
 
-Stand 15.12.2026. v0.4.1 prüft die Liste mit dem verfügbaren Charaktergold. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 15.12.2026. v0.4.2 vergleicht reale und virtuelle Budgets. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
-Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das ist ein persönlicher Zeitplan ohne technische Frist. Laufend Copy Report auf Nettovermögen, Kapitalbindung, Verlustpositionen und Datenlücken prüfen. Die vollständige Liste mit kleinem Goldbestand im Spiel testen. Bis zur Prüfung bleibt der Betrieb auf Simulationen beschränkt.
+Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das ist ein persönlicher Zeitplan ohne technische Frist. Laufend Copy Report auf Nettovermögen, Kapitalbindung, Verlustpositionen und Datenlücken prüfen. Dieselben AH-Preisstände mit Character, 50g und 500g vergleichen und einzelne Zeilen ausschließen. Bis zur Prüfung bleibt der Betrieb auf Simulationen beschränkt.
 
 ## Versionen und Abnahmekriterien
 
@@ -23,6 +23,7 @@ Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das i
 - [x] **v0.3.9 – Marktanalyse und Backtesting.** 67 lokale Tests bestanden. Vergleich mit fortlaufenden Buchungen für jeden Testzeitpunkt, unveränderte Quelldaten, Datenlücken und verspätete Importe geprüft. Chromium mit synthetischen Preisen auf Desktop- und Handybreite geprüft. Tatsächlicher Absatz bleibt unbekannt.
 - [x] **v0.4.0 – Lesender Preisabgleich.** Separates Addon, manueller Export, Limit je Preisstufe, Schutz bei Änderungen und unvollständigen Ergebnissen. 72 Python-Tests, Chromium und Lua 5.1 mit simulierten Ereignissen bestanden. Recherche zu 1.60.1.71427, Interface 16001. Einzelprüfung am 15.12.2026 auf Build 1.60.1.71427, Interface 16001 per Nutzer-Screenshot bestätigt.
 - [x] **v0.4.1 – Listenabgleich.** 74 Python-Tests und Lua-5.1-Prüfung mit simulierten Preisstufen, Goldwechsel und Zeitüberschreitung bestanden. Browserexport für Einzelitem und Liste getestet. Mehrfachabfragen, Tooltips und Darstellung im Spiel noch offen.
+- [x] **v0.4.2 – Budgetvergleich.** Elf Abfragen in v0.4.1 auf dem Forever-Client per Screenshot bestätigt. 77 Python-Tests, Chromium für Listenexport und Lua 5.1 mit simulierten Preisstufen, Limits, Ausschlüssen und Budgetwechseln bestanden. Neue Darstellung und gespeicherte Einstellungen müssen noch im Spiel geprüft werden.
 - [ ] **Ingame-Abnahme vor Handelsfunktionen.** Tatsächlichen Build und Markt prüfen, vollständige Stufen, Eigenangebote, Wartezeiten und Preisänderungen am AH abgleichen. Nur bestätigte spätere Ausführungen verbuchen.
 - [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.

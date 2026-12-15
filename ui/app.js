@@ -206,7 +206,7 @@ function chooseCheck(){
   const all=$('game-item').selectedIndex===0;
   const d=checks[Math.max(0,$('game-item').selectedIndex-1)];
   if(!d)return;
-  $('game-price').textContent=all?checks.length+' commodities · Up to '+gold(sum(checks,'cost'))+' · Limited by character gold in game':d.quantity+' units · Max '+gold(d.price)+' each · Up to '+gold(d.cost);
+  $('game-price').textContent=all?checks.length+' commodities · Set budget, limits and fee in game':'Snapshot '+gold(d.ask)+' · Max '+gold(d.price)+' · Target '+gold(d.target);
   $('game-code').value=all?batchCode:d.check;
   $('game-copy').textContent='Copy code';
   clearInterval(checkTimer);
@@ -247,4 +247,31 @@ $('game-copy').onclick=async()=>{
   field.select();
   try{await navigator.clipboard.writeText(field.value);$('game-copy').textContent='Copied ✓';}
   catch{$('game-copy').textContent='Press ⌘C';}
+};
+$('copy-list').onclick=async()=>{
+  const button=$('copy-list');
+  button.disabled=true;
+  const request=fetch('/check-code',{cache:'no-store'}).then(async response=>{
+    const data=await response.json();
+    if(!response.ok)throw Error(data);
+    if(!data.batch)throw Error('No qualifying commodities. Try after the next import.');
+    return data;
+  });
+  try{
+    if(navigator.clipboard?.write && window.ClipboardItem){
+      const blob=request.then(data=>new Blob([data.batch],{type:'text/plain'}));
+      await navigator.clipboard.write([new ClipboardItem({'text/plain':blob})]);
+    }else{
+      const data=await request;
+      await navigator.clipboard.writeText(data.batch);
+    }
+    const data=await request;
+    notice('Copied '+data.deals.length+' items · Paste into /gq (addon 0.4.2+) · Expires '+time(data.deals[0].expires*1000));
+  }catch{
+    try{
+      await request;
+      if(!$('game-dialog').open)$('game').click();
+      notice('Clipboard unavailable. Select the full list and copy the code manually.');
+    }catch(e){notice(e.message);}
+  }finally{button.disabled=false;}
 };

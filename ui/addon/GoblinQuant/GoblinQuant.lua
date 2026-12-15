@@ -1,6 +1,7 @@
 local _,G=...
 local frame=CreateFrame("Frame","GoblinQuantFrame",UIParent,"BackdropTemplate")
-frame:SetSize(940,548)
+frame:SetSize(1170,626)
+if UIParent and UIParent.GetWidth then frame:SetScale(math.min(1,(UIParent:GetWidth()-20)/1170,(UIParent:GetHeight()-20)/626)) end
 frame:SetPoint("CENTER")
 frame:SetFrameStrata("DIALOG")
 frame:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"})
@@ -31,26 +32,50 @@ local function action(x,y,w,title)
 end
 local green,yellow,red="|cff73deae","|cffffcc74","|cffff9488"
 label(18,16,600,yellow.."GoblinQuant __VERSION__|r    /    Read only    /    No gold will be spent")
-local wallet=label(664,16,240)
+local wallet=label(846,16,284)
 local edit=CreateFrame("EditBox",nil,frame,"InputBoxTemplate")
 edit:SetPoint("TOPLEFT",24,-42)
-edit:SetSize(570,26)
+edit:SetSize(780,26)
 edit:SetAutoFocus(false)
 edit:SetMaxLetters(10016)
 edit:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
 local confirm=CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate")
-confirm:SetPoint("TOPLEFT",609,-38)
-label(643,48,282,"I am at the EU PvP Horde AH.")
+confirm:SetPoint("TOPLEFT",824,-38)
+label(858,48,294,"I am at the EU PvP Horde AH.")
 local button=action(16,79,132,"Check list")
 local status=label(162,86,738,"Paste one dashboard code above.")
-local total=label(18,465,902)
-local client=label(18,509,565)
-local prev=action(688,500,66,"Prev")
-local nextPage=action(853,500,66,"Next")
-local pageText=label(776,507,75)
-local columns={48,271,375,495,613,738,801}
-for i,name in ipairs({"Commodity","Qty / plan","Max each","Live cost","Est. profit","ROI","Status"}) do
-    label(columns[i],122,140,yellow..name.."|r")
+local total=label(18,540,1132)
+local client=label(18,590,650)
+local prev=action(898,578,66,"Prev")
+local nextPage=action(1063,578,66,"Next")
+local pageText=label(986,585,75)
+local columns={78,280,375,470,568,665,765,868,928,988,1050}
+for i,name in ipairs({"Commodity","Qty / plan","Snapshot","Live min","Sell target","Cost","Est. profit","ROI","ETA","Risk","Status"}) do
+    label(columns[i],191,140,yellow..name.."|r")
+end
+local modes={0,10,50,100,500}
+local mode=0
+local budgets={}
+label(18,120,100,"Budget")
+for i,v in ipairs(modes) do budgets[i]=action(96+(i-1)*95,113,91,v==0 and "Character" or v.."g") end
+label(598,120,550,"Virtual budgets use the same price levels. No additional queries.")
+local fields={}
+local settings
+for i,key in ipairs({"reserve","limit","risky","roi","fee"}) do
+    local x=18+176*(i-1)
+    label(x,156,120,({"Reserve %","Per item %","Risk cap %","Min ROI %","AH fee %"})[i])
+    local field=CreateFrame("EditBox",nil,frame,"InputBoxTemplate")
+    field:SetPoint("TOPLEFT",x+98,-149)
+    field:SetSize(55,24)
+    field:SetAutoFocus(false)
+    field:SetMaxLetters(4)
+    field:SetNumeric(true)
+    fields[key]=field
+end
+local apply=action(900,148,104,"Apply")
+local defaults=action(1014,148,117,"Defaults")
+local function setFields(s)
+    for k,f in pairs(fields) do f:SetText(tostring(s[k])) end
 end
 local version,build,_,interface=GetBuildInfo()
 local function clock() return GetServerTime and GetServerTime() end
@@ -89,28 +114,27 @@ local function tooltip(row)
     if GameTooltip.SetItemByID then GameTooltip:SetItemByID(d.item)
     else GameTooltip:SetHyperlink("item:"..d.item) end
     GameTooltip:AddLine("GoblinQuant  #"..d.item.."   Target "..gold(d.target),1,0.8,0.4)
-    if d.offer then
-        GameTooltip:AddLine("Within cap before gold limit: "..d.offer.n.." for "..gold(d.offer.cost),1,1,1)
-        GameTooltip:AddLine("Highest offered unit "..gold(d.offer.top),1,1,1)
+    GameTooltip:AddLine("Buy limit "..gold(d.cap).." per unit   Allocation cap "..gold(d.limit),1,1,1)
+    if d.live and d.ask then
+        local diff=d.live-d.ask
+        GameTooltip:AddLine("Live vs snapshot "..gold(diff).." ("..string.format("%+.1f%%",100*diff/d.ask)..")",1,1,1)
     end
+    GameTooltip:AddLine("Estimated sales at target: "..((d.rate or 0)>0 and string.format("%.2f / h",d.rate/1000) or "unknown"),1,1,1)
+    if d.at then GameTooltip:AddLine("Observed "..(clock()-d.at).." seconds ago",1,1,1) end
     if d.quote then
         local q=d.quote
-        GameTooltip:AddLine("Observed "..(clock()-q.at).." seconds ago",1,1,1)
-        GameTooltip:AddLine("Highest unit "..gold(q.top).."   Levels "..q.count,1,1,1)
-        GameTooltip:AddLine("Max with full wallet: "..d.solo.." / "..d.qty,1,1,1)
-        GameTooltip:AddLine("Earlier rows allocated "..gold(d.prior),1,1,1)
-    elseif d.solo then
-        GameTooltip:AddLine("Max with full wallet: "..d.solo.." / "..d.qty,1,1,1)
+        GameTooltip:AddLine("Average "..gold(math.floor(q.cost/q.n+0.5)).."   Highest "..gold(q.top).."   Levels "..q.count,1,1,1)
     end
+    if d.solo then GameTooltip:AddLine("Max with full wallet before limits: "..d.solo.." / "..d.qty,1,1,1) end
     GameTooltip:Show()
 end
 local rows={}
 local pageSize=8
 for i=1,pageSize do
-    local y=147+(i-1)*38
+    local y=215+(i-1)*38
     local row=CreateFrame("Frame",nil,frame)
     row:SetPoint("TOPLEFT",14,-y)
-    row:SetSize(912,35)
+    row:SetSize(1142,35)
     row:EnableMouse(true)
     row:SetScript("OnEnter",tooltip)
     row:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -119,12 +143,15 @@ for i=1,pageSize do
     row.bg:SetColorTexture(0.10,0.17,0.19,i%2==1 and 0.9 or 0.4)
     row.icon=row:CreateTexture(nil,"ARTWORK")
     row.icon:SetSize(25,25)
-    row.icon:SetPoint("LEFT",3,0)
+    row.icon:SetPoint("LEFT",32,0)
+    row.include=CreateFrame("CheckButton",nil,row,"UICheckButtonTemplate")
+    row.include:SetPoint("LEFT",0,0)
+    row.include:SetSize(28,28)
     row.cells={}
     for j,x in ipairs(columns) do
         local cell=row:CreateFontString(nil,"OVERLAY","GameFontHighlight")
         cell:SetPoint("LEFT",x-14,0)
-        cell:SetWidth((columns[j+1] or 925)-x-4)
+        cell:SetWidth((columns[j+1] or 1158)-x-4)
         cell:SetWordWrap(false)
         cell:SetJustifyH("LEFT")
         row.cells[j]=cell
@@ -145,10 +172,14 @@ local function render()
             local name,icon=itemInfo(d.item)
             row.icon:SetTexture(icon)
             row:Show()
+            row.include:SetChecked(not d.excluded)
+            local reason=d.why or d.error or d.state or (q and (q.n==d.qty and "Planned" or "Partial")) or "Ready"
             local color=q and (q.n==d.qty and green or yellow) or (d.error and red or yellow)
-            local values={name,(q and q.n or "—").." / "..d.qty,gold(d.cap),
-                gold(q and q.cost),gold(q and q.profit),q and q.roi and (q.roi.."%") or "—",
-                color..(q and q.reason or d.error or d.state or "Ready").."|r"}
+            local tint=d.live and d.ask and (d.live>d.ask and red or green) or ""
+            local values={name,(q and q.n or "—").." / "..d.qty,gold(d.ask),
+                tint..gold(d.live).."|r",gold(d.target),gold(q and q.cost),gold(q and q.profit),
+                q and q.roi and (q.roi.."%") or "—",q and q.hours and (q.hours.."h") or "—",
+                d.risk==0 and green.."Low|r" or yellow.."High|r",color..reason.."|r"}
             for j,cell in ipairs(row.cells) do cell:SetText(values[j]) end
         else
             row:Hide()
@@ -158,11 +189,52 @@ local function render()
 end
 prev:SetScript("OnClick",function() page=page-1 render() end)
 nextPage:SetScript("OnClick",function() page=page+1 render() end)
+local function recalculate()
+    if not settings then return end
+    local goldBudget=mode==0 and (balance() or 0) or mode*10000
+    local a=G.allocate(list,goldBudget,settings)
+    for i,v in ipairs(modes) do
+        budgets[i]:SetText((v==mode and green or "")..(v==0 and "Character" or v.."g").."|r")
+    end
+    total:SetText((mode==0 and "Character" or "Virtual "..mode.."g")..
+        "    Reserve "..gold(a.reserve).."    Allocated "..gold(a.spent)..
+        "    Free "..gold(a.remaining).."    Est. profit after "..settings.fee.."% fee "..gold(a.profit))
+    render()
+end
+for i,buttonMode in ipairs(budgets) do
+    local value=modes[i]
+    buttonMode:SetScript("OnClick",function() mode=value recalculate() end)
+end
+for _,row in ipairs(rows) do
+    local slot=row
+    slot.include:SetScript("OnClick",function(self)
+        if slot.deal then slot.deal.excluded=not self:GetChecked() recalculate() end
+    end)
+end
+local function saveSettings()
+    local s={}
+    for k,f in pairs(fields) do s[k]=tonumber(f:GetText()) f:ClearFocus() end
+    if not G.settings(s) then
+        status:SetText(red.."Use 0–100%, ROI 0–999%. Risk cap cannot exceed per-item cap. Previous settings kept.|r")
+        setFields(settings)
+        return
+    end
+    settings=s
+    GoblinQuantSettings=s
+    status:SetText("Limits saved. Estimates recalculated.")
+    recalculate()
+end
+apply:SetScript("OnClick",saveSettings)
+defaults:SetScript("OnClick",function() setFields(G.defaults) saveSettings() end)
+for _,f in pairs(fields) do
+    f:SetScript("OnEnterPressed",saveSettings)
+    f:SetScript("OnEscapePressed",function(self) self:ClearFocus() setFields(settings) end)
+end
 local function reset(msg)
     scan=nil
-    for _,d in ipairs(list) do d.quote,d.error,d.state,d.solo,d.offer=nil,nil,nil,nil,nil end
+    for _,d in ipairs(list) do d.quote,d.error,d.state,d.solo,d.book,d.at,d.live,d.why=nil,nil,nil,nil,nil,nil,nil,nil end
     status:SetText(msg or "")
-    total:SetText("Estimates use 5% AH fee. Gold is allocated in list order. Hover a row for details.")
+    total:SetText("Select a budget and check prices. Hover a row for details. Estimates only.")
     button:SetText("Check list")
     render()
 end
@@ -174,6 +246,7 @@ local function changed()
         if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID,d.item) end
     end
     reset(data and (#list.." items. Confirm the market to check prices.") or err)
+    recalculate()
 end
 edit:SetScript("OnTextChanged",changed)
 confirm:SetScript("OnClick",function() reset("Ready for a new check.") end)
@@ -184,18 +257,14 @@ end
 local function valid()
     if not scan then return false end
     if not market() then reset("Open the AH and confirm EU PvP Horde.") return false end
-    if balance()~=scan.gold then reset("Character gold changed. Check again.") return false end
+    if mode==0 and balance()~=scan.gold then reset("Character gold changed. Check again.") return false end
     if clock()>=list[1].expires or clock()>=scan.untilTime then reset("Check expired. Check again.") return false end
     return true
 end
-local function finishRow(quote,err,solo)
+local function finishRow(book,err,solo)
     local d=list[scan.index]
-    d.quote,d.error,d.state,d.solo,d.prior=quote,err,nil,solo,scan.spent
-    if quote then
-        quote.at=clock()
-        scan.spent=scan.spent+quote.cost
-        scan.profit=scan.profit+(quote.profit or 0)
-    end
+    d.book,d.error,d.state,d.solo=book,err,nil,solo
+    d.at=book and clock() or nil
     scan.index=scan.index+1
     scan.waiting=false
     scan.nextAt=GetTime()+0.6
@@ -207,9 +276,7 @@ local function finishRow(quote,err,solo)
         scan.untilTime=math.min(scan.untilTime,clock()+30)
     end
     status:SetText((done and "Checked " or "Checking… ")..(scan.index-1).." / "..#list.."    •    Sequential estimates. Hover for quote age.")
-    total:SetText("Allocated "..gold(scan.spent).."    Remaining "..gold(scan.gold-scan.spent)..
-        "    Est. profit after 5% fee "..gold(list[1].target and scan.profit).."    No purchase.")
-    render()
+    recalculate()
 end
 local function advance()
     if not valid() or scan.done then return end
@@ -245,25 +312,26 @@ button:SetScript("OnClick",function()
     if not data then reset(err) return end
     if diagnostic()~="Commodity API detected" then reset(diagnostic()) return end
     if not market() then reset("Open the AH and confirm EU PvP Horde.") return end
+    for i,d in ipairs(data) do d.excluded=list[i] and list[i].excluded end
     list,page=data,1
     reset("Checking live prices…")
     scan={gold=balance(),spent=0,profit=0,index=1,nextAt=0,deadline=GetTime()+12,untilTime=data[1].expires}
     button:SetText("Stop")
     advance()
 end)
-local function read(d,prior)
+local function read(d)
     local ah=C_AuctionHouse
     if not ah.HasFullCommoditySearchResults(d.item) then return nil,"Incomplete" end
     local book={}
     for i=1,ah.GetNumCommoditySearchResults(d.item) do
         local row=ah.GetCommoditySearchResultInfo(d.item,i)
         if not row then return nil,"Missing level" end
-        book[i]=row
+        book[i]={unitPrice=row.unitPrice,quantity=row.quantity,numOwnerItems=row.numOwnerItems,containsOwnerItem=row.containsOwnerItem}
     end
-    d.offer=G.evaluate(d,book,true,d.qty*d.cap)
+    local _,err=G.evaluate(d,book,true,d.qty*d.cap)
+    if err=="Invalid data" then return nil,err end
     local solo=G.evaluate(d,book,true,scan.gold)
-    local quote,err=G.evaluate(d,book,true,scan.gold-(prior or scan.spent))
-    return quote,err,solo and solo.n or 0
+    return book,err,solo and solo.n or 0
 end
 frame:SetScript("OnEvent",function(_,event,id)
     if event=="AUCTION_HOUSE_CLOSED" then confirm:SetChecked(false) reset("Auction house closed.") return end
@@ -277,10 +345,15 @@ frame:SetScript("OnEvent",function(_,event,id)
     if not valid() then return end
     for i=1,scan.index-1 do
         local d=list[i]
-        if d.item==id and d.quote then
-            local ok,q=pcall(read,d,d.prior)
-            if not ok or not q or q.n~=d.quote.n or q.cost~=d.quote.cost or q.top~=d.quote.top then
-                reset("Prior prices changed. Check again.")
+        if d.item==id and d.book then
+            local ok,book=pcall(read,d)
+            if not ok or not book or #book~=#d.book then reset("Prior prices changed. Check again.") return end
+            for n,r in ipairs(book) do
+                local old=d.book[n]
+                if r.unitPrice~=old.unitPrice or r.quantity~=old.quantity or r.numOwnerItems~=old.numOwnerItems
+                    or r.containsOwnerItem~=old.containsOwnerItem then
+                    reset("Prior prices changed. Check again.") return
+                end
             end
             return
         end
@@ -305,6 +378,8 @@ SlashCmdList.GOBLINQUANT=function(msg)
     local info=version.."."..build.." / "..interface.." / "..diagnostic()
     if msg=="info" then print("GoblinQuant __VERSION__ / "..info) return end
     client:SetText(info)
+    settings=G.settings(GoblinQuantSettings) and GoblinQuantSettings or G.defaults
+    setFields(settings)
     frame:Show()
     changed()
     edit:SetFocus()
