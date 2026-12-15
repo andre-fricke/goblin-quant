@@ -2,7 +2,7 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.4.6** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.4.7** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
 
 ## Installation auf Apple Silicon
 
@@ -138,7 +138,7 @@ python3 goblinquant.py paper
 | potential | Möglicher Gewinn bei vollständigem Verkauf zum Zielpreis |
 | HOLD / REVIEW | Weiter beobachten / nach 72 Stunden manuell prüfen |
 
-Start mit 100g, 20g Reserve und höchstens 10g pro Item. Die Simulation nimmt 5 % Gebühr und keine verlorenen Deposits an. Der Absatz ist geschätzt. Ein erreichter Angebotspreis belegt keinen Verkauf. Details stehen in [Abschnitt 4 des Konzepts](CONCEPT.md).
+Start mit 100g, 20g Reserve und höchstens 10g pro Item. Seit v0.4.7 simulieren alle fünf Portfolios 5 % Verkaufsgebühr und 24-Stunden-Auktionen. Cash enthält nur Bargeld. Die Anzeige darunter nennt die gebundene Kaution. Realized P&L enthält abgelaufene Kautionen. WAIT DEPOSIT bedeutet, dass der Händlerwert fehlt oder die Kaution aus dem freien Budget nicht finanzierbar ist. Bei jedem neuen Marktstand prüft die Simulation diese Positionen erneut. Altbestände starten ohne rückwirkende Verluste. Die Backtests behalten ihren einstellbaren Pauschalwert. Der Absatz ist geschätzt. Ein erreichter Angebotspreis belegt keinen Verkauf. Details stehen in [Abschnitt 4 des Konzepts](CONCEPT.md).
 
 Datenbanken aus v0.2 bleiben erhalten. Für alte Zeilen fehlen die historischen Kennzahlen. Sie werden bei erneutem Import der ursprünglichen JSON-Datei ergänzt. Andernfalls genügt der nächste neue Snapshot. Vor einem Versionswechsel die geschlossene Datenbank sichern.
 

@@ -201,7 +201,7 @@ class Dashboard:
             version = trading.preview_id(result, scenario)
             applied = None
             if confirm is not None:
-                if scenario in trading.TRIAL or trading.automatic(db, g.MARKET) or confirm != version or not (result["deals"] or result["sales"]):
+                if scenario in trading.TRIAL or trading.automatic(db, g.MARKET) or confirm != version or not (result["deals"] or result["sales"] or result["listings"]):
                     raise Changed()
                 applied = trading.run(db, g.MARKET, now, g.STALE_AFTER, True, scenario,
                                       expected=version)

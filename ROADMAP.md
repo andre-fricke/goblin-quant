@@ -4,7 +4,7 @@ Stand 15.12.2026. v0.4.6 verwendet die API-Historie ab dem ersten Marktstand. Di
 
 ## Nächster Schritt
 
-Auf dem Mac den automatischen Backfill, die erste ETA-Auswertung und das Speicherwachstum messen. Adaptive zunächst weiter gegen Conservative und Optimistic simulieren. Das persönliche Testfenster ist keine technische Frist. Danach Schwellen auf getrennten Zeitabschnitten prüfen. Die Wirkung von Events und die Schätzung der Abverkaufsdauer brauchen unabhängige Beobachtungen. Vor ML zunächst Fehlerraten, Selektion und zeitliche Validierung prüfen.
+Im Forever-Client die Rundung bei Teilverkäufen prüfen und den Anteil wartender Positionen im Bericht beobachten. Auf dem Mac den automatischen Backfill, die erste ETA-Auswertung und das Speicherwachstum messen. Adaptive zunächst weiter gegen Conservative und Optimistic simulieren. Das persönliche Testfenster ist keine technische Frist. Danach Schwellen auf getrennten Zeitabschnitten prüfen. Die Wirkung von Events und die Schätzung der Abverkaufsdauer brauchen unabhängige Beobachtungen. Vor ML zunächst Fehlerraten, Selektion und zeitliche Validierung prüfen.
 
 ## Versionen und Abnahmekriterien
 
@@ -29,6 +29,7 @@ Auf dem Mac den automatischen Backfill, die erste ETA-Auswertung und das Speiche
 - [x] **v0.4.4 – Leerer Realmname.** 82 Python-Tests und Lua 5.1 mit simuliertem Forever-Build 1.60.1.71427 bestanden. Leere Namen, ID-Wechsel, spät verfügbare Namen, Charakterwechsel und fehlende Identität geprüft. Simulation aus dem privaten Repo gelesen.
 - [x] **v0.4.5 – Automatischer Start.** Charakterbindung und Laden der Liste unter v0.4.4 im Screenshot bestätigt. Verzögertes Text-Ereignis im Lua-5.1-Test für Build 1.60.1.71427 simuliert. Abbruch vor dem Fix reproduziert. Erststart, erneutes Öffnen und manueller Import nach der Änderung geprüft. 82 Python-Tests.
 - [x] **v0.4.6 – API-Historie und revisionsfähige Simulation.** Automatischer Lauf 24/24 mit einem Timeout und privater Export in v0.4.5 bestätigt. 96 Python-Tests und Lua 5.1 mit simuliertem Forever-Build 1.60.1.71427. Echter Überblick und Small Egg mit 714 Detailstunden sowie 32 Tageskerzen, Browserprüfung von Suche, Nachladeauftrag und Item-Replay. Migration einer v0.4.5-Testdatenbank mit 52 Positionen ohne Änderung der vorhandenen Tabelleninhalte. Live-Abnahme der Timeout-Wiederholung im Client offen.
+- [x] **v0.4.7 – 24-Stunden-Kautionen.** Alle fünf laufenden Portfolios, 103 Python-Tests, Chromium und Migration einer v0.4.6-Testkopie mit 55 Positionen geprüft. Referenzbuild 1.60.1.71427 (16001). Keine Addon-Änderung. Live-Bestätigung der anteiligen Erstattung offen.
 - [ ] **Ingame-Abnahme vor Handelsfunktionen.** Tatsächlichen Build und Markt prüfen, vollständige Stufen, Eigenangebote, Wartezeiten und Preisänderungen am AH abgleichen. Nur bestätigte spätere Ausführungen verbuchen.
 - [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.

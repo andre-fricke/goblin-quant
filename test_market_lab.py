@@ -25,19 +25,22 @@ class MarketLabTests(unittest.TestCase):
         self.now = T+hour*g.HOUR+delay
         g.ingest(self.db,snapshot(hour,price,sold),self.now)
 
-    def test_isolated_replay_matches_live_every_hour(self):
+    def test_replay_matches_live_after_accounting_for_deposits(self):
         expected = {}
         for h in range(32):
             self.store(h,1500 if h%9==8 else 1000)
             tr.cycle(self.db,g.MARKET,self.now,g.STALE_AFTER)
             accounts = tr.comparison(self.db,g.MARKET,self.now)["trial"]["accounts"]
             for name,a in accounts.items():
-                expected[self.now,name] = a["equity"]
+                expected[self.now,name] = a["equity"]+a["lost"]
         before = self.path.read_bytes()
         replay = lab.replay(self.path,72,20,self.now)
         self.assertEqual(expected,{(d["stamp"],d["scenario"]):d["equity"] for d in replay["curve"]})
         for name,a in accounts.items():
-            for field in ("sold","realized","unrealized","equity","tied","cash"):
+            self.assertEqual(a["cash"]+a["locked"]+a["lost"],replay["accounts"][name]["cash"])
+            for key in ("realized","equity"):
+                self.assertEqual(a[key]+a["lost"],replay["accounts"][name][key])
+            for field in ("sold","unrealized","tied"):
                 self.assertEqual(a[field],replay["accounts"][name][field])
         self.assertEqual(before,self.path.read_bytes())
 

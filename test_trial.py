@@ -68,7 +68,7 @@ class TrialTests(unittest.TestCase):
         self.tick(79,600,0)
         self.assertEqual(self.adaptive()["sold"],0)
         self.tick(80,600,200)
-        self.assertEqual(self.adaptive()["realized"],-8600)
+        self.assertEqual(self.adaptive()["realized"],-8602)
         self.assertEqual(self.adaptive()["tied"],0)
 
     def test_continuous_comparison_with_gap_and_restart(self):

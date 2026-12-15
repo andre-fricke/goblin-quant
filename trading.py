@@ -7,7 +7,7 @@ from collections import Counter
 from dataclasses import dataclass, asdict
 import history
 
-ENGINE = "0.4.6"
+ENGINE = "0.4.7"
 
 SCENARIOS = ("conservative", "optimistic")
 HISTORY_LIMIT = 200
@@ -31,6 +31,14 @@ class Rules:
 
 def setup(db):
     db.executescript("""
+        CREATE TABLE IF NOT EXISTS paper_deposits(
+            market TEXT, scenario TEXT, item INTEGER, opened INTEGER,
+            vendor INTEGER, posted INTEGER, locked INTEGER NOT NULL CHECK(locked>=0),
+            lost INTEGER NOT NULL CHECK(lost>=0),
+            PRIMARY KEY(market,scenario,item,opened),
+            FOREIGN KEY(market,scenario,item,opened)
+                REFERENCES paper_positions ON DELETE CASCADE
+        ) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS decisions(
             seq INTEGER PRIMARY KEY, strategy TEXT, version TEXT, stamp INTEGER,
             decided INTEGER, payload BLOB NOT NULL);
@@ -202,7 +210,20 @@ def adjusted(row, rules, available, limits):
     return result
 
 
-def screen(db, snapshot, rules, available, held, adaptive=None, known=None):
+def vendor_prices(db, snapshot):
+    row = db.execute("SELECT extras FROM overview_data WHERE snapshot=?", (snapshot,)).fetchone()
+    if not row:
+        return {}
+    return {item: sell for item, _, sell, *_ in history.unpack(row[0])["rows"]
+            if type(sell) is int and sell >= 0}
+
+
+def deposit(vendor, units):
+    """One 24h listing. Round once on the remaining stack."""
+    return max(1, vendor * units * 3 // 5) if units else 0
+
+
+def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vendors=None):
     skipped = Counter()
     ranked = []
     for row in db.execute("""
@@ -223,6 +244,19 @@ def screen(db, snapshot, rules, available, held, adaptive=None, known=None):
     picks = []
     for _, _, _, row, limits in sorted(ranked):
         deal = adjusted(row, rules, available, limits)
+        if vendors is not None and isinstance(deal, dict):
+            vendor = vendors.get(row[0])
+            if vendor is None:
+                skipped["unknown vendor value"] += 1
+                continue
+            # price*n + floor(3*vendor*n/5) <= available, with a 1c minimum.
+            price = deal["price"]
+            cap = min((available-1)//price, (5*available+4)//(5*price+3*vendor))
+            if cap < deal["quantity"]:
+                deal = adjusted(row, rules, cap*price, limits)
+            if isinstance(deal, dict):
+                deal.update(vendor=vendor, deposit=deposit(vendor, deal["quantity"]))
+                available -= deal["deposit"]
         if isinstance(deal, str):
             skipped[deal] += 1
         else:
@@ -231,7 +265,64 @@ def screen(db, snapshot, rules, available, held, adaptive=None, known=None):
     return picks, skipped
 
 
-def settle(db, market, scenario, now, rules=Rules(), known=None):
+def update_listings(db, market, scenario, stamp, rules, vendors, events):
+    """Expire outstanding collateral. Repost only when a snapshot is available."""
+    free = portfolio(db, market, scenario, stamp, rules)["available"]
+    rows = db.execute("""
+        SELECT p.item,p.opened,p.remaining,d.vendor,d.posted,d.locked,coalesce(d.lost,0)
+        FROM paper_positions p LEFT JOIN paper_deposits d USING(market,scenario,item,opened)
+        WHERE p.market=? AND p.scenario=? AND p.remaining>0 AND p.opened<=?
+        ORDER BY p.opened,p.item
+    """, (market,scenario,stamp)).fetchall()
+    for item, opened, left, vendor, posted, locked, lost in rows:
+        review = scenario != "adaptive" and stamp-opened >= HORIZON
+        if posted is not None:
+            expires = posted+history.DAY
+            # REVIEW stops relisting, but a paid listing runs to its expiry.
+            if expires > stamp:
+                continue
+            lost += locked
+            events.append(dict(kind="expiry", item=item, opened=opened, stamp=expires,
+                               remaining=left, loss=locked))
+            posted, locked = None, 0
+        if vendor is None:
+            vendor = vendors.get(item)
+        if not review and vendor is not None:
+            amount = deposit(vendor, left)
+            if amount <= free:
+                posted, locked = stamp, amount
+                free -= amount
+                events.append(dict(kind="post", item=item, opened=opened, stamp=stamp,
+                                   remaining=left, vendor=vendor, locked=locked))
+        if not review and posted is None:
+            events.append(dict(kind="waiting",item=item,opened=opened,stamp=stamp,
+                               reason="vendor unknown" if vendor is None else "reserve"))
+        db.execute("INSERT OR REPLACE INTO paper_deposits VALUES(?,?,?,?,?,?,?,?)",
+                   (market,scenario,item,opened,vendor,posted,locked or 0,lost))
+
+
+def settle_paper(db, market, scenario, stamp, rules, vendors, events, known):
+    sales = []
+    # Walk observed snapshots in order even when manual settlement spans several.
+    first = db.execute("""SELECT min(checked) FROM paper_positions
+        WHERE market=? AND scenario=? AND remaining>0""", (market,scenario)).fetchone()[0]
+    if first is None:
+        return sales
+    times = db.execute("""SELECT source_ms FROM snapshots
+        WHERE market=? AND source_ms>? AND source_ms<=? ORDER BY source_ms""",
+        (market,first,stamp)).fetchall()
+    for (t,) in times:
+        # Never charge legacy lots for intervals before the first upgraded run.
+        prices = vendors if t == stamp else {}
+        update_listings(db, market, scenario, t, rules, prices, events)
+        sales.extend(settle(db, market, scenario, t, rules, known, paper=True))
+        db.execute("""UPDATE paper_positions SET checked=?
+            WHERE market=? AND scenario=? AND remaining>0 AND checked<?""",
+            (t,market,scenario,t))
+    return sales
+
+
+def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False):
     """Use only subsequent observations. Expired positions keep tying up cash."""
     sales = []
     holdings = db.execute("""
@@ -239,6 +330,14 @@ def settle(db, market, scenario, now, rules=Rules(), known=None):
         WHERE market=? AND scenario=? AND remaining>0
     """, (market, scenario)).fetchall()
     for item, opened, checked, left, target, fee, cost in holdings:
+        if paper:
+            if checked >= now:
+                continue
+            vendor, posted, locked = db.execute("""SELECT vendor,posted,locked FROM paper_deposits
+                WHERE market=? AND scenario=? AND item=? AND opened=?""",
+                (market,scenario,item,opened)).fetchone()
+            if posted is None:
+                continue
         proceeds = 0
         for stamp, ask, sold in db.execute("""
             SELECT h.source_ms, q.ask_copper, s.sold_hour FROM snapshots h
@@ -248,17 +347,17 @@ def settle(db, market, scenario, now, rules=Rules(), known=None):
             ORDER BY h.source_ms
         """, (market, item, checked, now if scenario == "adaptive" else min(now, opened + HORIZON))):
             periods = (stamp-opened)//(24*HOUR) - (checked-opened)//(24*HOUR)
-            if periods and rules.lost_deposit:
+            if not paper and periods and rules.lost_deposit:
                 loss = periods*left*rules.lost_deposit
                 proceeds -= loss
                 sales.append(dict(item=item,stamp=stamp,quantity=0,proceeds=-loss,kind="expiry"))
             checked = stamp
             # A changed target becomes executable only at a later observation.
             standing = target
-            if scenario == "adaptive" and ask and stamp-opened >= 24*HOUR:
+            if scenario == "adaptive" and ask and stamp-opened >= 24*HOUR and (not paper or posted == stamp):
                 floor = (cost*100+99-fee)//(100-fee) if stamp-opened < HORIZON else 1
                 target = min(target, max(floor, ask))
-            if not ask or ask < standing:
+            if (paper and posted == stamp) or not ask or ask < standing:
                 continue
             if scenario in ("optimistic","week-optimistic"):
                 filled = left
@@ -281,6 +380,12 @@ def settle(db, market, scenario, now, rules=Rules(), known=None):
                            (market,scenario,item,opened,stamp,filled*cost))
             proceeds += net
             left -= filled
+            if paper:
+                balance = deposit(vendor, left)
+                sales[-1]["refund"] = locked-balance
+                db.execute("""UPDATE paper_deposits SET locked=?,posted=?
+                    WHERE market=? AND scenario=? AND item=? AND opened=?""",
+                    (balance,posted if left else None,market,scenario,item,opened))
             if not left:
                 break
         db.execute("""
@@ -290,7 +395,9 @@ def settle(db, market, scenario, now, rules=Rules(), known=None):
     return sales
 
 
-def action_for(scenario, age):
+def action_for(scenario, age, waiting=False):
+    if waiting and (scenario == "adaptive" or age < HORIZON):
+        return "WAIT DEPOSIT"
     if age >= HORIZON:
         return "EXIT" if scenario == "adaptive" else "REVIEW"
     return "REPRICE" if scenario == "adaptive" and age >= 24*HOUR else "HOLD"
@@ -300,9 +407,11 @@ def portfolio(db, market, scenario, now, rules):
     cash = rules.capital
     tied = 0
     positions = []
-    for item, name, opened, qty, price, target, left, proceeds in db.execute("""
-        SELECT p.item,i.name,p.opened,p.quantity,p.cost_each,p.target,p.remaining,p.proceeds
+    for item, name, opened, qty, price, target, left, proceeds, waiting in db.execute("""
+        SELECT p.item,i.name,p.opened,p.quantity,p.cost_each,p.target,p.remaining,p.proceeds,
+               d.item IS NOT NULL AND d.posted IS NULL
         FROM paper_positions p JOIN items i ON i.id=p.item
+        LEFT JOIN paper_deposits d USING(market,scenario,item,opened)
         WHERE p.market=? AND p.scenario=? ORDER BY p.opened,p.item
     """, (market, scenario)):
         cash += proceeds - qty * price
@@ -310,8 +419,12 @@ def portfolio(db, market, scenario, now, rules):
         if left:
             positions.append(dict(item=item, name=name or str(item), remaining=left,
                                   target=target, cost=left*price, opened=opened,
-                                  action=action_for(scenario, now-opened)))
-    return dict(cash=cash, tied=tied, realized=cash+tied-rules.capital,
+                                  action=action_for(scenario, now-opened, waiting)))
+    locked, lost = db.execute("""SELECT coalesce(sum(locked),0),coalesce(sum(lost),0)
+        FROM paper_deposits WHERE market=? AND scenario=?""",(market,scenario)).fetchone()
+    cash -= locked+lost
+    return dict(cash=cash, tied=tied, locked=locked, lost=lost,
+                realized=cash+tied+locked-rules.capital,
                 available=max(0, cash-rules.reserve), positions=positions)
 
 
@@ -336,17 +449,25 @@ def run(db, market, now, stale_after, execute=False, scenario="conservative", ru
         return report
 
 
-def _step(db, market, now, stale_after, execute, scenario, rules, expected=None, known=None):
+def _step(db, market, now, stale_after, execute, scenario, rules, expected=None, known=None, vendors=None):
     """Apply one scenario inside the caller's SQLite transaction."""
-    sales = [] if scenario in TRIAL and not execute else settle(db, market, scenario, now, rules, known)
-    account = portfolio(db, market, scenario, now, rules)
     latest = db.execute("""
         SELECT id,source_ms FROM snapshots WHERE market=? ORDER BY source_ms DESC LIMIT 1
     """, (market,)).fetchone()
     stamp = latest[1] if latest else None
+    sales, events = [], []
+    replay = known is not None  # Replay supplies an explicit knowledge cutoff.
+    fresh = latest and 0 <= now-stamp < stale_after
+    if fresh and not replay and vendors is None:
+        vendors = vendor_prices(db, latest[0])
+    if replay:
+        sales = settle(db,market,scenario,now,rules,known)
+    elif fresh and (execute or scenario not in TRIAL):
+        sales = settle_paper(db,market,scenario,stamp,rules,vendors,events,now)
+    account = portfolio(db, market, scenario, now, rules)
     reason = None
     picks, skipped = [], {}
-    if not latest or not 0 <= now-stamp < stale_after:
+    if not fresh:
         reason = "stale or future snapshot" if latest else "no snapshots"
     else:
         held = {p["item"] for p in account["positions"]}
@@ -357,8 +478,8 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None,
                 SELECT item FROM paper_positions WHERE market=? AND scenario=?
                 AND remaining=0 AND checked>?
             """, (market, scenario, stamp-24*HOUR)))
-        picks, skipped = screen(db, latest[0], rules, account["available"], held, adaptive, now if known is None else known)
-    preview = dict(account, sales=sales, stamp=stamp, deals=picks, skipped=dict(skipped), reason=reason)
+        picks, skipped = screen(db, latest[0], rules, account["available"], held, adaptive, now if known is None else known, vendors)
+    preview = dict(account, listings=events, sales=sales, stamp=stamp, deals=picks, skipped=dict(skipped), reason=reason)
     if expected is not None and preview_id(preview, scenario) != expected:
         raise PreviewChanged()
     if execute:
@@ -367,8 +488,13 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None,
                 target,fee,checked,remaining) VALUES(?,?,?,?,?,?,?,?,?,?)
         """, ((market, scenario, d["item"], stamp, d["quantity"], d["price"],
                d["target"], rules.fee, stamp, d["quantity"]) for d in picks))
+        if not replay:
+            db.executemany("INSERT INTO paper_deposits VALUES(?,?,?,?,?,?,?,0)",
+                ((market,scenario,d["item"],stamp,d["vendor"],stamp,d["deposit"]) for d in picks))
         account = portfolio(db, market, scenario, now, rules)
-        audit = dict(params=asdict(rules),buys=picks,events=sales,skipped=dict(skipped),
+        audit = dict(params=asdict(rules),depositModel="flat" if replay else "vendor-24h",
+                     listings=events,locked=account["locked"],
+                     lost=account["lost"],realized=account["realized"],buys=picks,events=sales,skipped=dict(skipped),
                      reason=reason,positions=account["positions"],cash=account["cash"])
         db.execute("INSERT INTO decisions(strategy,version,stamp,decided,payload) VALUES(?,?,?,?,?)",
                    (scenario,ENGINE,stamp,now if known is None else known,history.pack(audit)))
@@ -392,8 +518,10 @@ def cycle(db, market, now, stale_after, enabled=None):
             return False
         if db.execute("SELECT 1 FROM paper_cycles WHERE market=? AND stamp>=?", (market, stamp)).fetchone():
             return False
+        key = db.execute("SELECT id FROM snapshots WHERE market=? AND source_ms=?", (market,stamp)).fetchone()[0]
+        vendors = vendor_prices(db, key)
         for scenario in SCENARIOS + TRIAL:
-            result = _step(db, market, now, stale_after, True, scenario, Rules())
+            result = _step(db, market, now, stale_after, True, scenario, Rules(), vendors=vendors)
             db.execute("INSERT INTO paper_cycles VALUES(?,?,?,?,?,?,?,?,?)", (
                 market, stamp, scenario, now, len(result["deals"]), len(result["sales"]),
                 result["cash"], result["tied"], result["realized"]))
@@ -408,10 +536,13 @@ def valuation(db, market, scenario, now, cash):
     lots = []
     bought = sold = weight = duration = 0
     unrealized = 0
-    for item,name,opened,qty,left,cost,target,fee,ask,proceeds,checked in db.execute("""
+    collateral = 0
+    for item,name,opened,qty,left,cost,target,fee,ask,proceeds,checked,locked,lost,waiting in db.execute("""
         SELECT p.item,i.name,p.opened,p.quantity,p.remaining,p.cost_each,p.target,p.fee,
-               q.ask_copper,p.proceeds,p.checked
+               q.ask_copper,p.proceeds,p.checked,coalesce(d.locked,0),coalesce(d.lost,0),
+               d.item IS NOT NULL AND d.posted IS NULL
         FROM paper_positions p JOIN items i ON i.id=p.item
+        LEFT JOIN paper_deposits d USING(market,scenario,item,opened)
         LEFT JOIN quotes q ON q.item_id=p.item AND q.snapshot_id=(
             SELECT id FROM snapshots WHERE market=? ORDER BY source_ms DESC LIMIT 1)
         WHERE p.market=? AND p.scenario=? ORDER BY p.remaining>0 DESC,p.opened DESC,p.item
@@ -423,11 +554,12 @@ def valuation(db, market, scenario, now, cash):
         weight += left*cost
         change = left*((ask or 0)*(100-fee)//100-cost) if ask or not left else None
         unrealized = None if change is None or unrealized is None else unrealized+change
-        realized = proceeds-(qty-left)*cost
+        collateral += locked
+        realized = proceeds-(qty-left)*cost-lost
         lots.append(dict(item=item, name=name or str(item), opened=opened, quantity=qty,
                          remaining=left, cost=left*cost, price=cost, target=target, ask=ask,
-                         realized=realized, unrealized=change, proceeds=proceeds,
-                         action=action_for(scenario, now-opened) if left else "CLOSED"))
+                         locked=locked, lost=lost, realized=realized, unrealized=change, proceeds=proceeds,
+                         action=action_for(scenario, now-opened, waiting) if left else "CLOSED"))
     released, held_ms = db.execute("""
         SELECT sum(capital),sum(1.0*capital*(stamp-opened)) FROM paper_fills
         WHERE market=? AND scenario=?
@@ -435,7 +567,7 @@ def valuation(db, market, scenario, now, cash):
     return dict(holding=round(held_ms/released/HOUR, 1) if released else None,
                 lots=lots, bought=bought, sold=sold, unrealized=unrealized,
                 age=round(duration/weight/HOUR, 1) if weight else None,
-                equity=None if unrealized is None else cash+weight+unrealized)
+                equity=None if unrealized is None else cash+weight+collateral+unrealized)
 
 
 def trial_summary(db, market, accounts):
@@ -456,7 +588,7 @@ def comparison(db, market, now):
     accounts = {}
     for scenario in SCENARIOS + TRIAL:
         p = portfolio(db, market, scenario, now, Rules())
-        accounts[scenario] = dict(realized=p["realized"], tied=p["tied"], cash=p["cash"],
+        accounts[scenario] = dict(locked=p["locked"], lost=p["lost"], realized=p["realized"], tied=p["tied"], cash=p["cash"],
                                   review=sum(x["action"] == "REVIEW" for x in p["positions"]))
         accounts[scenario].update(valuation(db, market, scenario, now, p["cash"]))
     trial = trial_summary(db, market, {s: accounts.pop(s) for s in TRIAL})
@@ -469,7 +601,7 @@ def comparison(db, market, now):
 
 
 def display(report, scenario, execute, utc):
-    print(f"EU PvP Horde | {scenario} | simulation only | 5% assumed fee, no deposits")
+    print(f"EU PvP Horde | {scenario} | simulation only | 5% assumed fee, 24h deposits")
     if not execute:
         print("Preview only: projected settlements and picks are not saved.")
     if report["stamp"]:

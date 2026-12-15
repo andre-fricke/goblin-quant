@@ -172,7 +172,7 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual(len(stats["history"]), 338)
             for account in stats["accounts"].values():
                 self.assertEqual(account["realized"], 84 * 42500)
-                self.assertEqual(account["cash"]+account["tied"], 1000000+account["realized"])
+                self.assertEqual(account["cash"]+account["tied"]+account["locked"], 1000000+account["realized"])
 
     def export(self):
         with urlopen(self.app.url+"/report", timeout=5) as response:
@@ -199,7 +199,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("100/2/98 | 1000/1500/1500 | 2850/850 | HOLD", report)
         self.assertIn("[Optimistic]", report)
         self.assertIn("100/100/0 | 1000/1500/1500 | 142500/42500 | CLOSED", report)
-        self.assertIn("0/1/902850/98000/850 | 0/1/1042500/0/42500", report)
+        self.assertIn("0/1/902849/98000/850 | 0/1/1042500/0/42500", report)
         self.assertEqual(self.export(), report)
         self.assertEqual(self.db.read_bytes(), before)
 

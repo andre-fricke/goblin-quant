@@ -78,7 +78,7 @@ function render(){
   $('sync').disabled=busy || syncing || model.working || model.nextCheck>Date.now();
   $('sync').textContent=model.working?'Importing…':model.nextCheck>Date.now()?'Next '+time(model.nextCheck).slice(-5):'Sync now';
   $('stats').replaceChildren();
-  for(const [label,key,detail] of [['Available','available','After 20g reserve'],['Cash','cash','100g starting balance'],['Invested','tied',p.positions.length+' open positions'],['Realized P&L','realized','Simulated sales only']]){
+  for(const [label,key,detail] of [['Available','available','After 20g reserve'],['Cash','cash',gold(p.locked)+' in deposits'],['Invested','tied',p.positions.length+' open positions'],['Realized P&L','realized',gold(p.lost)+' deposits lost']]){
     const card=add($('stats'),'div',label); add(card,'strong',gold(p[key]));add(card,'small',detail);
   }
   $('watch').textContent='Watchlist  '+n; $('held').textContent='Positions  '+p.positions.length;
@@ -111,21 +111,21 @@ function render(){
       add(row,'td','+'+gold(d.profit),'up'); add(row,'td',d.roi+'%','up');
     }else{
       for(const value of [d.remaining,gold(d.cost),gold(d.target),time(d.opened+72*3600000)])add(row,'td',value);
-      add(row,'td',d.action,['REVIEW','EXIT'].includes(d.action)?'warn':'up');
+      add(row,'td',d.action,['REVIEW','EXIT','WAIT DEPOSIT'].includes(d.action)?'warn':'up');
     }
   }
   $('empty').hidden=!!$('rows').children.length;
   $('empty').textContent=tab==='cycles'?'No automatic runs yet.':q?'No matches.':['held','lots'].includes(tab)?'No positions in this portfolio.':p.reason?'Watchlist paused · '+p.reason:tab==='skip'?'No exclusions.':'No qualifying deals. See Excluded for details.';
-  $('total').textContent=n+' proposed buys  ·  '+gold(sum(p.deals,'cost'))+' total';
+  $('total').textContent=n+' proposed buys  ·  '+gold(sum(p.deals,'cost'))+' + '+gold(sum(p.deals,'deposit'))+' deposit';
   add($('total'),'small',sales?sales+' projected sale fills included in balances. Confirm to save.':'Preview only · Filters do not change the batch.');
   $('apply').hidden=auto || test || tab==='cycles';
-  $('apply').disabled=auto || test || busy || !(sales+n);
+  $('apply').disabled=auto || test || busy || !(sales+n+p.listings.length);
   if(auto || test || tab==='cycles'){
     $('total').textContent=tab==='cycles'?list.length+' recent automatic runs · Selected portfolio':p.positions.length+' open positions · '+gold(current.tied)+' invested';
     add($('total'),'small','Saved equity '+gold(current.equity)+' · Open P&L '+gold(current.unrealized)+' · '+current.review+' to review');
   }
   $('source').textContent=(model.error||'')+' '+(m.items?m.items.toLocaleString()+' items · '+m.listings.toLocaleString()+' auctions · '+m.gaps.reduce((s,g)=>s+g.missing,0)+' missing hours. ':'')+(m.history?'API histories '+m.history.items+' · Last request '+m.history.last+' · ':'')+'Hourly overview. Times are local.';
-  $('method').textContent=(key==='adaptive'?'Adaptive uses API and archived prices. Reprice after 24h, allow losses after 72h. ':'')+'Assumes 5% fee, no lost deposits. '+(key.endsWith('optimistic')?'Full simulated sale at target.':'Fills capped at 10% of estimated hourly sales at target.')+' No guaranteed returns.';
+  $('method').textContent=(key==='adaptive'?'Adaptive uses API and archived prices. Reprice after 24h, allow losses after 72h. ':'')+'5% fee. Unsold units lose their 24h deposit. '+(key.endsWith('optimistic')?'Full simulated sale at target.':'Fills capped at 10% of estimated hourly sales at target.')+' No guaranteed returns.';
 }
 async function load(confirm=false,action=null){
   if(busy) return;
@@ -158,7 +158,7 @@ $('scenario').onchange=()=>{notice('');load();};
 $('apply').onclick=()=>{
   if(!model || busy)return;
   version=model.version;const p=model.preview;
-  $('review').textContent=$('scenario').selectedOptions[0].text+' portfolio · Save all '+p.deals.length+' buys for '+gold(sum(p.deals,'cost'))+' and '+p.sales.length+' simulated sale fills? This includes filtered rows.';
+  $('review').textContent=$('scenario').selectedOptions[0].text+' portfolio · Save all '+p.deals.length+' buys for '+gold(sum(p.deals,'cost'))+' and '+p.sales.length+' simulated sale fills and '+p.listings.length+' listing events? This includes filtered rows.';
   $('dialog').returnValue='cancel';$('dialog').showModal();
 };
 $('dialog').onclose=()=>{if($('dialog').returnValue==='save')load(true);};

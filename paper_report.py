@@ -65,14 +65,14 @@ def render(path, now):
                 lines.append("Only the last 10 gaps are listed.")
         lines.extend([
             f"Per portfolio: start {tr.money(rules.capital)}, reserve {tr.money(rules.reserve)}, "
-            f"max/item {tr.money(rules.item_limit)}, fee {rules.fee}%, no lost deposits.",
+            f"max/item {tr.money(rules.item_limit)}, fee {rules.fee}%, 24h deposits from v0.4.7.",
             "Realized P&L excludes unsold stock. Last ask is not a guaranteed sale price.",
             "Conservative: up to 10% of estimated hourly sales. Half weight for inferred units when split available. Optimistic: full fill at target.",
         ])
         trial = summary["trial"]
         start = stamp(trial["start"])+" UTC" if trial["start"] else "pending"
         lines.extend(["", f"Strategy comparison | Start {start} | {trial['runs']} runs | paper only",
-                      "Equity = cash + latest asks net of fees. Missing prices = n/a.",
+                      "Equity = cash + locked deposits + latest asks net of fees. Missing prices = n/a.",
                       "Adaptive: 5g risk cap, 10g otherwise. Partial fills. Exit after 72h subject to volume."])
         def money(value):
             return tr.money(value) if value is not None else "n/a"
@@ -82,15 +82,16 @@ def render(path, now):
                           f"Cash {tr.money(saved['cash'])} | available {tr.money(max(0, saved['cash']-rules.reserve))}"
                           f" | invested {tr.money(saved['tied'])} | realized {tr.money(saved['realized'])}"
                           f" | review {saved['review']}",
+                          f"Deposits locked {money(saved['locked'])} | lost {money(saved['lost'])} (included in realized P&L)",
                           f"Equity {money(saved['equity'])} | unrealized {money(saved['unrealized'])}"
                           f" | open capital age {saved['age']}h | sold capital held {saved['holding']}h"
                           .replace("Noneh", "n/a")])
-            lines.append("Item | opened | bought/sold/left | buy/target/last ask (copper each) | net proceeds/realized (copper) | state | unrealized (copper)")
+            lines.append("Item | opened | bought/sold/left | buy/target/last ask (copper each) | net proceeds/realized (copper) | state | unrealized (copper) | deposits locked/lost (copper)")
             for d in saved["lots"]:
                 qty, left = d["quantity"], d["remaining"]
                 lines.append(f"{item_name(d['name'])} #{d['item']} | {stamp(d['opened'])} | {qty}/{qty-left}/{left}"
                              f" | {d['price']}/{d['target']}/{d['ask'] or '-'} | {d['proceeds']}/{d['realized']}"
-                             f" | {d['action']} | {d['unrealized'] if d['unrealized'] is not None else 'n/a'}")
+                             f" | {d['action']} | {d['unrealized'] if d['unrealized'] is not None else 'n/a'} | {d['locked']}/{d['lost']}")
             bought, sold = saved["bought"], saved["sold"]
             rate = f"{100*sold/bought:.1f}%" if bought else "n/a"
             lines.append(f"{len(saved['lots'])} lots | units bought {bought}, sold {sold}, left {bought-sold} | sell-through {rate}")

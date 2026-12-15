@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.4.7 · 15.12.2026
+
+- Paper Trading bindet 24-Stunden-Kautionen, erstattet sie bei simulierten Verkäufen und zieht verfallene Beträge vom Ergebnis ab. Der Bericht weist beide Beträge pro Depot und Position aus.
+- Bestehende Portfolios, Entscheidungen und Kurven bleiben erhalten. Ab dem nächsten frischen Durchlauf gilt das neue Modell. Keine rückwirkenden Verluste.
+- Die 20g-Reserve bleibt geschützt. WAIT DEPOSIT markiert Positionen ohne finanzierbare Kaution oder ohne Händlerwert. Backtest und Addon bleiben unverändert.
+
 ## v0.4.6 · 15.12.2026
 
 - Adaptive startet mit der 24-Stunden-Reihe im Marktüberblick. Priorisierte Itemhistorien, Tageskerzen, dauerhafte SQLite-Ablage und automatisches Nachladen. Keine Wartefrist.
