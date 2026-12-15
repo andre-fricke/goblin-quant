@@ -1,6 +1,6 @@
 # GoblinQuant · Gesamtkonzept
 
-Stand 15.12.2026 · v0.4.0 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
+Stand 15.12.2026 · v0.4.1 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
 
 ## 1. Ziel und Rahmen
 
@@ -194,3 +194,13 @@ Recherche am 15.12.2026. [Everloot](https://everloot.app/changes?region=eu&show=
 Die App liefert das separate Addon aus dem lokalen Paket. Das Dashboard exportiert eine einzelne Commodity aus einer unabhängigen Conservative-Vorschau ohne Bestandsabzug. Das Format GQ1 enthält den Markt eu-2-113, Snapshot, Erstellung und Ablauf in UTC-Sekunden, Item-ID, Menge, Kupferlimit pro Stück und eine Prüfsumme gegen Kopierfehler. Keine Signatur. Höchstens 128 Zeichen, 100000 Stück und 10g Gesamtlimit. Der Code verfällt nach höchstens zehn Minuten und spätestens 90 Minuten nach dem Snapshot.
 
 Das Addon verlangt die Bestätigung des EU-PvP-Horde-Marktes. Die Fraktion wird zusätzlich geprüft, die Region bei vorhandener Funktion. Haus 113 und PvP-Zugehörigkeit werden nicht automatisch nachgewiesen. Eine explizite Betätigung löst genau eine Suche am geöffneten AH aus. Keine automatische Wiederholung. Nur vollständige, passende Antworten innerhalb von zwölf Sekunden zählen. Eigene Mengen werden abgezogen oder bei unklarer Zuordnung die betroffene Stufe ausgelassen. Alle erforderlichen Stufen müssen innerhalb des Limits liegen. Keine Freigabe bei Teilmenge. Eine Meldung gilt höchstens 30 Sekunden und wird bei beobachteter Änderung der Gesamtkosten, höchsten Stufe oder Stufenzahl verworfen. Keine Preisreservierung, kein Kauf und keine Rückbuchung ins Dashboard. Echte Kaufbestätigung, Teilkäufe und Posting bleiben offen.
+
+## v0.4.1 · Einkaufsliste mit Goldlimit
+
+Am 15.12.2026 bestätigte die Ingame-Ausgabe für v0.4.0 Build 1.60.1.71427, Interface 16001 und die erkannten Commodity-Funktionen. Ein Nutzer-Screenshot zeigt für Item 6889 eine Stufe mit 133 Stück zu je 730 Kupfer unter dem Limit von 749 Kupfer. Der Test belegt den lesenden Einzelabruf. Er belegt weder Käufe noch vollständige Listenabrufe.
+
+GQ2 ergänzt pro Item den Zielpreis und unterstützt bis zu 256 eindeutige Einträge in einem Code. Die bisherigen Zeit- und Preisgrenzen gelten weiterhin. GQ1 bleibt als Einzelprüfung ohne Gewinnprognose lesbar. Das neue Addon zeigt acht Einträge pro Seite. Es fragt Itemdaten bei Bedarf nach und verwendet die ID als Ersatz, solange der Client keinen Namen liefert.
+
+Nach Bestätigung des Marktes und Klick auf Check list erfolgt jeweils eine Suche. Vor dem nächsten Versand wird die Bereitschaft des AH abgefragt. Keine erneute Suche nach Zeitüberschreitung ohne manuelles Starten einer weiteren Prüfung. Jede Stufe wird nach Abzug eigener Angebote in aufsteigender Preisfolge ausgewertet. Für die Mengenberechnung zählen Stücklimit, Preisgrenze, Angebot und das verbleibende Charaktergold. Das ist eine rein rechnerische Zuordnung ohne zusätzliche Goldreserve. Vergleichswerte pro Item mit dem gesamten Charaktergold stehen im Tooltip. Das simulierte Depot bleibt getrennt.
+
+Prognose in Kupfer = bezahlbare Menge mal abgerundeter Nettozielpreis je Einheit minus geschätzte Anschaffungskosten. Die ROI bezieht sich auf diese Kosten. Der Gesamtbetrag ist eine Summe zeitversetzter Beobachtungen. Eine Änderung am Charaktergold, ein geändertes bereits berücksichtigtes Ergebnis oder Schließen des AH verwirft die Prüfung. 30 Sekunden nach Abschluss oder bei Codeablauf verschwindet die Schätzung. Kein Kauf und keine Reservierung.

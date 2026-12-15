@@ -2,7 +2,7 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.4.0** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.4.1** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
 
 ## Installation auf Apple Silicon
 
@@ -17,9 +17,13 @@ Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
 1. Im Dashboard **In-game check → Download GoblinQuant addon** wählen. Das ZIP enthält den Ordner GoblinQuant. Diesen bei beendetem Spiel in den WoW-Ordner unter `_forever_/Interface/AddOns/` entpacken. Das Ergebnis muss `_forever_/Interface/AddOns/GoblinQuant/GoblinQuant.toc` sein. Mac-App und Addon werden getrennt installiert. Bei neuen Addon-Versionen den Download wiederholen.
 2. Im englischen WoW-Forever-Client mit einem Horde-Charakter auf EU PvP anmelden. Mit `/gq info` Build, Interface und erkannte Funktionen prüfen. Das normale Horde-AH öffnen. Keine neutrale Auktion verwenden.
-3. Im Dashboard unter **In-game check** ein Item auswählen und **Copy code** anklicken. Die Liste verwendet eine unabhängige Conservative-Rechnung mit 80g verfügbarem Beispielbudget, auch wenn die Testdepots schon voll investiert sind. Ohne frische Daten oder passende Angebote gibt es keinen Code.
-4. Im Spiel `/gq` eingeben, den Code einfügen, den Markt bestätigen und **Check live prices** anklicken. Der Code gilt maximal zehn Minuten und endet spätestens 90 Minuten nach dem Marktstand. **Refresh codes** nutzt den letzten lokalen Stand ohne zusätzlichen Marktimport.
+3. Im Dashboard unter **In-game check** die **Full list** oder ein Item auswählen und **Copy code** anklicken. Die Liste verwendet eine unabhängige Conservative-Rechnung mit 80g verfügbarem Beispielbudget, auch wenn die Testdepots schon voll investiert sind. Ohne frische Daten oder passende Angebote gibt es keinen Code.
+4. Im Spiel `/gq` eingeben, den Code einfügen, den Markt bestätigen und **Check list** anklicken. Der Code gilt maximal zehn Minuten und endet spätestens 90 Minuten nach dem Marktstand. **Refresh codes** nutzt den letzten lokalen Stand ohne zusätzlichen Marktimport.
 5. Die Ausgabe mit dem normalen AH vergleichen. **Within limit** zeigt eine momentane Schätzung für die ganze Menge. Es gibt keine Kauf-, Gebots- oder Postingfunktion. Den eigenen Bestand und das simulierte Portfolio ändert der Abgleich nicht.
+
+**Qty / plan** zeigt die geschätzte bezahlbare Menge im Verhältnis zum Plan. Das Addon verteilt das Charaktergold in Listenreihenfolge. **Gold limit** kennzeichnet ein zu knappes Restbudget. **Above limit** und **Low supply** weisen auf Preis- oder Mengenprobleme hin. Der Tooltip zeigt unter anderem die mit dem gesamten Gold für dieses Item mögliche Menge. Der Listenwert bleibt durch die gewünschte Menge und das Preislimit begrenzt. **Est. profit** und **ROI** setzen den Verkauf zum Zielpreis abzüglich 5 % Gebühr voraus. Unverkaufte Ware und verlorene Anzahlungen können das tatsächliche Ergebnis verschlechtern.
+
+Die Abfragen erfolgen nacheinander. **Stop** bricht ab. Die Preise sind Momentaufnahmen mit unterschiedlichem Alter. Nach dem letzten Ergebnis bleibt die Schätzung höchstens 30 Sekunden sichtbar. Eine erneute Prüfung erfolgt über **Check again**. Bei mehr als acht Items blättern **Prev** und **Next** durch die Liste.
 
 Bei Fehlern den Text von `/gq info` und die Meldung im Fenster festhalten. Die Offline-Tests des gepackten Addons lassen sich mit Python, dem optionalen Paket `lupa` und `python verify_addon.py` ausführen.
 

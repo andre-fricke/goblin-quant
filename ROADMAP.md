@@ -1,10 +1,10 @@
 # GoblinQuant · Roadmap
 
-Stand 15.12.2026. v0.4.0 liefert den ersten lesenden AH-Abgleich. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 15.12.2026. v0.4.1 prüft die Liste mit dem verfügbaren Charaktergold. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
-Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das ist ein persönlicher Zeitplan ohne technische Frist. Laufend Copy Report auf Nettovermögen, Kapitalbindung, Verlustpositionen und Datenlücken prüfen. Mit /gq info den tatsächlichen Forever-Build dokumentieren und den manuellen Codeabgleich für eine Commodity mit dem AH vergleichen. Bis zur Prüfung bleibt der Betrieb auf Simulationen beschränkt.
+Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das ist ein persönlicher Zeitplan ohne technische Frist. Laufend Copy Report auf Nettovermögen, Kapitalbindung, Verlustpositionen und Datenlücken prüfen. Die vollständige Liste mit kleinem Goldbestand im Spiel testen. Bis zur Prüfung bleibt der Betrieb auf Simulationen beschränkt.
 
 ## Versionen und Abnahmekriterien
 
@@ -21,7 +21,8 @@ Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das i
 - [x] **v0.3.7 – Keep Mac Awake.** 55 lokale Tests bestanden. Stromwechsel und Fehler simuliert. Pakettest für IOKit und Menü ergänzt. Physischer Wechsel zwischen Akku und Netzteil sowie Langzeitbetrieb auf dem M1 bleiben vor Ort zu prüfen.
 - [x] **v0.3.8 – Dashboard Port.** 59 lokale Tests bestanden. Neustart mit Standardport, Portkonflikte, Wechsel und Origin-Prüfung lokal getestet. Manueller Menütest auf dem persönlichen Mac bleibt offen.
 - [x] **v0.3.9 – Marktanalyse und Backtesting.** 67 lokale Tests bestanden. Vergleich mit fortlaufenden Buchungen für jeden Testzeitpunkt, unveränderte Quelldaten, Datenlücken und verspätete Importe geprüft. Chromium mit synthetischen Preisen auf Desktop- und Handybreite geprüft. Tatsächlicher Absatz bleibt unbekannt.
-- [x] **v0.4.0 – Lesender Preisabgleich.** Separates Addon, manueller Export, Limit je Preisstufe, Schutz bei Änderungen und unvollständigen Ergebnissen. 72 Python-Tests, Chromium und Lua 5.1 mit simulierten Ereignissen bestanden. Recherche zu 1.60.1.71427, Interface 16001. Kein Live-Client getestet.
+- [x] **v0.4.0 – Lesender Preisabgleich.** Separates Addon, manueller Export, Limit je Preisstufe, Schutz bei Änderungen und unvollständigen Ergebnissen. 72 Python-Tests, Chromium und Lua 5.1 mit simulierten Ereignissen bestanden. Recherche zu 1.60.1.71427, Interface 16001. Einzelprüfung am 15.12.2026 auf Build 1.60.1.71427, Interface 16001 per Nutzer-Screenshot bestätigt.
+- [x] **v0.4.1 – Listenabgleich.** 74 Python-Tests und Lua-5.1-Prüfung mit simulierten Preisstufen, Goldwechsel und Zeitüberschreitung bestanden. Browserexport für Einzelitem und Liste getestet. Mehrfachabfragen, Tooltips und Darstellung im Spiel noch offen.
 - [ ] **Ingame-Abnahme vor Handelsfunktionen.** Tatsächlichen Build und Markt prüfen, vollständige Stufen, Eigenangebote, Wartezeiten und Preisänderungen am AH abgleichen. Nur bestätigte spätere Ausführungen verbuchen.
 - [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.

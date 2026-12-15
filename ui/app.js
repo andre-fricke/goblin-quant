@@ -201,12 +201,13 @@ $('copy').onclick=async()=>{
 };
 $('report-dialog').onclose=()=>{$('report-text').value='';};
 
-let checks=[], checkTimer;
+let checks=[], checkTimer, batchCode;
 function chooseCheck(){
-  const d=checks[$('game-item').selectedIndex];
+  const all=$('game-item').selectedIndex===0;
+  const d=checks[Math.max(0,$('game-item').selectedIndex-1)];
   if(!d)return;
-  $('game-price').textContent=d.quantity+' units · Max '+gold(d.price)+' each · Up to '+gold(d.cost);
-  $('game-code').value=d.code;
+  $('game-price').textContent=all?checks.length+' commodities · Up to '+gold(sum(checks,'cost'))+' · Limited by character gold in game':d.quantity+' units · Max '+gold(d.price)+' each · Up to '+gold(d.cost);
+  $('game-code').value=all?batchCode:d.check;
   $('game-copy').textContent='Copy code';
   clearInterval(checkTimer);
   const tick=()=>{
@@ -226,9 +227,10 @@ async function loadChecks(){
     const data=await r.json();
     if(!$('game-dialog').open)return;
     if(!r.ok)throw Error(data);
-    checks=data.deals;
+    checks=data.deals;batchCode=data.batch;
     $('game-note').textContent='Snapshot '+time(data.stamp)+(checks.length?'':' · No qualifying commodities. Try after the next import.');
     $('game-item').replaceChildren();
+    add($('game-item'),'option','Full list · '+checks.length+' items');
     for(const d of checks)add($('game-item'),'option',d.name+' #'+d.item);
     $('game-fields').hidden=!checks.length;
     if(checks.length)chooseCheck();

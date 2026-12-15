@@ -66,3 +66,19 @@ class BridgeTests(unittest.TestCase):
                 self.assertIn(g.VERSION.encode(),z.read(z.namelist()[0]))
                 for n in z.namelist():
                     self.assertNotIn(b"__VERSION__",z.read(n))
+
+    def test_batch_includes_resale_targets_and_checksum(self):
+        g.ingest(self.db,snapshot(count=3),T)
+        result=bridge.recommendations(self.path,T)
+        body,check=result["batch"].rsplit(":",1)
+        self.assertEqual(bridge.checksum(body),result["batch"])
+        self.assertTrue(body.startswith("GQ2:eu-2-113:"))
+        self.assertTrue(body.endswith("1:100:1000:1500,2:100:1000:1500,3:100:1000:1500"))
+        self.assertNotIn(",",result["deals"][0]["check"])
+        self.assertEqual(result["deals"][0]["expires"],T//1000+600)
+
+    def test_batch_rejects_duplicate_and_invalid_targets(self):
+        d=dict(item=6889,quantity=133,price=749,target=1100)
+        for entries in ([],[d,d],[dict(d,target=0)],[dict(d,target=200001)],[d]*257):
+            with self.assertRaises(ValueError):
+                bridge.batch(entries,T,T)

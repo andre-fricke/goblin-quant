@@ -4,6 +4,11 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.4.1 · 15.12.2026
+
+- **In-game check** exportiert eine ganze Liste oder ein einzelnes Item. Das separate Addon erneut herunterladen und ersetzen.
+- **Check list** prüft Preisstufen nacheinander und berücksichtigt das verfügbare Charaktergold. Tabelle mit Namen, Icons, Tooltips, bezahlbaren Mengen und geschätztem Nettogewinn samt ROI. Weiterhin ausschließlich lesender Zugriff.
+
 ## v0.4.0 · 15.12.2026
 
 - **In-game check** bietet den Download des separaten WoW-Forever-Addons und kurzlebige Prüfcodes für je eine Commodity.

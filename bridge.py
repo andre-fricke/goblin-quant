@@ -30,10 +30,28 @@ def encode(deal, stamp, now):
     if not stamp <= now or expires <= created:
         raise ValueError("Snapshot expired")
     data = f"GQ1:{g.MARKET}:{stamp//1000}:{created}:{expires}:{item}:{qty}:{cap}"
+    return checksum(data), expires
+
+
+def checksum(data):
     check = 0
     for byte in data.encode("ascii"):
         check = (check*31+byte)%65521
-    return f"{data}:{check}", expires
+    return f"{data}:{check}"
+
+
+def batch(deals, stamp, now):
+    if not 1 <= len(deals) <= 256:
+        raise ValueError("Invalid list size")
+    rows = []
+    seen = set()
+    for d in deals:
+        _, expires = encode(d,stamp,now)
+        if d["item"] in seen or not 1 <= d["target"] <= 200000:
+            raise ValueError("Invalid list entry")
+        seen.add(d["item"])
+        rows.append(f"{d['item']}:{d['quantity']}:{d['price']}:{d['target']}")
+    return checksum(f"GQ2:{g.MARKET}:{stamp//1000}:{now//1000}:{expires}:" + ",".join(rows))
 
 
 def recommendations(path, now):
@@ -52,5 +70,5 @@ def recommendations(path, now):
             if deal["quantity"] > 100000 or deal["item"] > 2147483647:
                 continue
             code, expires = encode(deal,stamp,now)
-            result.append(dict(deal,code=code,expires=expires))
-        return dict(stamp=stamp, deals=result)
+            result.append(dict(deal,code=code,check=batch([deal],stamp,now),expires=expires))
+        return dict(stamp=stamp, deals=result, batch=batch(result,stamp,now) if result else None)
