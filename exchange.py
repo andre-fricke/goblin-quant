@@ -198,6 +198,7 @@ class Exchange:
         local = "Off"
         with closing(sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True)) as conn:
             stamp = conn.execute("SELECT max(source_ms) FROM snapshots WHERE market=?", (g.MARKET,)).fetchone()[0]
+            checkpoint = conn.execute("SELECT max(seq) FROM decisions").fetchone()[0]
         if root:
             try:
                 target = folder(root)
@@ -212,6 +213,15 @@ class Exchange:
                 history = scans(target.parents[2])
                 local += f" · {len(history)} scans"
                 if history:
+                    ids = {x["item"] for scan in history for x in scan["items"]}
+                    with closing(sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True)) as conn:
+                        names = dict(conn.execute("SELECT id,name FROM items WHERE id IN ("+
+                                                  ",".join("?"*len(ids))+")",tuple(ids)))
+                    for scan in history:
+                        for x in scan["items"]:
+                            x["name"] = names.get(x["item"])
+                            x["liveDeltaPct"] = (round(100*(x["live"]/x["snapshot"]-1),2)
+                                                if x["snapshot"] and x["live"] else None)
                     reports[AH] = json.dumps(dict(market=g.MARKET, schema=1, currency="copper",
                         time="unix seconds", readOnly=True, scans=history),indent=1).encode()
             except Blocked as exc:
@@ -225,9 +235,9 @@ class Exchange:
         try:
             if stamp:
                 # A deterministic report for the snapshot, independent of polling time.
-                if not self.simulation or self.simulation[0]!=stamp:
+                if not self.simulation or self.simulation[0]!=(stamp,checkpoint):
                     body = "As of market snapshot (not current time)\n"+paper_report.render(db,stamp)
-                    self.simulation = (stamp,body.encode())
+                    self.simulation = ((stamp,checkpoint),body.encode())
                 reports[SIM] = self.simulation[1]
             for name,data in reports.items():
                 digest = hashlib.sha256(data).digest()

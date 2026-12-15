@@ -23,7 +23,7 @@
 <section class="panel"><div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div><p id="empty">Loading your local portfolio…</p>
 <div class="row summary"><div id="total"></div><button id="apply" disabled>Review simulation →</button></div></section>
 <div class="notes"><p id="source"></p><p id="method"></p></div>
-<footer>GoblinQuant __VERSION__ &nbsp; · &nbsp; Local simulation only &nbsp; · &nbsp; Market data from auctionhouse.tk.gg</footer>
+<footer>GoblinQuant __VERSION__ &nbsp; · &nbsp; Local simulation only &nbsp; · &nbsp; Market data from <a href="https://auctionhouse.tk.gg/data/" target="_blank" rel="noreferrer">auctionhouse.tk.gg</a></footer>
 </main>
 <dialog id="dialog"><form method="dialog"><h2>Confirm paper trades</h2><p id="review"></p><p>No in-game transactions will be made.</p><div class="tools"><button value="cancel" autofocus>Cancel</button><button class="gold" value="save">Save simulation</button></div></form></dialog>
 <dialog id="report-dialog"><form method="dialog"><h2>Copy Report</h2>
@@ -36,6 +36,8 @@
 <select id="range" aria-label="Lookback"><option value="24">24 hours</option><option value="72">3 days</option><option value="168" selected>7 days</option><option value="720">30 days</option></select>
 <div id="lookup"><input id="query" type="search" autocomplete="off" placeholder="Find item or ID" aria-label="Find item or ID"><select id="matches" aria-label="Matching items"></select></div>
 <label id="units">Qty <input id="quantity" type="number" min="1" max="1000000" value="1"></label>
+<button id="enrich">Request 30 days</button><button id="itemReplay">Backtest this item</button>
+<label id="expiry">Loss / unit per 24h (c) <input id="deposit" type="number" min="0" max="10000" value="0"></label>
 <label id="threshold">Min ROI % <input id="roi" type="number" min="0" max="100" value="20"></label>
 <button id="run">Run backtest</button></div>
 <p id="labstatus" role="status"></p><div id="output"></div>

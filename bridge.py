@@ -8,6 +8,7 @@ from pathlib import Path
 
 import goblinquant as g
 import trading as tr
+import history
 
 
 def archive():
@@ -56,13 +57,13 @@ def batch(deals, stamp, now):
 
 def metrics(db, d, stamp):
     """Estimate fills per 1000 hours at target, using the conservative fill rule."""
-    rows = db.execute("""
-        SELECT q.ask_copper,s.sold_hour FROM snapshots h
-        CROSS JOIN quotes q ON q.snapshot_id=h.id AND q.item_id=?
-        LEFT JOIN signals s USING(snapshot_id,item_id)
-        WHERE h.market=? AND h.source_ms>? AND h.source_ms<=? AND q.ask_copper>0
-        ORDER BY h.source_ms DESC
-    """, (d["item"], g.MARKET, stamp-72*g.HOUR, stamp)).fetchall()
+    observed = history.points(db,d["item"],stamp,720,2**63-1)
+    for window in (168,720):
+        prices = [p for t,p,*_ in observed if p and 0<stamp//g.HOUR-t//g.HOUR<=window]
+        if len(prices)>=window*3//4:
+            d["target"] = min(d["target"],sorted(prices)[(len(prices)-1)//2])
+    rows = [(p,v if sure is None or v is None else (v+sure)//2)
+            for t,p,v,sure,_ in reversed(observed) if p and stamp//g.HOUR-t//g.HOUR<72]
     prices = sorted(p for p,v in rows)
     n = len(prices)
     known = [(p,v) for p,v in rows if v is not None]
@@ -113,10 +114,16 @@ def recommendations(path, now):
         for deal in deals:
             if deal["item"] > 2147483647:
                 continue
+            deal.update(metrics(db,deal,stamp))
+            if deal["target"]<=deal["price"]:
+                continue
             deal["quantity"] = min(deal["quantity"],100000)
+            if deal["rate"]:
+                deal["quantity"] = min(deal["quantity"],72*deal["rate"]//1000)
+                if not deal["quantity"]:
+                    continue
             deal["cost"] = deal["quantity"]*deal["price"]
             deal["profit"] = deal["quantity"]*(deal["target"]-deal["price"])
-            deal.update(metrics(db,deal,stamp))
             result.append(dict(deal,check=plan_code([deal],stamp,now),expires=expires))
             if len(result)==24:
                 break

@@ -94,7 +94,7 @@ class BridgeTests(unittest.TestCase):
         for h in range(10):
             g.ingest(self.db,snapshot(h,1500 if h==0 else 1000,100),T+h*g.HOUR)
         d=bridge.recommendations(self.path,T+9*g.HOUR)["deals"][0]
-        self.assertEqual((d["ask"],d["rate"],d["risk"]),(1000,1000,0))
+        self.assertEqual((d["ask"],d["rate"],d["risk"]),(1000,303,1))
 
     def test_invalid_plan(self):
         d=dict(item=6889,quantity=133,price=749,target=1100,ask=720,risk=0,rate=5000)

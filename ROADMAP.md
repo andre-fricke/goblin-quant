@@ -1,10 +1,10 @@
 # GoblinQuant · Roadmap
 
-Stand 15.12.2026. v0.4.5 trennt den automatischen und manuellen Start. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 15.12.2026. v0.4.6 verwendet die API-Historie ab dem ersten Marktstand. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
-Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das ist ein persönlicher Zeitplan ohne technische Frist. Laufend Copy Report auf Nettovermögen, Kapitalbindung, Verlustpositionen und Datenlücken prüfen. Zuerst den im Konzept dokumentierten Dateiaustausch testen. Ziel ist das Öffnen des AH als einziger normaler Schritt. Die manuelle Übertragung bleibt als Rückfalloption erhalten. Bis zur Prüfung bleibt der Betrieb auf Simulationen beschränkt.
+Auf dem Mac den automatischen Backfill, die erste ETA-Auswertung und das Speicherwachstum messen. Adaptive zunächst weiter gegen Conservative und Optimistic simulieren. Das persönliche Testfenster ist keine technische Frist. Danach Schwellen auf getrennten Zeitabschnitten prüfen. Die Wirkung von Events und die Schätzung der Abverkaufsdauer brauchen unabhängige Beobachtungen. Vor ML zunächst Fehlerraten, Selektion und zeitliche Validierung prüfen.
 
 ## Versionen und Abnahmekriterien
 
@@ -28,7 +28,7 @@ Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das i
 - [x] **v0.4.3 – Datenaustausch.** 82 Python-Tests und Lua 5.1 mit simuliertem Build 1.60.1.71427, Interface 16001. Doppelte Ereignisse, falscher Realm, neutrale Zone, alte Referenzen, Scanimport, privates Uploadziel und unveränderte Daten geprüft. Private README über GitHub geschrieben und gelesen.
 - [x] **v0.4.4 – Leerer Realmname.** 82 Python-Tests und Lua 5.1 mit simuliertem Forever-Build 1.60.1.71427 bestanden. Leere Namen, ID-Wechsel, spät verfügbare Namen, Charakterwechsel und fehlende Identität geprüft. Simulation aus dem privaten Repo gelesen.
 - [x] **v0.4.5 – Automatischer Start.** Charakterbindung und Laden der Liste unter v0.4.4 im Screenshot bestätigt. Verzögertes Text-Ereignis im Lua-5.1-Test für Build 1.60.1.71427 simuliert. Abbruch vor dem Fix reproduziert. Erststart, erneutes Öffnen und manueller Import nach der Änderung geprüft. 82 Python-Tests.
-- [ ] **Praxistest.** Vollständigen automatischen Listenlauf im englischen Forever-Client bestätigen. AH-Bericht nach dem Logout im Chat prüfen. Im Spiel den Start mit Auctionator, Zonenprüfung und das tatsächliche SavedVariables-Format nach Logout prüfen. Bisher live bestätigt ist der Listenlauf in v0.4.2.
+- [x] **v0.4.6 – API-Historie und revisionsfähige Simulation.** Automatischer Lauf 24/24 mit einem Timeout und privater Export in v0.4.5 bestätigt. 96 Python-Tests und Lua 5.1 mit simuliertem Forever-Build 1.60.1.71427. Echter Überblick und Small Egg mit 714 Detailstunden sowie 32 Tageskerzen, Browserprüfung von Suche, Nachladeauftrag und Item-Replay. Migration einer v0.4.5-Testdatenbank mit 52 Positionen ohne Änderung der vorhandenen Tabelleninhalte. Live-Abnahme der Timeout-Wiederholung im Client offen.
 - [ ] **Ingame-Abnahme vor Handelsfunktionen.** Tatsächlichen Build und Markt prüfen, vollständige Stufen, Eigenangebote, Wartezeiten und Preisänderungen am AH abgleichen. Nur bestätigte spätere Ausführungen verbuchen.
 - [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.

@@ -106,7 +106,7 @@ function render(){
       add(name,'small',time(d.opened));
       for(const value of [d.quantity,d.quantity-d.remaining,gold(d.ask),gold(d.realized),gold(d.unrealized),d.action])add(row,'td',value);
     }else if(tab==='watch'){
-      if(d.medians)add(name,'small','7d / 30d: '+gold(d.medians['7'])+' / '+gold(d.medians['30'])+' · Cap '+gold(d.limit));
+      if(d.medians)add(name,'small','7d / 30d: '+gold(d.medians['7'])+' / '+gold(d.medians['30'])+' · Cap '+gold(d.limit)+' · ETA '+(d.etaHours?d.etaHours+'h':'unknown')+' · '+d.observations+' prices');
       for(const value of [d.quantity,gold(d.price),gold(d.target),gold(d.cost)])add(row,'td',value);
       add(row,'td','+'+gold(d.profit),'up'); add(row,'td',d.roi+'%','up');
     }else{
@@ -124,8 +124,8 @@ function render(){
     $('total').textContent=tab==='cycles'?list.length+' recent automatic runs · Selected portfolio':p.positions.length+' open positions · '+gold(current.tied)+' invested';
     add($('total'),'small','Saved equity '+gold(current.equity)+' · Open P&L '+gold(current.unrealized)+' · '+current.review+' to review');
   }
-  $('source').textContent=(model.error||'')+' '+(m.items?m.items.toLocaleString()+' items · '+m.listings.toLocaleString()+' auctions · '+m.gaps.reduce((s,g)=>s+g.missing,0)+' missing hours. ':'')+'Hourly checks while the app is running. Times are local.';
-  $('method').textContent=(key==='adaptive'?'Adaptive uses local history. Reprice after 24h, allow losses after 72h. ':'')+'Assumes 5% fee, no lost deposits. '+(key.endsWith('optimistic')?'Full simulated sale at target.':'Fills capped at 10% of estimated hourly sales at target.')+' No guaranteed returns.';
+  $('source').textContent=(model.error||'')+' '+(m.items?m.items.toLocaleString()+' items · '+m.listings.toLocaleString()+' auctions · '+m.gaps.reduce((s,g)=>s+g.missing,0)+' missing hours. ':'')+(m.history?'API histories '+m.history.items+' · Last request '+m.history.last+' · ':'')+'Hourly overview. Times are local.';
+  $('method').textContent=(key==='adaptive'?'Adaptive uses API and archived prices. Reprice after 24h, allow losses after 72h. ':'')+'Assumes 5% fee, no lost deposits. '+(key.endsWith('optimistic')?'Full simulated sale at target.':'Fills capped at 10% of estimated hourly sales at target.')+' No guaranteed returns.';
 }
 async function load(confirm=false,action=null){
   if(busy) return;

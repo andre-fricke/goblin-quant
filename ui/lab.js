@@ -22,12 +22,12 @@ function matches(item){
 }
 async function openLab(replay,item=null,qty=1,target=null){
   replayMode=replay; focusItem={item,target};
-  $('labtitle').textContent=replay?'Backtest strategies':'Market analysis';
-  for(const id of ['lookup','units'])$(id).hidden=replay;
-  for(const id of ['threshold','run'])$(id).hidden=!replay;
+  $('labtitle').textContent=replay?(item?'Item backtest · #'+item:'Market backtest'):'Market analysis';
+  for(const id of ['lookup','units','enrich','itemReplay'])$(id).hidden=replay;
+  for(const id of ['threshold','run','expiry'])$(id).hidden=!replay;
   $('quantity').value=qty; $('query').value='';
-  resetLab(replay?'Replay saved snapshots with 100g per strategy. Your portfolios stay unchanged.':'Loading local prices…');
-  lab.showModal();
+  resetLab(replay?(item?'Reconstruct one selected commodity from cached hourly API data. Selection bias applies.':'Replay the archived market as received. Each strategy starts with 100g.'):'Loading API and archived prices…');
+  if(!lab.open)lab.showModal();
   if(replay)return;
   const token=requestId;
   try{
@@ -38,7 +38,7 @@ async function openLab(replay,item=null,qty=1,target=null){
 function metric(parent,label,value,detail){
   const box=add(parent,'div',label);add(box,'strong',value);add(box,'small',detail);
 }
-function priceChart(points){
+function priceChart(points, labels){
   const canvas=add(output,'canvas','','labchart');
   canvas.tabIndex=0;canvas.setAttribute('aria-label','Ask price history. Use left and right arrows to inspect snapshots.');
   const hint=add(output,'div','','chartread');
@@ -69,7 +69,7 @@ function priceChart(points){
     const [t,p,v]=points[index];
     ctx.strokeStyle=ctx.fillStyle='#ffcc74';ctx.beginPath();ctx.moveTo(x(t),17);ctx.lineTo(x(t),h-36);ctx.stroke();
     if(p){ctx.beginPath();ctx.arc(x(t),y(p),5,0,Math.PI*2);ctx.fill();}
-    hint.textContent=time(t)+' · Ask '+gold(p)+' · Estimated sales '+(v??'n/a')+' / h';
+    hint.textContent=time(t)+' · '+labels[index]+' · Ask '+gold(p)+' · Estimated sales '+(v??'n/a')+' / h';
   };
   canvas.onpointermove=canvas.onpointerdown=e=>{
     const t=start+(end-start)*(e.clientX-canvas.getBoundingClientRect().left-10)/(canvas.clientWidth-20);
@@ -96,14 +96,15 @@ async function loadItem(){
   resetLab('Reading snapshots…');
   const token=requestId;
   try{
-    const {points,spread,median,timing}=await readLab('item/'+item+'/'+$('range').value);
+    const data=await readLab('item/'+item+'/'+$('range').value);
     if(token!==requestId)return;
+    const {points,spread,median,timing,labels,calendar,splitHours,sure,inferred,patterns}=data;
     if(!median){resetLab('No asks observed during this period.');return;}
     const ask=points.at(-1)[1],target=item===focusItem.item&&focusItem.target||ask;
     const known=points.filter(p=>p[1]&&p[2]!=null);
     const fills=known.reduce((n,[t,p,v])=>n+(p>=target?Math.floor(v/10):0),0);
     const rate=known.length>=6&&target?fills/known.length:null;
-    statusLine.textContent=points.length+' snapshots · '+known.length+' with price and sales · Last '+time(points.at(-1)[0]);
+    statusLine.textContent=data.coverage+'/'+$('range').value+' hours with asks · '+data.sources['overview slot']+' overview slots · '+data.sources['item API']+' API detail · '+known.length+' with price and sales · Last '+time(points.at(-1)[0]);
     const cards=add(output,'section','','stats');
     metric(cards,'Latest ask',gold(ask),'Median '+gold(median));
     metric(cards,'Price risk',spread==null?'Unknown':spread>30?'High':spread>=15?'Medium':'Low',spread==null?'Need 6 prices':'IQR / median '+spread+'%');
@@ -115,7 +116,13 @@ async function loadItem(){
       duration.textContent=!q||!$('quantity').validity.valid?'Invalid qty':rate==null?'Unknown':rate?Math.ceil(q/rate)+'h':'No fills';
     };
     $('quantity').oninput();
-    priceChart(points);
+    priceChart(points,labels);
+    const history=add(output,'section','','stats');
+    metric(history,'Daily close median',gold(data.dailyMedian),data.daily+' completed UTC days · up to 1 year');
+    metric(history,'Weekday / weekend',gold(calendar.weekday)+' / '+gold(calendar.weekend),'Median ask · Berlin time');
+    metric(history,'Provider-confirmed',splitHours?sure+' units':'Unknown',splitHours?inferred+' additional inferred · '+splitHours+' comparable hours':'No split in overview');
+    const typical=patterns.sort((a,b)=>a.median-b.median)[0];
+    metric(history,'Lowest recurring ask',typical?gold(typical.median):'Unknown',typical?['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][typical.day]+' '+typical.hour+':00 Berlin · '+typical.samples+' weeks':'Need 3 matching weeks');
     const timingBox=add(output,'section','','timing');
     for(const [key,label] of [['buy','Lowest median ask'],['sell','Highest median ask with sales']]){
       const cell=add(timingBox,'div',label);add(cell,'strong',timingText(timing,key));
@@ -125,13 +132,14 @@ async function loadItem(){
 }
 async function replayHistory(){
   if(!$('roi').reportValidity()||!$('roi').value)return;
-  resetLab('Replaying local history… Longer periods may take a minute.');
+  if(!$('deposit').reportValidity()||!$('deposit').value)return;
+  resetLab('Replaying archived observations… Longer periods may take a minute.');
   const token=requestId;
   $('run').disabled=true;
   try{
-    const d=await readLab('replay/'+$('range').value+'/'+$('roi').value,true);
+    const d=await readLab('replay/'+$('range').value+'/'+$('roi').value+'/'+(focusItem.item||0)+'/'+$('deposit').value,true);
     if(token!==requestId)return;
-    statusLine.textContent=time(d.start)+' → '+time(d.end)+' · '+d.count+' snapshots · '+d.missing+' missing hours · '+d.excluded+' excluded · Min ROI '+d.roi+'%';
+    statusLine.textContent=(d.item?'Selected item #'+d.item+' · Reconstructed · ':'Market as received · ')+time(d.start)+' → '+time(d.end)+' · '+d.count+' snapshots · '+d.missing+' missing hours · '+d.excluded+' excluded · Min ROI '+d.roi+'%';
     const cards=add(output,'section','','compare');
     for(const [key,label] of strategies){
       const a=d.accounts[key],card=add(cards,'div','');
@@ -142,13 +150,23 @@ async function replayHistory(){
     }
     const canvas=add(output,'canvas','','labchart');
     redraw=()=>chart(d.curve,canvas);redraw();
-    add(output,'small','Estimated equity · 100g each, 20g reserve, 5% fee, no lost deposits. Open stock valued at latest asks after fees. Slow lots have stock left after 24h. ¹ Optimistic assumes full sales at target. Prior prices can inform Adaptive. No changes to saved portfolios.');
+    add(output,'small','Estimated equity · 100g each, 20g reserve, 5% fee, modeled loss '+d.deposit+'c per unsold unit per full 24h while listed. When detail is known, inferred volume has half weight and trades below target alone cannot trigger a conservative fill. Open stock valued at latest asks after fees. Slow lots have stock left after 24h. ¹ Optimistic assumes full sales at target. Prior prices can inform Adaptive. No changes to saved portfolios. Audit '+d.audit.slice(0,12));
   }catch(e){if(token===requestId)resetLab(e.message);}
   finally{$('run').disabled=false;}
 }
 $('analyze').onclick=()=>openLab(false);
 $('backtest').onclick=()=>openLab(true);
 $('run').onclick=replayHistory;
+$('itemReplay').onclick=()=>{const id=Number($('matches').value); if(id)openLab(true,id);};
+$('enrich').onclick=async()=>{
+  const id=Number($('matches').value),token=requestId;
+  if(!id)return;
+  try{
+    const msg=await readLab('request/'+id,true);
+    if(token===requestId)statusLine.textContent=msg+' Reopen analysis to refresh.';
+  }catch(e){if(token===requestId)statusLine.textContent=e.message;}
+};
+$('deposit').oninput=()=>resetLab('Run backtest to update results.');
 $('query').oninput=()=>matches(null);
 $('matches').onchange=loadItem;
 $('range').onchange=()=>replayMode?resetLab('Run backtest to update results.'):loadItem();

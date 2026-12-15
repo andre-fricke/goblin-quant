@@ -358,11 +358,24 @@ local function finishRow(book,err,solo)
     status:SetText((done and "Checked " or "Checking… ")..(scan.index-1).." / "..#list.."    •    Sequential estimates. Hover for quote age.")
     recalculate()
 end
+local function timeout()
+    local d=list[scan.index]
+    if not d.retried and clock()+14<scan.untilTime then
+        d.retried=true
+        scan.waiting=false
+        scan.nextAt=GetTime()+1.5
+        scan.deadline=GetTime()+14
+        d.state="Retrying"
+        render()
+        return
+    end
+    finishRow(nil,"Timeout")
+end
 local function advance()
     if not valid() or scan.done then return end
     local now=GetTime()
     if now>=scan.deadline then
-        if scan.waiting then finishRow(nil,"Timeout") else reset("Auction house busy. Retry later.") end
+        if scan.waiting then timeout() else reset("Auction house busy. Retry later.") end
         return
     end
     if scan.waiting or now<scan.nextAt then return end
@@ -475,7 +488,7 @@ frame:SetScript("OnEvent",function(_,event,id)
         end
     end
     if scan.done or not scan.waiting or id~=list[scan.index].item then return end
-    if GetTime()>=scan.deadline then finishRow(nil,"Timeout") return end
+    if GetTime()>=scan.deadline then timeout() return end
     local ok,quote,err,solo=pcall(read,list[scan.index])
     if not ok then reset("Could not read commodity data. Run /gq info.") return end
     finishRow(quote,err,solo)

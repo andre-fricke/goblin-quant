@@ -188,6 +188,11 @@ check("Incomplete")
 partial=false
 tick(1)
 tick(13)
+check("Retrying")
+local beforeRetry=requests
+tick(2)
+assert(requests==beforeRetry+1)
+tick(13)
 check("Timeout")
 tick(31)
 check("expired")

@@ -14,6 +14,7 @@ import trading
 import paper_report
 import market_lab
 import bridge
+import history
 
 ASSETS = Path(__file__).with_name("ui")
 ROUTES = {"/lab.js": ("lab.js", "text/javascript"), "/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
@@ -55,6 +56,7 @@ class Dashboard:
         self.busy = False
         self.error = None
         self.paper_error = None
+        self.queued_stamp = None
         self.next_check = 0
         with closing(g.open_db(path)) as db:
             prior = db.execute("SELECT attempted_ms FROM polls WHERE market=?", (g.MARKET,)).fetchone()
@@ -138,8 +140,28 @@ class Dashboard:
                 self.poll()
             elif self.paper_error:
                 self.process()
+            if self.fetch is g.download and not self.busy:
+                try:
+                    self.enrich()
+                except Exception:
+                    logging.exception("History refresh deferred")
             # Recheck wall time after waking from sleep. Never replay missed requests.
             self.stopped.wait(20)
+
+    def enrich(self):
+        with closing(g.open_db(self.path)) as db:
+            stamp = db.execute("SELECT max(source_ms) FROM snapshots WHERE market=?",(g.MARKET,)).fetchone()[0]
+            now = self.now()
+            if not stamp or not 0<=now-stamp<g.STALE_AFTER:
+                return
+            if stamp!=self.queued_stamp:
+                plan = bridge.recommendations(self.path,now)
+                held = db.execute("""SELECT DISTINCT item FROM paper_positions
+                    WHERE market=? AND remaining>0 ORDER BY item""",(g.MARKET,)).fetchall()
+                candidates = [d["item"] for d in plan["deals"]]
+                history.queue(db,stamp,candidates[:6]+[item for item, in held]+candidates[6:])
+                self.queued_stamp = stamp
+            history.backfill(db,now,g.detail,self.now)
 
     def poll(self):
         with self.lock:
@@ -150,9 +172,14 @@ class Dashboard:
             self.next_check = now + g.HOUR
         try:
             with closing(g.open_db(self.path)) as db:
+                try:
+                    history.calendar_update(db,self.path.with_name("calendar.json"),now)
+                except (ValueError,OSError,KeyError,TypeError):
+                    logging.warning("Invalid optional calendar. Keeping previous schedule.")
                 g.sync(db, now, self.fetch)
                 last = db.execute("SELECT attempted_ms FROM polls WHERE market=?", (g.MARKET,)).fetchone()
-                self.next_check = last[0] + g.HOUR
+                retry = db.execute("SELECT resume FROM history_control WHERE id=2").fetchone()
+                self.next_check = max(last[0]+g.HOUR if last else now+g.HOUR,retry[0] if retry else 0)
             self.error = None
             self.process()
         except Exception as exc:
@@ -235,11 +262,23 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(200, market_lab.catalog(app.path))
                 if len(parts) == 5 and not post and parts[2] == "item":
                     return self.reply(200, market_lab.item_history(app.path,int(parts[3]),int(parts[4])))
-                if len(parts) == 5 and post and parts[2] == "replay":
+                if len(parts)==4 and post and parts[2]=="request":
+                    item = int(parts[3])
+                    with closing(g.open_db(app.path)) as db, db:
+                        row = db.execute("""SELECT h.source_ms FROM snapshots h
+                            JOIN signals s ON s.snapshot_id=h.id WHERE h.market=? AND s.item_id=?
+                            AND h.source_ms=(SELECT max(source_ms) FROM snapshots WHERE market=?)""",
+                            (g.MARKET,item,g.MARKET)).fetchone()
+                        if not row or not 0<=app.now()-row[0]<g.STALE_AFTER:
+                            raise ValueError("Select a commodity in the fresh overview.")
+                        db.execute("""INSERT INTO history_queue VALUES(?,?,-1,NULL,'pending')
+                            ON CONFLICT(stamp,item) DO UPDATE SET priority=-1""",(row[0],item))
+                    return self.reply(200,"Requested · cached histories refresh at most every 6 hours.")
+                if len(parts) in (5,7) and post and parts[2] == "replay":
                     if not app.replay_lock.acquire(blocking=False):
                         return self.reply(409, "A backtest is already running.")
                     try:
-                        result = market_lab.replay(app.path,int(parts[3]),int(parts[4]),app.now())
+                        result = market_lab.replay(app.path,int(parts[3]),int(parts[4]),app.now(),*map(int,parts[5:]))
                     finally:
                         app.replay_lock.release()
                     return self.reply(200,result)

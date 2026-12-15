@@ -1,5 +1,47 @@
 # GoblinQuant · Gesamtkonzept
 
+## Marktdatenarchitektur ab v0.4.6 · 15.12.2026
+
+Diese Fassung ersetzt für Marktanalyse und Simulation die älteren Vorgaben zur lokalen Anlaufzeit. Der englische Forever-Client und der Markt EU PvP Horde bleiben der einzige Geltungsbereich. Die [Anbieterdokumentation](https://auctionhouse.tk.gg/data/) und echte Antworten für `eu-2-113` wurden am 15.12.2026 geprüft. Gruppe 1, Haus 113, Horde, EU und Ruleset-ID 2 werden geprüft. Das Feld ruleset_name allein ist ungeeignet.
+
+### Quellenwahl und Messung
+
+| Quelle | Entscheidung |
+|---|---|
+| [/api/m/eu-2-113](https://auctionhouse.tk.gg/api/m/eu-2-113) | Live geprüft. 7.451 Items und 413.517 Auktionen um 21:04:29 UTC. Ein Abruf pro Stunde. Aktuelle Tiefe, Preise, Volumen, Umsatz, Bestandsbewegungen, letzte Verkäufe und 24 Stunden s/v. |
+| [/api/m/eu-2-113/item/6889?hours=720](https://auctionhouse.tk.gg/api/m/eu-2-113/item/6889?hours=720) | Live geprüft. 714 Stunden und 32 Tageskerzen, davon 31 abgeschlossene UTC-Tage. 14 Stundenfelder, 60 Preisstufen und 200 abgeleitete Trades in der Stichprobe. Kein Anspruch auf lückenlose 720 Stunden. |
+| Tageshistorie | Die API bewahrt Tageskerzen laut Dokumentation dauerhaft auf. Das tatsächliche Anfangsdatum hängt vom Item ab. Die App archiviert auch Zwischenstände, jeweils mit Kenntniszeitpunkt. |
+| Markets, CSV, andere Häuser, Rezepte | Dokumentation geprüft. Für diesen Markt keine zusätzliche Abfrage nötig. CSV dupliziert JSON, andere Häuser werden nicht übernommen und Rezepte gehören zum späteren Berufsmodul. |
+| WebSocket /api/live | Laut Dokumentation Benachrichtigung für neue Snapshots aller Häuser. Keine zusätzliche Historie. Kein dauerhaft offener Socket für einen einzelnen stündlichen Import. |
+
+### Ablauf und Grenzen
+
+1. Der stündliche Überblick startet die Bewertung direkt. Für Adaptive bleiben mindestens zwölf brauchbare Stunden der Preisreihe und sechs Preise in den vorigen acht Stunden erforderlich. Bereits die erste Antwort kann beides enthalten. Ein fehlender Preis, eine unbekannte Verkaufsmenge und ein beobachteter Nullabsatz bleiben unterscheidbar. Keine Interpolation. Ab 90 Minuten keine neuen simulierten Käufe. Der Ausfall einer Detailabfrage blockiert den Überblick nicht.
+2. Auf das marktweite Screening folgen bis zu sechs vorrangige Watchlist-Items, offene Bestände und weitere Kandidaten. Höchstens 32 automatische Queue-Einträge je Stand. Ein expliziter Wunsch aus der Analyse hat Vorrang. Pro Prozess eine laufende Detailabfrage, vorab persistierte Reservierung, mindestens 60 Sekunden Abstand und höchstens zwölf Versuche im rollenden Stundenfenster. Das sind eigene Lastgrenzen. Der Anbieter fordert maximal einen Markt-Poll pro Stunde und serielle Itemabfragen. HTTP 429 sperrt weitere Abrufe mindestens eine Stunde und berücksichtigt längeres Retry-After. Sonstige Detailfehler pausieren die Queue fünf Minuten. Bei neuer Übersicht wird neu priorisiert.
+3. Pro Item zunächst bis zu 720 Stunden, danach frühestens nach sechs Stunden das fehlende Zeitfenster bis höchstens 720 Stunden. Die API hat kein frei adressierbares historisches Startdatum. Sie liefert Kerzen, Trades und Buch auch bei kurzen Zeitfenstern mit. Keine wiederholten Abrufe für einzelne fehlende Anbieter-Stunden. Ein längerer Ausfall kann unvermeidliche Lücken hinterlassen. Das Archiv löscht keine älteren Stunden. Eine nachgeladene Stunde ist kein zusätzlicher Markt-Poll und löst keine nachträgliche Buchung aus.
+4. Eine neue Detailantwort verbessert die Analyse sofort und wird bei der nächsten Entscheidung berücksichtigt. Der Watchlist-Export für das Spiel wird je neuem Marktstand erzeugt. Laufende Sitzungen übernehmen Änderungen erst bei Login oder Reload. Das Addon wiederholt eine abgelaufene Einzelabfrage höchstens einmal nach 1,5 Sekunden, falls noch Zeit bleibt. Der private AH-Bericht ergänzt Itemnamen und prozentuale Live-Abweichungen.
+
+### Datenmodell
+
+Bestehende Snapshots, Quotes, Signale, Depots, Fills, Verlauf und Einstellungen bleiben in derselben Datei. Der Mac-Updater sichert die Datenbank vor dem Austausch. Die Migration ergänzt Tabellen und Indizes idempotent. Der Import schreibt Überblick, Signale und Ergänzungen in einer Transaktion. `overview_data` hält zusätzliche Markt- und Handelsfelder komprimiert. `hourly_seed` sichert relative Stunden aus s/v für fehlende Slots. Das Zeitraster ist eine Zuordnung zur UTC-Stunde, kein exakter Zeitpunkt einer früheren Auktion. `hourly_detail` enthält exakte Zeitpunkte, Tiefe, Preisstufen, Bestände, Flüsse und sure. `detail_fetch` speichert pro Item und Quellstand komprimiert Marktmetadaten, Methode, Buch und Trades. `candles` versioniert geänderte Tageskerzen. Widersprüchliche exakte Detailstunden werden abgewiesen. Die Anzeige priorisiert eigene vollständige Snapshots, dann Detailstunden und dann relative Slots. Übereinstimmende Daten können die Absatzaufteilung ergänzen. `history_queue` und `history_control` halten Versuche und Sperrzeiten über Neustarts. Kein externer Datenbankdienst.
+
+### Entscheidungen und Modellgrenzen
+
+Adaptive v0.4.6 bewertet kurze Preisrückgänge, Quartilsabstand der letzten acht Stunden, 24-Stunden-Trend gegenüber der vorigen Woche und die Mediane von sieben und 30 Tagen bei mindestens 75 % Belegung und ausreichender Spannweite. Bis zu 365 abgeschlossene Tageskerzen ergänzen die Risikoprüfung ab 30 Tageswerten. Starke Abweichungen, unbekannte Ziel-Liquidität und dünne Reihen begrenzen das Budget. Bei unbekannter Rate höchstens 20 Stück. Bei mindestens 24 vergleichbaren Stunden und positiver Rate gilt zusätzlich ein Mengenlimit auf 72 Stunden modellierten Absatz. Rangfolge nach Nettogewinn, geglätteter Häufigkeit passender Stunden, Preisstreuung und geschätzter Bindungsdauer. Die Heuristik ist keine kalibrierte Verkaufswahrscheinlichkeit.
+
+Berlin-Zeit für Wochenstunden und Werktag/Wochenende. Es zählen mindestens drei getrennte Tage pro Vergleichsgruppe. Optionaler lokaler Kalender für Raid-, Reset- und Eventfenster, versioniert ab Erfassung. Wenn der Zielpreis mehr als 15 % über einem passenden Gruppenmedian liegt, reduziert Adaptive Positionslimit und Priorität. Fehlende Termine haben keinen Einfluss. Keine fest angenommenen Spieltermine. Die ältere Anbieter-Methode kann Absatz überschätzen. Die Methode wird mitgespeichert. Ohne ausgewiesenes sure bleibt die Aufteilung unbekannt.
+
+Die API leitet Verkäufe aus Bestandsänderungen ab. Auch der als bestätigt klassifizierte Anteil sure ist kein persönlicher Verkaufsbeleg. Bei verfügbarer Aufteilung gewichten Conservative und Adaptive den verbleibenden geschätzten Anteil halb. Die Teilfüllung ist auf 10 % des so gewichteten Volumens begrenzt. Ein bekanntes Handelshoch unter dem Ziel sperrt diese Füllung. Ohne passende Detaildaten gilt weiterhin die grobe Schätzung aus Angebotspreis und Volumen. Optimistic bleibt die vollständige Füllung am Ziel als Vergleich. Bestehende Papierdepots behalten 5 % Gebühr und null angesetzte Depositverluste. Im Backtest ist ein Stresswert in Kupfer je unverkaufter Einheit und vollem 24-Stunden-Intervall während der modellierten Laufzeit einstellbar. Es gibt keine belegte universelle Depositformel. Nach 72 Stunden gehen die unveränderten Vergleichsstrategien in REVIEW. Adaptive kann das Ziel ab 24 Stunden senken und ab 72 Stunden Verluste zulassen.
+
+### Reproduzierbarkeit
+
+`decisions` protokolliert ab dieser Version bei jeder Buchungsrunde Strategie, Engine, Zeitpunkte, Parameter, gewählte Angebote mit Merkmalen, aggregierte Ablehnungsgründe, Erlöse und Bestand. Ältere Gründe bleiben unbekannt. Die laufende Auswertung vergleicht geschätzte Abverkaufsdauer mit simulierten vollständigen Ausstiegen über maximal 30 Tage. Der Zeitraum der Anwendersimulation ist frei.
+
+- Markt-Replay verwendet nur zum jeweiligen Import verfügbare, frische Marktstände. Zeitlich später bekannt gewordene Detaildaten sind gesperrt. Keine zukünftigen Tagesabschlüsse. Ein späterer Import ändert zurückliegende simulierte Entscheidungen nicht.
+- Item-Replay rekonstruiert aus archivierten API-Stunden jeweils bis dahin bekannte 24-Stunden-Signale. Der Marktzeitpunkt dient als hypothetische Verfügbarkeit. Keine heutige Markttiefe, kein heutiges Orderbuch, keine Kerzen der Zukunft. Die Auswahl eines heute interessanten Items führt zu Selektionsverzerrung. Das Ergebnis gilt ausschließlich für dieses Item. Fehlende Stunden, unvollständige Anfangsfenster und der unbekannte Zeitpunkt historischer Revisionen begrenzen die Aussagekraft.
+- Alle drei Strategien laufen im Speicher mit demselben Zeitfenster, 100g und 20g Reserve. Die Quelldatenbank ist schreibgeschützt. Ein separates lokales Replay-Journal speichert deduplizierte, komprimierte Parameter, Zeitleiste und Entscheidungsprotokolle unter einer SHA-256-Kennung. Neue Strategien können auf dieselben Eingaben angewandt werden. Kein automatisches Training auf späteren Testergebnissen.
+
+
 Stand 15.12.2026 · v0.4.2 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
 
 ## 1. Ziel und Rahmen

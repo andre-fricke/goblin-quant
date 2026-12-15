@@ -5,6 +5,7 @@ from contextlib import closing
 
 import goblinquant as g
 import trading as tr
+import history
 
 
 def stamp(ms):
@@ -13,6 +14,29 @@ def stamp(ms):
 
 def item_name(value):
     return " ".join((value or "Unknown").split()).replace("|", "/")[:100]
+
+
+def calibration(db, now):
+    """Compare mature Adaptive forecasts with simulated exits, including unsold inventory."""
+    lots = {}
+    for opened,payload in db.execute("""SELECT stamp,payload FROM decisions
+            WHERE strategy='adaptive' AND stamp BETWEEN ? AND ?""",(now-720*g.HOUR,now)):
+        for deal in history.unpack(payload)["buys"]:
+            lots[opened,deal["item"]] = deal
+    mature = met = unknown = 0
+    for (opened,item),d in lots.items():
+        eta = d.get("etaHours")
+        if not eta:
+            unknown += 1
+            continue
+        if opened+eta*g.HOUR>now:
+            continue
+        mature += 1
+        capital = db.execute("""SELECT sum(capital) FROM paper_fills
+            WHERE market=? AND scenario='adaptive' AND item=? AND opened=? AND stamp<=?""",
+            (g.MARKET,item,opened,opened+eta*g.HOUR)).fetchone()[0]
+        met += (capital or 0)>=d["cost"]
+    return f"Adaptive ETA · 30d | simulated full exits by ETA {met}/{mature} mature | unknown ETA {unknown}"
 
 
 def render(path, now):
@@ -30,6 +54,9 @@ def render(path, now):
         if state["state"] != "empty":
             lines[-1] += (f" {state['snapshot_utc'][:16]} | age {state['age_minutes']} min"
                           f" | {state['items']} items | {state['listings']} auctions")
+            info = state["history"]
+            lines.append(f"Item API archive · {info['items']} items | last fetch {info['last']} | engine {tr.ENGINE}")
+            lines.append(calibration(db,now))
             gaps = state["gaps"]
             lines.append(f"Estimated missing hours between imports: {sum(x['missing'] for x in gaps)}")
             for gap in gaps[-10:]:
@@ -40,7 +67,7 @@ def render(path, now):
             f"Per portfolio: start {tr.money(rules.capital)}, reserve {tr.money(rules.reserve)}, "
             f"max/item {tr.money(rules.item_limit)}, fee {rules.fee}%, no lost deposits.",
             "Realized P&L excludes unsold stock. Last ask is not a guaranteed sale price.",
-            "Conservative: up to 10% of estimated hourly sales. Optimistic: full fill at target.",
+            "Conservative: up to 10% of estimated hourly sales. Half weight for inferred units when split available. Optimistic: full fill at target.",
         ])
         trial = summary["trial"]
         start = stamp(trial["start"])+" UTC" if trial["start"] else "pending"

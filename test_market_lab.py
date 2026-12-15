@@ -80,7 +80,8 @@ class MarketLabTests(unittest.TestCase):
                 lab.replay(self.path,window,roi,self.now)
         with self.assertRaises(ValueError):
             lab.item_history(self.path,-2,24)
-        self.assertIsNone(lab.item_history(self.path,1,24)["spread"])
+        self.assertEqual(lab.item_history(self.path,1,24)["spread"],0.0)
+        self.assertEqual(lab.item_history(self.path,1,24)["coverage"],24)
 
     def test_timing_uses_distinct_days_and_positive_volume(self):
         points = [(T+h*g.HOUR,1000+h,0 if h==0 else 20) for h in (0,24,48)]

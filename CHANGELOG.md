@@ -4,6 +4,13 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.4.6 · 15.12.2026
+
+- Adaptive startet mit der 24-Stunden-Reihe im Marktüberblick. Priorisierte Itemhistorien, Tageskerzen, dauerhafte SQLite-Ablage und automatisches Nachladen. Keine Wartefrist.
+- **Market analysis → Request 30 days** und **Backtest this item** für gezielte Einzelanalysen. Getrennter Marktvergleich, einstellbare Depositverluste und lokale Entscheidungsprotokolle.
+- Portfolioverlauf bleibt erhalten. Neue Strategieversion mit Liquidität, Kalender, Kapitalbindung und ETA-Auswertung. Keine echten Käufe.
+- AH-Abfragen bekommen bei Timeout einen zweiten Versuch. Itemnamen und Live-Abweichungen im privaten Bericht. Bei verbundener App das Addon beim nächsten Login oder Reload laden.
+
 ## v0.4.5 · 15.12.2026
 
 - **Automatic watchlist** ersetzt beim automatischen Start das manuelle Eingabefeld. Ein verzögertes Text-Ereignis kann den Scan nicht mehr löschen. Der manuelle Import bleibt über `/gq` erreichbar.

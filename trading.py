@@ -4,7 +4,10 @@ from statistics import median_low
 import hashlib
 import json
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
+import history
+
+ENGINE = "0.4.6"
 
 SCENARIOS = ("conservative", "optimistic")
 HISTORY_LIMIT = 200
@@ -23,10 +26,14 @@ class Rules:
     min_profit: int = 3000
     min_roi: int = 20
     fee: int = 5
+    lost_deposit: int = 0
 
 
 def setup(db):
     db.executescript("""
+        CREATE TABLE IF NOT EXISTS decisions(
+            seq INTEGER PRIMARY KEY, strategy TEXT, version TEXT, stamp INTEGER,
+            decided INTEGER, payload BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS paper_fills(
             market TEXT, scenario TEXT, item INTEGER, opened INTEGER, stamp INTEGER,
             capital INTEGER NOT NULL, PRIMARY KEY(market,scenario,item,opened,stamp)
@@ -118,43 +125,60 @@ def candidate(row, rules, available):
                 samples=samples, reference=reference, depth=depth, volume=volume)
 
 
-def adaptive_limits(db, market, stamp, row, rules):
-    """Use only previously imported quotes. A gap must not manufacture history."""
-    history = db.execute("""
-        SELECT h.source_ms, q.ask_copper, s.sold_hour FROM snapshots h
-        CROSS JOIN quotes q ON q.snapshot_id=h.id AND q.item_id=?
-        LEFT JOIN signals s USING(snapshot_id,item_id)
-        WHERE h.market=? AND h.source_ms>=? AND h.source_ms<? AND q.ask_copper>0
-        ORDER BY h.source_ms DESC
-    """, (row[0], market, stamp-720*HOUR, stamp)).fetchall()
-    # Deduplicate observations in the same relative hourly slot.
-    slots = {}
-    for t, price, sold in history:
-        slots.setdefault(max(1, (stamp-t+HOUR//2)//HOUR), (price, sold or 0))
-    recent = [p for h,(p,v) in slots.items() if h <= 8]
-    if len(recent) < 6:
-        return "need 6 recent local prices"
+def adaptive_limits(db, market, stamp, row, rules, known=None):
+    """Only earlier price slots known when making the decision."""
+    known = stamp if known is None else known
+    obs = history.points(db,row[0],stamp,721,known)
+    slots = [(stamp//HOUR-t//HOUR,p,v,sure) for t,p,v,sure,_ in reversed(obs)
+             if p and t//HOUR<stamp//HOUR]
+    recent = [p for h,p,v,sure in slots if h<=8]
+    if len(recent)<6:
+        return "insufficient recent API coverage"
     if median_low(recent[:3])*100 <= median_low(recent[3:])*90:
         return "falling trend"
-    prices = sorted(p for h,(p,v) in slots.items() if h <= 24)
+    prices = sorted(p for h,p,v,sure in slots if h<=24)
     mid = median_low(prices)
-    if row[2]*100 < mid*60:
+    if row[2]*100 < mid*60 or row[2]*100 < median_low(recent[:3])*70:
         return "sudden price drop"
-    spread = (prices[len(prices)*3//4]-prices[len(prices)//4])*100//mid
-    if spread > 30:
+    band = sorted(recent)
+    spread = (band[(len(band)-1)*3//4]-band[(len(band)-1)//4])*100//median_low(band)
+    if spread>30:
         return "volatile prices"
     medians = {}
     for days in (7,30):
-        period = [p for h,(p,v) in slots.items() if h <= days*24]
-        if len(period) >= days*18 and max(slots) >= days*24:
+        period = [p for h,p,v,sure in slots if h<=days*24]
+        if len(period)>=days*18 and slots[-1][0]>=days*24-1:
             medians[str(days)] = median_low(period)
-    risky = spread >= 15 or "7" not in medians
-    volume = sum(v for h,(p,v) in slots.items() if h <= 8)
-    cap = min(200, row[6]//50, volume//10)
+    prior = [p for h,p,v,sure in slots if 24<h<=168]
+    trend = (mid*100//median_low(prior)-100) if len(prior)>=72 else None
+    if trend is not None and trend<=-20:
+        return "sustained decline"
+    closes = history.daily_closes(db,row[0],stamp,known)
+    long_mid = median_low(closes.values()) if len(closes)>=30 else None
+    target = min([row[5],row[8],*medians.values()])
+    volumes = [v for h,p,v,sure in slots if h<=8 and v is not None]
+    volume = sum(volumes)
+    cap = min(200,row[6]//50,volume//10)
     if not cap:
         return "insufficient recent sales"
-    return dict(limit=min(rules.item_limit, 5*GOLD if risky else 10*GOLD),
-                cap=cap, medians=medians, spread=spread)
+    # Reduce reliance on unconfirmed flow when method 2 evidence exists.
+    known_flow = [(p,v,sure) for h,p,v,sure in slots if h<=168 and v is not None]
+    fills = sum((v if sure is None else (v+sure)//2)//10 for p,v,sure in known_flow if p>=target)
+    hits = sum(p>=target and v>=10 for p,v,sure in known_flow)
+    rate = fills*1000//max(1,len(known_flow))
+    if len(known_flow)>=24 and rate:
+        cap = min(cap,rate*72//1000)
+        if not cap:
+            return "capital tied beyond 72h"
+    if not rate:
+        cap = min(cap,20)
+    regimes = history.context(db,obs,stamp,known)
+    context_risk = any(v["median"] and target*100>v["median"]*115 for v in regimes.values())
+    risky = (context_risk or spread>=15 or "7" not in medians or len(volumes)<6 or not rate
+             or long_mid and target*100>long_mid*130 or trend is not None and abs(trend)>=15)
+    return dict(limit=min(rules.item_limit,5*GOLD if risky else 10*GOLD),cap=cap,
+                medians=medians,spread=spread,trendPct=trend,annualDailyMedian=long_mid,
+                calendar=regimes,contextRisk=context_risk,observations=len(slots),flowHours=len(known_flow),fillHours=hits,rateMilli=rate)
 
 
 def adjusted(row, rules, available, limits):
@@ -166,10 +190,19 @@ def adjusted(row, rules, available, limits):
     result = candidate(values, rules, min(available, limits["limit"]))
     if isinstance(result, dict):
         result.update(limits)
+        rate = limits["rateMilli"]
+        eta = (result["quantity"]*1000+rate-1)//rate if rate else None
+        probability = (limits["fillHours"]+1)*100//(limits["flowHours"]+2)
+        result["etaHours"] = eta
+        result["hitFrequencyPct"] = probability
+        if limits["contextRisk"]:
+            probability = probability*3//4
+        result["score"] = (result["profit"]*probability*10000 //
+                           ((100+limits["spread"])*(6+(eta or 72))))
     return result
 
 
-def screen(db, snapshot, rules, available, held, adaptive=None):
+def screen(db, snapshot, rules, available, held, adaptive=None, known=None):
     skipped = Counter()
     ranked = []
     for row in db.execute("""
@@ -181,12 +214,12 @@ def screen(db, snapshot, rules, available, held, adaptive=None):
         result = "already held" if row[0] in held else candidate(row, rules, available)
         limits = None
         if adaptive and isinstance(result, dict):
-            limits = adaptive_limits(db, *adaptive, row, rules)
+            limits = adaptive_limits(db, *adaptive, row, rules, known)
             result = limits if isinstance(limits, str) else adjusted(row, rules, available, limits)
         if isinstance(result, str):
             skipped[result] += 1
         else:
-            ranked.append((-result["profit"], -result["roi"], row[0], row, limits))
+            ranked.append((-result.get("score",result["profit"]), -result["roi"], row[0], row, limits))
     picks = []
     for _, _, _, row, limits in sorted(ranked):
         deal = adjusted(row, rules, available, limits)
@@ -198,7 +231,7 @@ def screen(db, snapshot, rules, available, held, adaptive=None):
     return picks, skipped
 
 
-def settle(db, market, scenario, now):
+def settle(db, market, scenario, now, rules=Rules(), known=None):
     """Use only subsequent observations. Expired positions keep tying up cash."""
     sales = []
     holdings = db.execute("""
@@ -214,6 +247,11 @@ def settle(db, market, scenario, now):
             WHERE h.market=? AND q.item_id=? AND h.source_ms>? AND h.source_ms<=?
             ORDER BY h.source_ms
         """, (market, item, checked, now if scenario == "adaptive" else min(now, opened + HORIZON))):
+            periods = (stamp-opened)//(24*HOUR) - (checked-opened)//(24*HOUR)
+            if periods and rules.lost_deposit:
+                loss = periods*left*rules.lost_deposit
+                proceeds -= loss
+                sales.append(dict(item=item,stamp=stamp,quantity=0,proceeds=-loss,kind="expiry"))
             checked = stamp
             # A changed target becomes executable only at a later observation.
             standing = target
@@ -222,11 +260,22 @@ def settle(db, market, scenario, now):
                 target = min(target, max(floor, ask))
             if not ask or ask < standing:
                 continue
-            filled = left if scenario in ("optimistic", "week-optimistic") else min(left, (sold or 0)//10)
+            if scenario in ("optimistic","week-optimistic"):
+                filled = left
+            else:
+                detail = db.execute("""SELECT sure,hi FROM hourly_detail
+                    WHERE item=? AND t=? AND learned<=?""",(item,stamp,now if known is None else known)).fetchone()
+                if detail and detail[1] is not None and detail[1]<standing:
+                    continue
+                flow = sold or 0
+                if detail and detail[0] is not None:
+                    flow = (flow+min(flow,detail[0]))//2
+                filled = min(left,flow//10)
             if not filled:
                 continue
             net = filled * (standing * (100-fee)//100)
-            sales.append(dict(item=item, stamp=stamp, quantity=filled, proceeds=net))
+            sales.append(dict(item=item, stamp=stamp, quantity=filled, proceeds=net,
+                              ask=ask,target=standing,sold=sold,fee=fee))
             if scenario in TRIAL:
                 db.execute("INSERT INTO paper_fills VALUES(?,?,?,?,?,?)",
                            (market,scenario,item,opened,stamp,filled*cost))
@@ -287,9 +336,9 @@ def run(db, market, now, stale_after, execute=False, scenario="conservative", ru
         return report
 
 
-def _step(db, market, now, stale_after, execute, scenario, rules, expected=None):
+def _step(db, market, now, stale_after, execute, scenario, rules, expected=None, known=None):
     """Apply one scenario inside the caller's SQLite transaction."""
-    sales = [] if scenario in TRIAL and not execute else settle(db, market, scenario, now)
+    sales = [] if scenario in TRIAL and not execute else settle(db, market, scenario, now, rules, known)
     account = portfolio(db, market, scenario, now, rules)
     latest = db.execute("""
         SELECT id,source_ms FROM snapshots WHERE market=? ORDER BY source_ms DESC LIMIT 1
@@ -308,7 +357,7 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None)
                 SELECT item FROM paper_positions WHERE market=? AND scenario=?
                 AND remaining=0 AND checked>?
             """, (market, scenario, stamp-24*HOUR)))
-        picks, skipped = screen(db, latest[0], rules, account["available"], held, adaptive)
+        picks, skipped = screen(db, latest[0], rules, account["available"], held, adaptive, now if known is None else known)
     preview = dict(account, sales=sales, stamp=stamp, deals=picks, skipped=dict(skipped), reason=reason)
     if expected is not None and preview_id(preview, scenario) != expected:
         raise PreviewChanged()
@@ -319,6 +368,10 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None)
         """, ((market, scenario, d["item"], stamp, d["quantity"], d["price"],
                d["target"], rules.fee, stamp, d["quantity"]) for d in picks))
         account = portfolio(db, market, scenario, now, rules)
+        audit = dict(params=asdict(rules),buys=picks,events=sales,skipped=dict(skipped),
+                     reason=reason,positions=account["positions"],cash=account["cash"])
+        db.execute("INSERT INTO decisions(strategy,version,stamp,decided,payload) VALUES(?,?,?,?,?)",
+                   (scenario,ENGINE,stamp,now if known is None else known,history.pack(audit)))
     return dict(preview, **account)
 
 def automatic(db, market):

@@ -8,8 +8,10 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 
 import trading
+import history
 
 VERSION = Path(__file__).with_name("VERSION").read_text(encoding="ascii").strip()
 MARKET = "eu-2-113"
@@ -43,6 +45,7 @@ def open_db(path):
         ) WITHOUT ROWID;
     """)
     trading.setup(db)
+    history.setup(db)
     return db
 
 
@@ -112,8 +115,14 @@ def ingest(db, data, now):
                                         (existing,)))
                 if saved != {key: q[0] for key, (_, q) in rows.items()}:
                     raise ValueError("Conflicting snapshot")
+                db.execute("INSERT OR IGNORE INTO late_signals VALUES(?,?)",(existing,now))
                 db.executemany("INSERT INTO signals VALUES(?,?,?,?,?)",
                                ((existing, *feature) for feature in features))
+            if not db.execute("SELECT 1 FROM overview_data WHERE snapshot=?", (existing,)).fetchone():
+                saved = dict(db.execute("SELECT item_id, ask_copper FROM quotes WHERE snapshot_id=?", (existing,)))
+                if saved != {key: q[0] for key, (_, q) in rows.items()}:
+                    raise ValueError("Conflicting snapshot")
+                history.archive_overview(db, existing, data, now)
             return "duplicate"
         db.executemany("""
             INSERT INTO items VALUES(?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name
@@ -123,11 +132,22 @@ def ingest(db, data, now):
                        ((cursor.lastrowid, key, *q) for key, (_, q) in rows.items()))
         db.executemany("INSERT INTO signals VALUES(?,?,?,?,?)",
                        ((cursor.lastrowid, *feature) for feature in features))
+        history.archive_overview(db, cursor.lastrowid, data, now)
     return "imported"
 
 
 def download():
-    request = Request(URL, headers={"User-Agent": f"GoblinQuant/{VERSION}"})
+    return request_json(URL)
+
+
+def detail(item, hours):
+    if not 1<=integer(hours)<=720:
+        raise ValueError("Invalid history window")
+    return request_json(f"{URL}/item/{integer(item,1)}?hours={hours}")
+
+
+def request_json(url):
+    request = Request(url, headers={"User-Agent": f"GoblinQuant/{VERSION}"})
     with urlopen(request, timeout=45) as response:
         payload = response.read(MAX_BYTES + 1)
     if len(payload) > MAX_BYTES:
@@ -138,13 +158,26 @@ def download():
 def sync(db, now, fetch=download):
     # Commit the reservation before network I/O, even if the request later fails.
     with db:
+        retry = db.execute("SELECT resume FROM history_control WHERE id=2").fetchone()
+        if retry and retry[0]>now:
+            return "rate_limited"
         updated = db.execute("""
             INSERT INTO polls VALUES(?,?) ON CONFLICT(market) DO UPDATE
             SET attempted_ms=excluded.attempted_ms WHERE polls.attempted_ms<=?
         """, (MARKET, now, now - HOUR))
         if not updated.rowcount:
             return "rate_limited"
-    return ingest(db, fetch(), now)
+    try:
+        data = fetch()
+    except HTTPError as exc:
+        if exc.code==429:
+            wait = history.retry_delay((exc.headers or {}).get("Retry-After",""),now)
+            with db:
+                db.execute("UPDATE polls SET attempted_ms=? WHERE market=?",(now+wait-HOUR,MARKET))
+                db.execute("INSERT OR REPLACE INTO history_control VALUES(1,?)",(now+wait,))
+        raise
+    learned = max(now,time.time_ns()//1000000) if fetch is download else now
+    return ingest(db, data, learned)
 
 
 def utc(ms):
@@ -154,21 +187,21 @@ def utc(ms):
 def status(db, now):
     poll = db.execute("SELECT attempted_ms FROM polls WHERE market=?", (MARKET,)).fetchone()
     result = {"market": MARKET, "next_poll_utc": utc(poll[0] + HOUR) if poll else None}
-    history = db.execute("""
+    timeline = db.execute("""
         SELECT source_ms, imported_ms, items, units, listings FROM snapshots
         WHERE market=? ORDER BY source_ms
     """, (MARKET,)).fetchall()
-    if not history:
+    if not timeline:
         return dict(result, state="empty")
-    stamp, imported, items, units, listings = history[-1]
+    stamp, imported, items, units, listings = timeline[-1]
     age = now - stamp
     # Round elapsed time to the nearest hour to tolerate minor publication jitter.
     def missing(delta):
         return max(0, (delta + HOUR // 2) // HOUR - 1)
 
     gaps = [{"after_utc": utc(a[0]), "before_utc": utc(b[0]), "missing": missing(b[0]-a[0])}
-            for a, b in zip(history, history[1:]) if missing(b[0]-a[0])]
-    return dict(result, state="fresh" if 0 <= age < STALE_AFTER else "stale",
+            for a, b in zip(timeline, timeline[1:]) if missing(b[0]-a[0])]
+    return dict(result, history=history.summary(db), state="fresh" if 0 <= age < STALE_AFTER else "stale",
                 snapshot_utc=utc(stamp), imported_utc=utc(imported),
                 age_minutes=age // 60_000, items=items, units=units, listings=listings,
                 gaps=gaps, hours_since_snapshot=max(0, age // HOUR))
