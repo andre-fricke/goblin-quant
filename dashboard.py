@@ -1,5 +1,6 @@
 """Loopback-only dashboard and hourly collector for GoblinQuant."""
 
+import errno
 import json
 import logging
 import threading
@@ -18,6 +19,23 @@ ROUTES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/cs
 SCENARIOS = trading.SCENARIOS + trading.TRIAL
 
 
+DEFAULT_PORT = 50701
+
+
+def parse_port(value):
+    text = str(value).strip()
+    if text.isascii() and text.isdecimal() and len(text) <= 5 and 1024 <= int(text) <= 65535:
+        return int(text)
+    raise ValueError("Enter a port number from 1024 to 65535.")
+
+
+def saved_port(value):
+    try:
+        return parse_port(value)
+    except ValueError:
+        return DEFAULT_PORT
+
+
 def clock():
     return time.time_ns() // 1_000_000
 
@@ -27,7 +45,7 @@ class Changed(Exception):
 
 
 class Dashboard:
-    def __init__(self, path=g.DATABASE, fetch=g.download, now=clock):
+    def __init__(self, path=g.DATABASE, fetch=g.download, now=clock, port=DEFAULT_PORT):
         self.path, self.fetch, self.now = path, fetch, now
         self.lock = threading.Lock()
         self.stopped = threading.Event()
@@ -39,20 +57,63 @@ class Dashboard:
             prior = db.execute("SELECT attempted_ms FROM polls WHERE market=?", (g.MARKET,)).fetchone()
             if prior:
                 self.next_check = prior[0] + g.HOUR
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.server.dashboard = self
-        self.address = f"127.0.0.1:{self.server.server_port}"
-        self.url = "http://" + self.address
+        # Port zero is reserved for isolated tests, including the packaged smoke test.
+        self.port = 0 if port == 0 else parse_port(port)
+        self.server = None
+        try:
+            self.server = self._bind(self.port)
+            self.port = self.server.server_port
+        except OSError as exc:
+            if self.port == 0 or exc.errno not in (errno.EADDRINUSE, errno.EACCES):
+                raise
+            logging.warning("Dashboard unavailable on port %d: %s", self.port, exc)
+
+    @property
+    def address(self):
+        return f"127.0.0.1:{self.port}"
+
+    @property
+    def url(self):
+        return "http://" + self.address if self.server else None
+
+    def _bind(self, port):
+        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        server.dashboard = self
+        return server
+
+    @staticmethod
+    def _serve(server):
+        threading.Thread(target=server.serve_forever, args=(0.1,), daemon=True).start()
+
+    def change_port(self, port):
+        """Switch listeners on the menu thread without restarting the collector."""
+        port = parse_port(port)
+        old = self.server
+        if old and port == self.port:
+            return
+        new = self._bind(port)
+        try:
+            self._serve(new)
+        except Exception:
+            new.server_close()
+            raise
+        self.server, self.port = new, port
+        if old:
+            old.shutdown()
+            old.server_close()
 
     def start(self, background=True):
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        if self.server:
+            self._serve(self.server)
         if background:
             threading.Thread(target=self.collect, daemon=True).start()
 
     def close(self):
         self.stopped.set()
-        self.server.shutdown()
-        self.server.server_close()
+        if self.server:
+            self.server.shutdown()
+            self.server.server_close()
+            self.server = None
 
     def automate(self, enabled=None):
         with self.lock, closing(g.open_db(self.path)) as db:
@@ -139,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def handle_request(self):
         app = self.server.dashboard
-        if self.headers.get("Host") != app.address:
+        if self.server is not app.server or self.headers.get("Host") != app.address:
             return self.reply(403, "Invalid host")
         post = self.command == "POST"
         if post and (self.headers.get("Origin") != app.url or self.headers.get("X-GQ") != "paper"):

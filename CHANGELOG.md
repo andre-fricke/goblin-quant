@@ -4,6 +4,11 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.3.8 · 15.12.2026
+
+- Das Dashboard bleibt unter http://127.0.0.1:50701/ erreichbar. **GQ → Dashboard Port…** ändert den Port im laufenden Betrieb und speichert ihn für künftige Starts. **Use Default** stellt die Standardadresse wieder her.
+- Portkonflikte lassen sich ohne Neustart beheben. Die Simulation läuft im Hintergrund weiter.
+
 ## v0.3.7 · 15.12.2026
 
 - **GQ → Keep Mac Awake** verhindert auf Wunsch den automatischen Ruhezustand am Netzteil. Display und Bildschirmsperre bleiben unabhängig. Die App merkt sich die Auswahl und zeigt den aktuellen Status an.

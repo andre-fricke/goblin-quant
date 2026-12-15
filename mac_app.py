@@ -19,9 +19,10 @@ import objc
 import updater
 
 import goblinquant as g
-from dashboard import Dashboard
+from dashboard import Dashboard, DEFAULT_PORT, parse_port, saved_port
 from keep_awake import KeepAwake
 
+PORT_KEY = "DashboardPort"
 AWAKE_KEY = "KeepMacAwakeOnAC"
 
 
@@ -48,6 +49,7 @@ class GoblinQuantMenu(Foundation.NSObject):
         menu = kit.NSMenu.alloc().init()
         menu.setAutoenablesItems_(False)
         for title, action in [("GoblinQuant", None), ("Open Dashboard", "open:"),
+                              ("Dashboard Port…", "dashboardPort:"),
                               ("Copy Report", "copyReport:"), ("Check for Updates…", "update:"),
                               ("Keep Mac Awake", "toggleAwake:"),
                               ("Start at Login", "login:"), ("Quit GoblinQuant", "quit:")]:
@@ -56,6 +58,9 @@ class GoblinQuantMenu(Foundation.NSObject):
                 entry.setTarget_(self)
             if action == "login:":
                 self.login_entry = entry
+            elif action == "dashboardPort:":
+                self.port_entry = entry
+                self.showPort()
             elif action == "toggleAwake:":
                 self.awake_entry = entry
                 entry.setToolTip_("Prevent idle sleep on AC power while GoblinQuant runs. The display can turn off.")
@@ -98,7 +103,57 @@ class GoblinQuantMenu(Foundation.NSObject):
             text = "Next check " + check if state.next_check else "Starting…"
         self.info.setTitle_(text)
 
+    @objc.python_method
+    def showPort(self):
+        state = "" if self.dashboard.url else " · Unavailable"
+        self.port_entry.setTitle_(f"Dashboard Port… ({self.dashboard.port}{state})")
+
+    @objc.python_method
+    def portDialog(self, value, note):
+        box = kit.NSAlert.alloc().init()
+        box.setMessageText_("Dashboard Port")
+        box.setInformativeText_(note + f"Local access only (127.0.0.1). Default port is {DEFAULT_PORT}.")
+        field = kit.NSTextField.alloc().initWithFrame_(((0, 0), (260, 24)))
+        field.setStringValue_(str(value))
+        box.setAccessoryView_(field)
+        box.addButtonWithTitle_("Apply")
+        box.addButtonWithTitle_("Cancel")
+        box.addButtonWithTitle_("Use Default")
+        box.window().setInitialFirstResponder_(field)
+        return box, field
+
+    def dashboardPort_(self, sender):
+        value = self.dashboard.port
+        note = "" if self.dashboard.url else (
+            f"Port {value} is unavailable. Retry or choose another port. Background imports continue. ")
+        kit.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+        while True:
+            box, field = self.portDialog(value, note)
+            choice = box.runModal()
+            if choice == kit.NSAlertThirdButtonReturn:
+                value = DEFAULT_PORT
+            elif choice == kit.NSAlertFirstButtonReturn:
+                value = field.stringValue()
+            else:
+                return
+            try:
+                port = parse_port(value)
+                self.dashboard.change_port(port)
+            except ValueError as exc:
+                note = str(exc) + " "
+                continue
+            except OSError:
+                note = f"Port {port} is unavailable. Choose another port or retry. "
+                continue
+            self.preferences.setInteger_forKey_(port, PORT_KEY)
+            self.showPort()
+            self.open_(None)
+            return
+
     def open_(self, sender):
+        if not self.dashboard.url:
+            self.dashboardPort_(sender)
+            return
         kit.NSWorkspace.sharedWorkspace().openURL_(Foundation.NSURL.URLWithString_(self.dashboard.url))
 
     def copyReport_(self, sender):
@@ -235,11 +290,15 @@ def main():
         path = Path(tmp)/"smoke.sqlite" if smoke else g.DATABASE
         path.parent.mkdir(parents=True, exist_ok=True)
         logging.basicConfig(filename=path.with_suffix(".log"), level=logging.WARNING)
-        dashboard = Dashboard(path)
+        port = 0 if smoke else saved_port(Foundation.NSUserDefaults.standardUserDefaults().integerForKey_(PORT_KEY))
+        dashboard = Dashboard(path, port=port)
         dashboard.start(background=not smoke)
         delegate = GoblinQuantMenu.alloc().init()
         delegate.install_(dashboard)
         if smoke:
+            box, field = delegate.portDialog(DEFAULT_PORT, "")
+            if parse_port(field.stringValue()) != DEFAULT_PORT or str(dashboard.port) not in delegate.port_entry.title():
+                raise RuntimeError("Missing dashboard port controls")
             if delegate.awake_entry.title() != "Keep Mac Awake · Off":
                 raise RuntimeError("Missing power menu")
             # Exercise the native APIs without modifying the user's preference.

@@ -20,7 +20,7 @@ class DashboardTests(unittest.TestCase):
         self.db = Path(tmp.name) / "market.sqlite"
         self.now = T
         self.fetch = Mock(return_value=snapshot())
-        self.app = dashboard.Dashboard(self.db, self.fetch, lambda: self.now)
+        self.app = dashboard.Dashboard(self.db, self.fetch, lambda: self.now, port=0)
         self.app.start(background=False)
         self.addCleanup(self.app.close)
 
@@ -31,7 +31,7 @@ class DashboardTests(unittest.TestCase):
         self.fetch.return_value = snapshot(6)
         self.assertTrue(self.app.poll())
         self.assertEqual(self.fetch.call_count, 2)
-        new = dashboard.Dashboard(self.db, self.fetch, lambda: self.now)
+        new = dashboard.Dashboard(self.db, self.fetch, lambda: self.now, port=0)
         self.addCleanup(new.server.server_close)
         self.assertFalse(new.poll())
         report = new.report("conservative")
@@ -118,7 +118,7 @@ class DashboardTests(unittest.TestCase):
                 self.assertEqual(response.status, 200)
         toggle("pause")
         self.app.poll()
-        app = dashboard.Dashboard(self.db, self.fetch, lambda: self.now)
+        app = dashboard.Dashboard(self.db, self.fetch, lambda: self.now, port=0)
         self.addCleanup(app.server.server_close)
         self.assertFalse(app.automate())
         self.assertFalse(self.request()["automation"]["enabled"])
@@ -214,3 +214,71 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Auto paused", report)
         self.assertEqual(report.count("100/0/100 |"), 4)
         self.assertNotIn("2850/850", report)
+
+
+class PortTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.db = Path(tmp.name)/"ports.sqlite"
+
+    def test_preference_and_validation(self):
+        self.assertEqual(dashboard.saved_port(0), 50701)
+        self.assertEqual(dashboard.saved_port(50505), 50505)
+        for value in ("-1", "0", "1023", "65536", "127.0.0.1:5000", "", "1e4", "1_024"):
+            with self.assertRaises(ValueError):
+                dashboard.parse_port(value)
+            self.assertEqual(dashboard.saved_port(value), 50701)
+        self.assertEqual(dashboard.parse_port(" 1024 "), 1024)
+        self.assertEqual(dashboard.parse_port("65535"), 65535)
+
+    def test_reuse_after_restart(self):
+        first = dashboard.Dashboard(self.db, port=0)
+        first.start(False)
+        url = first.url
+        first.close()
+        second = dashboard.Dashboard(self.db, port=first.port)
+        second.start(False)
+        self.addCleanup(second.close)
+        self.assertEqual(second.url, url)
+        with urlopen(url, timeout=3) as response:
+            self.assertEqual(response.status, 200)
+
+    def test_conflict_retry_and_import(self):
+        other = dashboard.Dashboard(self.db, port=0)
+        with self.assertLogs(level="WARNING"):
+            app = dashboard.Dashboard(self.db, snapshot, lambda: T, port=other.port)
+        app.start(False)
+        self.addCleanup(app.close)
+        self.assertIsNone(app.url)
+        self.assertTrue(app.poll())
+        other.server.server_close()
+        app.change_port(other.port)
+        with urlopen(app.url+"/api/adaptive", timeout=3) as response:
+            self.assertEqual(json.load(response)["preview"]["stamp"], T)
+
+    def test_switch_preserves_collector_and_checks_origin(self):
+        app = dashboard.Dashboard(self.db, port=0)
+        app.start(False)
+        self.addCleanup(app.close)
+        old = app.url
+        other = dashboard.Dashboard(self.db, port=0)
+        with self.assertRaises(OSError):
+            app.change_port(other.port)
+        self.assertEqual(app.url, old)
+        with urlopen(old, timeout=3) as response:
+            self.assertEqual(response.status, 200)
+        other.server.server_close()
+        app.change_port(other.port)
+        app.change_port(other.port)
+        self.assertFalse(app.stopped.is_set())
+        self.assertNotEqual(app.url, old)
+        for origin in [old, app.url]:
+            req = Request(app.url+"/auto/pause", method="POST", headers={"Origin":origin,"X-GQ":"paper"})
+            if origin == old:
+                with self.assertRaises(HTTPError) as err:
+                    urlopen(req, timeout=3)
+                self.assertEqual(err.exception.code, 403)
+            else:
+                with urlopen(req, timeout=3) as response:
+                    self.assertEqual(response.status, 200)

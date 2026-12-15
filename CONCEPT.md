@@ -1,6 +1,6 @@
 # GoblinQuant · Gesamtkonzept
 
-Stand 15.12.2026 · v0.3.7 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
+Stand 15.12.2026 · v0.3.8 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
 
 ## 1. Ziel und Rahmen
 
@@ -116,7 +116,7 @@ Die Marktanalyse läuft mit `GoblinQuant.app` allein. Das separate Lua-Addon ist
 
 ### Dashboard und Freigabe in v0.3.1
 
-Die Menüleiste öffnet ein englisches Dashboard im Standardbrowser. Der Server lauscht nur auf der lokalen IPv4-Adresse. Er prüft Host, bei schreibenden Aktionen zusätzlich Origin und eine eigene Anfragekennung. Das Dashboard lädt keine externen Skripte oder Schriften. Die Vorschau wird bei sichtbarem Tab alle 15 Sekunden lokal erneuert. Das ist unabhängig vom stündlichen externen Import.
+Die Menüleiste öffnet ein englisches Dashboard im Standardbrowser. Der Server lauscht nur auf 127.0.0.1, standardmäßig auf Port 50701. Ein Portwechsel erfolgt nach erfolgreicher Bindung über das GQ-Menü. Die App speichert die Auswahl in den Benutzereinstellungen. Bei Startkonflikten bleiben Importe und Simulation aktiv, bis das Dashboard wieder auf einem freien Port bereitsteht. Er prüft Host, bei schreibenden Aktionen zusätzlich Origin und eine eigene Anfragekennung. Das Dashboard lädt keine externen Skripte oder Schriften. Die Vorschau wird bei sichtbarem Tab alle 15 Sekunden lokal erneuert. Das ist unabhängig vom stündlichen externen Import.
 
 Die Vorschau enthält auch erwartete Positionsänderungen. Das aktive Depot und der vollständige Vorschlag gehen in eine Prüfsumme ein. Beim Speichern wird die Berechnung innerhalb der Datenbanktransaktion erneut geprüft. Bei Abweichung ist eine neue Bestätigung erforderlich. Der Suchfilter ändert nur die Anzeige. Seit v0.3.2 ist die automatische Simulation für beide Depots standardmäßig aktiv. Die manuelle Bestätigung bleibt im pausierten Modus verfügbar. Der Import und der Start der App lösen die Verarbeitung aus. Nur ein frischer Snapshot wird verarbeitet. Ein gemeinsamer SQLite-Vorgang schreibt für alle Szenarien die Positionen, Verkäufe und den Verlaufsstand. Ein Fehler verwirft alle Ergebnisse. Bei Wiederholung verhindert der gespeicherte Quellzeitpunkt doppelte Buchungen. Der Hintergrundprozess benötigt kein geöffnetes Dashboard. Pausen überdauern einen Neustart. Das Verfahren betrifft ausschließlich die lokalen Simulationen.
 

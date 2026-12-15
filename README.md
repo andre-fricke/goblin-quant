@@ -2,7 +2,7 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.3.7** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
+**v0.3.8** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
 
 ## Installation auf Apple Silicon
 
@@ -12,6 +12,12 @@ Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 2. `GoblinQuant-arm64.zip` entpacken. Die Datei `GoblinQuant.app` nach **Applications** verschieben. Vor einem Update den alten Prozess über **GQ → Quit GoblinQuant** beenden und die geschlossene Datenbank sichern.
 3. Die App starten. Sie öffnet das lokale Dashboard im Standardbrowser. Über **GQ → Open Dashboard** lässt es sich erneut öffnen. **Start at Login** ist optional. Der Login-Start kann eine Freigabe in den Systemeinstellungen erfordern.
 4. **Auto paper trading · All portfolios** zeigt an, dass alle Depots aktiv sind. Nach dem ersten frischen Snapshot erscheinen die simulierten Käufe direkt unter **Positions**. Der Browser darf geschlossen werden. Der Mac muss wach sein und GQ muss laufen.
+
+### Dashboard-Adresse
+
+Standardmäßig öffnet GQ [http://127.0.0.1:50701/](http://127.0.0.1:50701/). Diese Adresse lässt sich als Lesezeichen speichern. Unter **GQ → Dashboard Port…** eine Nummer von 1024 bis 65535 eingeben und **Apply** wählen. **Use Default** setzt den Port auf 50701 zurück. Nach einem erfolgreichen Wechsel öffnet sich die neue Adresse sofort. Den alten Tab schließen und das Lesezeichen bei Bedarf anpassen. GQ behält den Port bei Neustarts und Updates bei.
+
+Ist der gewünschte Port belegt, bleibt das bisherige Dashboard aktiv. Bei einem Konflikt direkt beim Start läuft der Import weiter. Im Dialog einen freien Port auswählen oder nach Freigabe des Ports **Apply** wählen. Nach Abbruch öffnet **Open Dashboard** den Dialog erneut.
 
 ### Automatischen Ruhezustand verhindern
 
@@ -30,7 +36,7 @@ Der Bericht enthält die gespeicherten Werte aller Depots unabhängig von Suchfi
 Von v0.3.2 und älter einmalig wie oben aktualisieren. Installiere die Anwendung unter `/Applications/GoblinQuant.app` oder `~/Applications/GoblinQuant.app`. Der Ordner muss für dein Benutzerkonto beschreibbar sein.
 
 - **GQ → Check for Updates…** prüft die neueste stabile GitHub-Version. Zusätzlich prüft die laufende App beim Start und anschließend täglich. Bei einem Treffer zeigt die Menüleiste **GQ ↑** und im Menü erscheint **Install v…**.
-- **Install & Restart** lädt das Update, prüft es und startet die App neu. **Later** verschiebt die Installation. Das neu geöffnete Dashboard ersetzt den Link mit der bisherigen Portnummer. Der alte Tab kann geschlossen werden.
+- **Install & Restart** lädt das Update, prüft es und startet die App neu. **Later** verschiebt die Installation. Das Dashboard öffnet sich mit dem gespeicherten Port. Bei einem Update von einer Version vor v0.3.8 den alten Tab schließen.
 - Die Datenbank bleibt unter `~/Library/Application Support/GoblinQuant/`. Vor dem Austausch entsteht dort eine SQLite-Sicherung namens `before-update.sqlite3`. Sie enthält auch die Testdepots. Bei Problemen helfen `market.log` und `update.log` in diesem Ordner.
 - Kann die App nicht ersetzt werden, verschiebe sie in deinen persönlichen Ordner `~/Applications` und öffne sie erneut. Der Updater fordert keine Administratorrechte an. Für die automatischen Prüfungen reicht eine Verbindung zu GitHub. Es werden keine Handelsdaten übertragen.
 
@@ -45,7 +51,7 @@ Von v0.3.2 und älter einmalig wie oben aktualisieren. Installiere die Anwendung
 
 Zielsystem ist ein Mac mit Apple Silicon ab macOS 13. Das Paket ist lokal signiert (Ad-hoc) und nicht von Apple notarisiert. macOS kann den Start blockieren. Python, SQLite und die Oberfläche liegen im Paket. Docker, getrennte Datenbankdienste und Cloud-Konten sind nicht erforderlich.
 
-Die App öffnet nur eine lokale Adresse auf 127.0.0.1 mit wechselndem Port. Der erste Abruf startet beim Öffnen, sofern das stündliche Limit es erlaubt. Nach Standby werden verpasste Stunden nicht einzeln abgerufen. Bei Problemen liegt das Log unter `~/Library/Application Support/GoblinQuant/market.log`. Zum Stoppen des Imports die App über das Menü beenden. Das Schließen des Browserfensters genügt dafür nicht.
+Die App öffnet nur eine lokale Adresse auf 127.0.0.1 mit festem, konfigurierbarem Port. Der erste Abruf startet beim Öffnen, sofern das stündliche Limit es erlaubt. Nach Standby werden verpasste Stunden nicht einzeln abgerufen. Bei Problemen liegt das Log unter `~/Library/Application Support/GoblinQuant/market.log`. Zum Stoppen des Imports die App über das Menü beenden. Das Schließen des Browserfensters genügt dafür nicht.
 
 - [Gesamtkonzept](CONCEPT.md) enthält alle fachlichen und technischen Entscheidungen.
 - [Roadmap](ROADMAP.md) definiert überprüfbare Versionsziele.
