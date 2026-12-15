@@ -13,8 +13,8 @@ function add(parent,tag,text,cls=''){
   const el=document.createElement(tag); el.textContent=text; el.className=cls; parent.append(el); return el;
 }
 const strategies=[['adaptive','Adaptive','#73deae'],['week-conservative','Conservative','#8fbdff'],['week-optimistic','Optimistic¹','#ffcc74']];
-function chart(history){
-  const c=$('chart'), w=c.clientWidth,h=c.clientHeight,scale=window.devicePixelRatio||1;
+function chart(history,c=$('chart')){
+  const w=c.clientWidth,h=c.clientHeight,scale=window.devicePixelRatio||1;
   c.width=w*scale;c.height=h*scale;
   const g=c.getContext('2d');g.scale(scale,scale);g.font='11px sans-serif';g.fillStyle='#a1b1b5';
   if(!history.length){g.fillText('Waiting for the first shared snapshot…',10,65);return;}
@@ -96,7 +96,11 @@ function render(){
     if(!(d.name?d.name+' '+d.item:d[0]).toLowerCase().includes(q)) continue;
     const row=add($('rows'),'tr','');
     if(tab==='skip'){add(row,'td',d[0]);add(row,'td',d[1].toLocaleString());continue;}
-    const name=add(row,'td',d.name);
+    const name=add(row,'td','');
+    const link=add(name,'button',d.name,'itemlink');
+    link.onclick=()=>openLab(false,d.item,d.remaining||d.quantity,d.target);
+    if(['lots','held'].includes(tab)&&d.remaining&&p.stamp-d.opened>=86400000)
+      add(name,'small','Slow mover · '+Math.floor((p.stamp-d.opened)/3600000)+'h open','warn');
     add(name,'small','#'+d.item+(tab==='watch'?'   ·   '+d.samples+' hourly prices':''));
     if(tab==='lots'){
       add(name,'small',time(d.opened));

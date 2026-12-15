@@ -4,6 +4,11 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.3.9 · 15.12.2026
+
+- **Market analysis** zeigt interaktive Preiskurven, Preisrisiko, geschätzte Liquidität und Verkaufsdauer sowie historische Tageszeiten pro Item. Offene Lose ab 24 Stunden werden hervorgehoben.
+- **Backtest strategies** vergleicht Adaptive, Conservative und Optimistic über gespeicherte Marktstände mit einstellbarer Mindest-ROI. Der Test läuft isoliert und zeigt realisierte und offene Ergebnisse getrennt.
+
 ## v0.3.8 · 15.12.2026
 
 - Das Dashboard bleibt unter http://127.0.0.1:50701/ erreichbar. **GQ → Dashboard Port…** ändert den Port im laufenden Betrieb und speichert ihn für künftige Starts. **Use Default** stellt die Standardadresse wieder her.

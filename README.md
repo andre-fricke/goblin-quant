@@ -2,7 +2,7 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.3.8** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
+**v0.3.9** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
 
 ## Installation auf Apple Silicon
 
@@ -12,6 +12,12 @@ Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 2. `GoblinQuant-arm64.zip` entpacken. Die Datei `GoblinQuant.app` nach **Applications** verschieben. Vor einem Update den alten Prozess über **GQ → Quit GoblinQuant** beenden und die geschlossene Datenbank sichern.
 3. Die App starten. Sie öffnet das lokale Dashboard im Standardbrowser. Über **GQ → Open Dashboard** lässt es sich erneut öffnen. **Start at Login** ist optional. Der Login-Start kann eine Freigabe in den Systemeinstellungen erfordern.
 4. **Auto paper trading · All portfolios** zeigt an, dass alle Depots aktiv sind. Nach dem ersten frischen Snapshot erscheinen die simulierten Käufe direkt unter **Positions**. Der Browser darf geschlossen werden. Der Mac muss wach sein und GQ muss laufen.
+
+### Marktanalyse und Backtesting
+
+**Market analysis** öffnet die Suche nach Itemname oder ID. Alternativ einen Itemnamen in **Watchlist**, **Positions** oder **Item P&L** anklicken. Die Detailansicht übernimmt dann Zielpreis und Menge. Bei freier Suche dient der letzte Angebotspreis als Ziel. **Qty** ändert nur die geschätzte Verkaufsdauer. Im Chart mit Maus, Touch oder Pfeiltasten die Stundenwerte ansehen. Die beiden Zeitangaben unten vergleichen lokale Uhrzeiten anhand von Angebotspreisen. Für das Verkaufsfenster zählen nur Stunden mit positivem geschätztem Umsatz. Bei zu wenigen Vergleichstagen erscheint ein Hinweis. **Slow mover** markiert offenen Bestand ab 24 Stunden seit Einkauf.
+
+**Backtest strategies** öffnet eine isolierte Simulation. 24 Stunden, 3, 7 oder 30 Tage wählen, optional **Min ROI %** zwischen 0 und 100 ändern und **Run backtest** anklicken. Die drei Strategien starten jeweils mit 100g einschließlich 20g Reserve. Die Anzeige nennt den tatsächlich verfügbaren Zeitraum, Lücken und ausgeschlossene Snapshots. Es werden mindestens zwei verwertbare Stände benötigt. Längere Zeiträume können einige Minuten dauern. Backtests verändern weder laufende Depots noch Handelsregeln. Die Ergebnisse sind temporär und gehören nicht zum gespeicherten **Copy Report**.
 
 ### Dashboard-Adresse
 

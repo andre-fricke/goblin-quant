@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 15.12.2026. v0.3.8 bietet einen festen, konfigurierbaren Dashboard-Port. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 15.12.2026. v0.3.9 ergänzt Itemanalyse und historische Simulation. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
@@ -20,6 +20,7 @@ Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das i
 - [x] **v0.3.6 – Fortlaufender Vergleich.** 50 lokale Tests bestanden. Chromium mit 221 synthetischen Ständen und allen fünf Depots geprüft. Keine Änderung der Handelsregeln oder Spielanbindung.
 - [x] **v0.3.7 – Keep Mac Awake.** 55 lokale Tests bestanden. Stromwechsel und Fehler simuliert. Pakettest für IOKit und Menü ergänzt. Physischer Wechsel zwischen Akku und Netzteil sowie Langzeitbetrieb auf dem M1 bleiben vor Ort zu prüfen.
 - [x] **v0.3.8 – Dashboard Port.** 59 lokale Tests bestanden. Neustart mit Standardport, Portkonflikte, Wechsel und Origin-Prüfung lokal getestet. Manueller Menütest auf dem persönlichen Mac bleibt offen.
+- [x] **v0.3.9 – Marktanalyse und Backtesting.** 67 lokale Tests bestanden. Vergleich mit fortlaufenden Buchungen für jeden Testzeitpunkt, unveränderte Quelldaten, Datenlücken und verspätete Importe geprüft. Chromium mit synthetischen Preisen auf Desktop- und Handybreite geprüft. Tatsächlicher Absatz bleibt unbekannt.
 - [ ] **v0.4.0 – Ingame-Prüfung.** Build und Schnittstellen prüfen. Eine Empfehlung übertragen, Preisstufen abgleichen und bei Preisänderung stoppen. Nur bestätigte Ausführung verbuchen.
 - [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.
@@ -27,7 +28,7 @@ Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das i
 - [ ] **v1.2.0 – Verarbeitung.** Alchemy, Disenchanting und Tailoring mit direktem Verkauf vergleichen. Fehlendes Rezept und unsichere Ausbeute testen.
 - [ ] **v1.3.0 – Produktionsketten.** Weitere Berufe, Transfers und mehrstufige Verarbeitung ohne doppelte Materialzuweisung prüfen.
 - [ ] **v1.4.0 – Dashboard und Push.** Auswertungen gegen Handelsbuch abgleichen. Veraltete oder doppelte Benachrichtigungen unterdrücken.
-- [ ] **v1.5.0 – Backtesting.** Zeitlich getrennte Testdaten verwenden. Prognosefehler, unverkaufte Ware und realisierte Gewinne separat ausweisen.
+- [ ] **v1.5.0 – Erweiterte Validierung der Backtests.** Zeitlich getrennte Testdaten verwenden. Prognosefehler, unverkaufte Ware und realisierte Gewinne separat ausweisen.
 - [ ] **Optionale spätere Cloud-Migration bei Bedarf.** Wiederherstellung aus lokalem Backup, geschützte Verbindung und unabhängigen Betrieb bei ausgeschaltetem Mac prüfen.
 
 ## Auslieferung

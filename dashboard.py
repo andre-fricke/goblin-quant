@@ -12,9 +12,10 @@ from pathlib import Path
 import goblinquant as g
 import trading
 import paper_report
+import market_lab
 
 ASSETS = Path(__file__).with_name("ui")
-ROUTES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
+ROUTES = {"/lab.js": ("lab.js", "text/javascript"), "/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
           "/app.js": ("app.js", "text/javascript")}
 SCENARIOS = trading.SCENARIOS + trading.TRIAL
 
@@ -48,6 +49,7 @@ class Dashboard:
     def __init__(self, path=g.DATABASE, fetch=g.download, now=clock, port=DEFAULT_PORT):
         self.path, self.fetch, self.now = path, fetch, now
         self.lock = threading.Lock()
+        self.replay_lock = threading.Lock()
         self.stopped = threading.Event()
         self.busy = False
         self.error = None
@@ -211,6 +213,27 @@ class Handler(BaseHTTPRequestHandler):
             if name == "index.html":
                 body = body.replace(b"__VERSION__", g.VERSION.encode("ascii"))
             return self.reply(200, body, mime)
+        if self.path.startswith("/lab/"):
+            parts = self.path.split("/")
+            try:
+                if not post and self.path == "/lab/items":
+                    return self.reply(200, market_lab.catalog(app.path))
+                if len(parts) == 5 and not post and parts[2] == "item":
+                    return self.reply(200, market_lab.item_history(app.path,int(parts[3]),int(parts[4])))
+                if len(parts) == 5 and post and parts[2] == "replay":
+                    if not app.replay_lock.acquire(blocking=False):
+                        return self.reply(409, "A backtest is already running.")
+                    try:
+                        result = market_lab.replay(app.path,int(parts[3]),int(parts[4]),app.now())
+                    finally:
+                        app.replay_lock.release()
+                    return self.reply(200,result)
+                return self.reply(404, "Unknown analysis route")
+            except ValueError as exc:
+                return self.reply(400, str(exc))
+            except Exception:
+                logging.exception("Market analysis failed")
+                return self.reply(500, "Could not read local market history.")
         if self.path == "/report" and not post:
             try:
                 return self.reply(200, app.copy_report().encode("utf-8"), "text/plain")

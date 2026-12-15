@@ -1,6 +1,6 @@
 # GoblinQuant · Gesamtkonzept
 
-Stand 15.12.2026 · v0.3.8 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
+Stand 15.12.2026 · v0.3.9 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
 
 ## 1. Ziel und Rahmen
 
@@ -178,3 +178,11 @@ Adaptive übernimmt die konservativen Teilverkäufe mit höchstens 10 % des gesc
 Nach 24 Stunden darf das Ziel ab dem folgenden Stand bis zum kostendeckenden Preis fallen. Ab 72 Stunden darf es zum beobachteten Preis auch unter den Einstand sinken. Ohne ausreichenden Umsatz bleibt die Position offen. Nach vollständigem Verkauf gilt eine 24-stündige Kaufsperre für das Item.
 
 Vermögen = Bargeld plus Restmenge zum letzten Angebotspreis nach je Einheit aufgerundeter 5-%-Gebühr. Fehlende Preise lassen den Gesamtwert offen. Verlorene Anzahlungen, konkurrierende Auktionen und tatsächlicher Absatz bleiben unsicher. Verkaufte Stückzahl geteilt durch gekaufte Stückzahl misst den Abverkauf. Teilverkäufe zählen mit ihrem jeweiligen Einstand zur mittleren Kapitalbindungsdauer. Das Alter offener Ware wird separat nach Einstand gewichtet.
+
+## Marktanalyse und historische Simulation ab v0.3.9
+
+Alle Auswertungen beziehen sich auf lokal importierte Daten für WoW Forever EU PvP Horde. Als Preisrisiko dient der Quartilsabstand geteilt durch den unteren Median ab sechs Angebotspreisen. Unter 15 % gilt die Streuung als niedrig, über 30 % als hoch. Dies ist keine Absicherung gegen einzelne Preissprünge. Bei mindestens sechs Beobachtungen mit Preis und Umsatz schätzen wir den stündlichen Absatz am gewählten Ziel anhand von 10 % des geschätzten Stundenumsatzes, je Stunde abgerundet. Liegt der Preis unter dem Ziel, zählt die Stunde mit null. Fehlende Daten werden ausgelassen. Die geschätzte Verkaufsdauer ergibt sich aus der Menge geteilt durch diesen Durchschnitt, auf volle Stunden aufgerundet. Diese Schätzung berücksichtigt keine spätere Zieländerung.
+
+Für den Vergleich lokaler Uhrzeiten werden mindestens zwei Stunden mit jeweils drei verschiedenen Beobachtungstagen benötigt. Der Einkaufsindikator vergleicht den unteren Median der Angebotspreise, der Verkaufsindikator den entsprechenden Wert bei positivem geschätztem Umsatz. Die Daten belegen keine Abschlüsse zu diesen Preisen. Ab 24 Stunden mit Restbestand wird ein Los als langsamer Verkäufer markiert.
+
+Der Backtest bindet das lokale Archiv schreibgeschützt ein. Eine separate SQLite-Datenbank im Arbeitsspeicher führt alle drei Vergleichsstrategien mit denselben Regeln und wählbarer Mindest-ROI aus. Nur beim Import frische, chronologisch fortschreitende Stände werden zugelassen. Frühere Preise bis zu 30 Tage vor dem gewählten Zeitraum dienen nur der Vorhistorie. Die erste Buchung ist erst im Testzeitraum möglich. Ausgelassene Stunden werden nicht ergänzt. Maßgeblich sind die archivierten Signale des jeweiligen Snapshots. Für Altbestände ohne Signale gibt es keine rückwirkend erfundenen Daten. Das Verfahren ist eine hypothetische Wiederholung mit aktuellen Regeln, keine Validierung anhand realer Verkäufe.

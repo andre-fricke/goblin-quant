@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GoblinQuant · Trading desk</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<title>GoblinQuant · Trading desk</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/lab.js" defer></script></head>
 <body>
 <header><div class="wrap row"><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="#f3bf63" d="M1 4L13 9H23L35 4L29 21L18 33L7 21Z"/><path fill="#101819" d="M7 12L16 16L15 21L11 19ZM29 12L20 16L21 21L25 19Z"/></svg>Goblin<span>Quant</span></div>
 <div class="market">WoW Forever <b>·</b> EU PvP <b>·</b> Horde</div><div class="flag">Paper trading</div></div></header>
 <main class="wrap">
 <div class="row heading"><div><div id="status">Connecting…</div><h1>Trading desk</h1></div>
 <div class="tools"><select id="scenario" aria-label="Simulation scenario"><optgroup label="Strategy comparison"><option value="adaptive">Adaptive</option><option value="week-conservative">Conservative</option><option value="week-optimistic">Optimistic</option></optgroup><optgroup label="Original portfolios"><option value="conservative">Original · Conservative</option><option value="optimistic">Original · Optimistic</option></optgroup></select><button id="sync">Sync now</button></div></div>
+<div class="labbar"><button id="analyze">Market analysis</button><button id="backtest">Backtest strategies</button><small>Explore local snapshots · Paper trading only</small></div>
 <p id="notice" role="status" hidden></p>
 <section class="panel automation">
 <div class="row"><div><strong id="mode">Automatic simulation</strong><small id="last"></small></div>
@@ -29,4 +30,13 @@
 <p>Automatic copying is unavailable. Copy the selected text with ⌘C or Ctrl+C.</p>
 <textarea id="report-text" aria-label="Report for all portfolios" readonly></textarea>
 <button>Close</button></form></dialog>
-</body></html>
+<dialog id="lab" aria-labelledby="labtitle">
+<div class="row"><h2 id="labtitle">Market analysis</h2><button id="dismiss">Close</button></div>
+<div class="labbar">
+<select id="range" aria-label="Lookback"><option value="24">24 hours</option><option value="72">3 days</option><option value="168" selected>7 days</option><option value="720">30 days</option></select>
+<div id="lookup"><input id="query" type="search" autocomplete="off" placeholder="Find item or ID" aria-label="Find item or ID"><select id="matches" aria-label="Matching items"></select></div>
+<label id="units">Qty <input id="quantity" type="number" min="1" max="1000000" value="1"></label>
+<label id="threshold">Min ROI % <input id="roi" type="number" min="0" max="100" value="20"></label>
+<button id="run">Run backtest</button></div>
+<p id="labstatus" role="status"></p><div id="output"></div>
+</dialog></body></html>

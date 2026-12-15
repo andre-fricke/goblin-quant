@@ -38,3 +38,15 @@ dialog{max-width:min(440px,93%);padding:25px}dialog::backdrop{background:#0009}h
 .compare div:nth-child(3) strong{color:var(--gold)}
 .tabs{flex-wrap:wrap;justify-content:start}
 @media(max-width:740px){.compare{grid-template-columns:1fr}.compare div+div{padding:8px 0 0;border:0;border-top:1px solid var(--line)}.stats strong{font-size:16px}.tabs button{padding:5px}}
+.labbar,#lookup{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.labbar{margin:0 0 16px}.labbar button,.itemlink{color:var(--gold)}
+.itemlink{padding:0;border:0;background:none;text-align:left}.itemlink:hover{text-decoration:underline}
+#lab{width:1020px;max-width:94vw;max-height:92vh;padding:22px}
+#lab h2{margin:0}#lab .row{margin-bottom:20px}#labstatus{color:var(--dim);font-size:13px}
+#query{width:162px}#matches{max-width:min(310px,78vw)}#quantity,#roi{width:95px}
+#lab .stats strong{font-size:18px}#lab .stats div{padding:14px}
+.labchart{width:100%;height:205px;display:block;margin:18px 0 10px;background:var(--bg);border-radius:8px;touch-action:pan-y}
+.chartread{color:var(--gold);font-size:13px}
+.timing{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0;padding:14px 0;border-block:1px solid var(--line);font-size:13px;color:var(--dim)}
+.timing strong{display:block;color:white;font-size:15px;margin-top:3px}
+@media(max-width:600px){#lab{padding:12px}.timing{grid-template-columns:1fr}#lab .stats strong{font-size:15px}#lab .stats div{padding:9px}.labbar{gap:6px}#matches{max-width:80vw}}
