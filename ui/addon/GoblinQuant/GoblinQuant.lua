@@ -190,13 +190,41 @@ end
 prev:SetScript("OnClick",function() page=page-1 render() end)
 nextPage:SetScript("OnClick",function() page=page+1 render() end)
 local automatic,opened,pending
-local function location()
-    if not (GetCurrentRegion and GetCurrentRegion()==3 and UnitFactionGroup("player")=="Horde"
-        and GetRealmName and GetRealZoneText and AuctionHouseFrame and AuctionHouseFrame:IsShown()) then return end
-    local zone,realm=GetRealZoneText(),GetRealmName()
-    if realm and realm~="" and (zone=="Thunder Bluff" or zone=="Orgrimmar" or zone=="Undercity") then
-        return realm
+local function identity(api,...)
+    if type(api)~="function" then return end
+    local ok,value=pcall(api,...)
+    if ok and (type(value)=="string" or type(value)=="number") then
+        return tostring(value):match("^%s*(.-)%s*$")
     end
+end
+local function binding(previous)
+    -- Keep the original kind of binding across logins, even if a name becomes available later.
+    local id=identity(GetRealmID)
+    if id and id:match("^%d+$") and tonumber(id)>0 and
+        (not previous or tostring(previous):match("^id:")) then
+        return "id:"..id,"realm ID"
+    end
+    local name=identity(GetRealmName)
+    if name and name~="" and (not previous or previous==name) then return name,"realm name" end
+    local guid=identity(UnitGUID,"player")
+    if guid and guid:match("^Player%-%d+%-%x+$") and not guid:match("%-0+$") then
+        return "character:"..guid,"this character"
+    end
+end
+local function location(rebind)
+    if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then return nil,"Open the auction house first." end
+    if not GetCurrentRegion or GetCurrentRegion()~=3 or UnitFactionGroup("player")~="Horde" then
+        return nil,"EU region and Horde character required."
+    end
+    local zone=identity(GetRealZoneText)
+    if zone~="Thunder Bluff" and zone~="Orgrimmar" and zone~="Undercity" then
+        return nil,"Use the AH in Thunder Bluff, Orgrimmar or Undercity."
+    end
+    local previous=GoblinQuantAuto
+    if rebind then previous=nil end
+    local key,kind=binding(previous)
+    if not key then return nil,"Realm and character identity unavailable. Use /gq for a manual check." end
+    return key,kind
 end
 local function watch()
     local t,now=G.referenceStamp,clock()
@@ -469,16 +497,21 @@ SlashCmdList.GOBLINQUANT=function(msg)
         return
     end
     if msg=="auto" then
-        local realm=location()
-        if not realm then print("Open the EU PvP Horde AH in Thunder Bluff, Orgrimmar or Undercity.") return end
+        local realm,detail=location(true)
+        if not realm then print("GoblinQuant: "..detail) return end
         GoblinQuantAuto=realm
         opened=true
-        print("GoblinQuant auto check enabled for EU PvP Horde on "..realm..". Use /gq off to disable.")
+        print("GoblinQuant auto check enabled for EU PvP Horde ("..detail.."). Use /gq off to disable.")
         autoStart()
         return
     end
     local info=version.."."..build.." / "..interface.." / "..diagnostic()
-    if msg=="info" then print("GoblinQuant __VERSION__ / "..info) return end
+    if msg=="info" then
+        local key,detail=location()
+        print("GoblinQuant __VERSION__ / "..info.." / "..detail)
+        if key and GoblinQuantAuto and key~=GoblinQuantAuto then print("Different binding. Confirm EU PvP Horde with /gq auto.") end
+        return
+    end
     client:SetText(info)
     settings=G.settings(GoblinQuantSettings) and GoblinQuantSettings or G.defaults
     setFields(settings)

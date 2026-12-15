@@ -4,6 +4,10 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.4.4 · 15.12.2026
+
+- `/gq auto` unterstützt einen leeren Realmnamen über die Realm-ID oder eine lokale Charakterbindung. Genauere Fehlermeldungen für Region, Fraktion, Stadt, AH-Fenster und Identität. Nach dem App-Update bei verbundenem WoW-Ordner auf **Watchlist ready** warten und im laufenden Spiel einmal `/reload` ausführen.
+
 ## v0.4.3 · 15.12.2026
 
 - **Connect WoW Forever…** installiert das Addon und pflegt die Beobachtungsliste. Einmalig am EU-PvP-Horde-AH mit `/gq auto` aktivieren. Nur Preisabfragen. Ab 90 Minuten nur Livepreise.

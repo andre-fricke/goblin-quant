@@ -243,6 +243,40 @@ event("CLOSED")
 SlashCmdList.GOBLINQUANT("off")
 event("SHOW")
 assert(requests==n+4)
+event("CLOSED")
+realm="  "
+function GetRealmID() return rid end
+rid=42
+SlashCmdList.GOBLINQUANT("auto")
+assert(GoblinQuantAuto=="id:42" and requests==n+5)
+event("CLOSED")
+rid=43
+event("SHOW")
+assert(requests==n+5)
+event("CLOSED")
+rid=42
+realm="Now visible"
+event("SHOW")
+assert(requests==n+6)
+event("CLOSED")
+SlashCmdList.GOBLINQUANT("off")
+realm=""
+rid=0
+SlashCmdList.GOBLINQUANT("auto")
+assert(not GoblinQuantAuto and requests==n+6)
+function UnitGUID() return guid end
+guid="Player-42-ABC123"
+SlashCmdList.GOBLINQUANT("auto")
+assert(requests==n+7)
+event("CLOSED")
+guid="Player-43-ABC123"
+event("SHOW")
+assert(requests==n+7)
+event("CLOSED")
+guid="Player-42-ABC123"
+rid=42
+event("SHOW")
+assert(requests==n+8)
 """)
 print("Packaged Lua 5.1 list, budget and price-check tests passed")
 
