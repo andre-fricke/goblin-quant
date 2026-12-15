@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 15.12.2026. v0.4.4 unterstützt leere Realmnamen. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 15.12.2026. v0.4.5 trennt den automatischen und manuellen Start. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
@@ -27,7 +27,8 @@ Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das i
 - [x] **Machbarkeitsprüfung Datenaustausch.** Quellen und Ablauf GQ3 geprüft. Lua-5.1-Test für frische und 85 Minuten alte Daten. Listenlauf 24/24 im Nutzer-Screenshot. Keine neue App-Version.
 - [x] **v0.4.3 – Datenaustausch.** 82 Python-Tests und Lua 5.1 mit simuliertem Build 1.60.1.71427, Interface 16001. Doppelte Ereignisse, falscher Realm, neutrale Zone, alte Referenzen, Scanimport, privates Uploadziel und unveränderte Daten geprüft. Private README über GitHub geschrieben und gelesen.
 - [x] **v0.4.4 – Leerer Realmname.** 82 Python-Tests und Lua 5.1 mit simuliertem Forever-Build 1.60.1.71427 bestanden. Leere Namen, ID-Wechsel, spät verfügbare Namen, Charakterwechsel und fehlende Identität geprüft. Simulation aus dem privaten Repo gelesen.
-- [ ] **Praxistest.** Im englischen Forever-Client die verfügbare Identität testen. AH-Bericht nach dem Logout im Chat prüfen. Im Spiel den Start mit Auctionator, Zonenprüfung und das tatsächliche SavedVariables-Format nach Logout prüfen. Bisher live bestätigt ist der Listenlauf in v0.4.2.
+- [x] **v0.4.5 – Automatischer Start.** Charakterbindung und Laden der Liste unter v0.4.4 im Screenshot bestätigt. Verzögertes Text-Ereignis im Lua-5.1-Test für Build 1.60.1.71427 simuliert. Abbruch vor dem Fix reproduziert. Erststart, erneutes Öffnen und manueller Import nach der Änderung geprüft. 82 Python-Tests.
+- [ ] **Praxistest.** Vollständigen automatischen Listenlauf im englischen Forever-Client bestätigen. AH-Bericht nach dem Logout im Chat prüfen. Im Spiel den Start mit Auctionator, Zonenprüfung und das tatsächliche SavedVariables-Format nach Logout prüfen. Bisher live bestätigt ist der Listenlauf in v0.4.2.
 - [ ] **Ingame-Abnahme vor Handelsfunktionen.** Tatsächlichen Build und Markt prüfen, vollständige Stufen, Eigenangebote, Wartezeiten und Preisänderungen am AH abgleichen. Nur bestätigte spätere Ausführungen verbuchen.
 - [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.

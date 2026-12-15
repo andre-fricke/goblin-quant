@@ -4,6 +4,10 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.4.5 · 15.12.2026
+
+- **Automatic watchlist** ersetzt beim automatischen Start das manuelle Eingabefeld. Ein verzögertes Text-Ereignis kann den Scan nicht mehr löschen. Der manuelle Import bleibt über `/gq` erreichbar.
+
 ## v0.4.4 · 15.12.2026
 
 - `/gq auto` unterstützt einen leeren Realmnamen über die Realm-ID oder eine lokale Charakterbindung. Genauere Fehlermeldungen für Region, Fraktion, Stadt, AH-Fenster und Identität. Nach dem App-Update bei verbundenem WoW-Ordner auf **Watchlist ready** warten und im laufenden Spiel einmal `/reload` ausführen.

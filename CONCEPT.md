@@ -246,3 +246,7 @@ AH1 enthält höchstens 30 abgeschlossene GQ3- oder automatische Listenprüfunge
 ## Realmprüfung v0.4.4
 
 Die Diagnose des englischen Forever-Clients in Thunder Bluff ergab EU, Horde und ein geöffnetes AH, aber keinen sichtbaren Realmnamen. Bei der Bestätigung über `/gq auto` bevorzugt das Addon eine positive Realm-ID, danach einen nicht leeren Namen und zuletzt eine gültige Spieler-GUID als lokale Bindung an einen einzelnen Charakter. Eine bestehende Bindung wird nur durch eine erneute ausdrückliche Bestätigung geändert. Ohne Identität gibt es keinen automatischen Start. Die Kennungen werden weder im Chat ausgegeben noch in die Berichte übernommen. Die Wahl des PvP-Realms bestätigt weiterhin der Spieler.
+
+## Trennung der Eingabemodi v0.4.5
+
+Das manuelle Codefeld bleibt beim automatischen Start unverändert und ausgeblendet. Solange der automatische Start aussteht oder der automatische Modus aktiv ist, werden Textänderungen ignoriert. Erst das explizite Öffnen des manuellen Imports aktiviert die Eingabe wieder.

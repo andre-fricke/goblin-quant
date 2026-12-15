@@ -2,7 +2,7 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.4.4** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.4.5** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
 
 ## Installation auf Apple Silicon
 
@@ -17,7 +17,7 @@ Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
 1. WoW schließen. **GQ → Connect WoW Forever…** öffnen und den echten Ordner `_forever_` wählen. Die App installiert und aktualisiert das Addon. **Watchlist ready** abwarten.
 2. Optional einen [Fine-grained Token](https://github.com/settings/personal-access-tokens/new) erstellen. Unter **Only select repositories** ausschließlich das private Daten-Repo **goblin-quant-data** auswählen. **Contents → Read and write** setzen. Token ausschließlich in **GQ → GitHub Sync…** eingeben. Die App nutzt den macOS-Schlüsselbund. Bei Ablauf einen neuen Token eintragen.
-3. Im englischen WoW Forever einmal am normalen EU-PvP-Horde-AH in Thunder Bluff, Orgrimmar oder Undercity mit `/gq auto` den Realm bestätigen. Bei leerem Realmnamen nutzt das Addon die Realm-ID oder bindet die Freigabe an diesen Charakter. Das startet die erste Abfrage und aktiviert den Start bei weiteren Besuchen. Mit `/gq off` abschalten. Keine Käufe.
+3. Im englischen WoW Forever einmal am normalen EU-PvP-Horde-AH in Thunder Bluff, Orgrimmar oder Undercity mit `/gq auto` den Realm bestätigen. Bei leerem Realmnamen nutzt das Addon die Realm-ID oder bindet die Freigabe an diesen Charakter. Das startet die erste Abfrage und aktiviert den Start bei weiteren Besuchen. Im automatischen Modus steht oben **Automatic watchlist**. Mit `/gq off` abschalten. Keine Käufe.
 
 Neue Listen werden beim Login oder Reload geladen. Nach 90 Minuten bleiben nur Livepreise. Ein regulärer Logout oder freiwilliges `/reload` schreibt bis zu 30 abgeschlossene Listenprüfungen. Der Mac prüft die Datei etwa alle zehn Sekunden. Bei mehreren Account-Dateien pausiert der AH-Export. Ein Absturz vor dem Speichern kann Ergebnisse kosten.
 

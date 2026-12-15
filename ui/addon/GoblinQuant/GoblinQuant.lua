@@ -39,6 +39,8 @@ edit:SetSize(780,26)
 edit:SetAutoFocus(false)
 edit:SetMaxLetters(10016)
 edit:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
+local watchLabel=label(22,48,780,green.."Automatic watchlist|r    /    Use /gq for a manual code.")
+watchLabel:Hide()
 local confirm=CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate")
 confirm:SetPoint("TOPLEFT",824,-38)
 label(858,48,294,"I am at the EU PvP Horde AH.")
@@ -312,7 +314,8 @@ local function reset(msg)
     render()
 end
 local function changed()
-    automatic,pending=false,nil
+    -- Text events may arrive a frame after the edit box was last changed.
+    if automatic or pending then return end
     local data,err=G.list(edit:GetText(),clock())
     list,page=data or {},1
     confirm:SetChecked(false)
@@ -412,8 +415,11 @@ local function autoStart()
     if not GoblinQuantAuto or location()~=GoblinQuantAuto then return end
     settings=G.settings(GoblinQuantSettings) and GoblinQuantSettings or G.defaults
     setFields(settings)
-    edit:SetText("")
     automatic=true
+    edit:ClearFocus()
+    edit:Hide()
+    watchLabel:Show()
+    client:SetText("")
     list={}
     reset("Loading watchlist…")
     confirm:SetChecked(true)
@@ -512,6 +518,9 @@ SlashCmdList.GOBLINQUANT=function(msg)
         if key and GoblinQuantAuto and key~=GoblinQuantAuto then print("Different binding. Confirm EU PvP Horde with /gq auto.") end
         return
     end
+    automatic=false
+    watchLabel:Hide()
+    edit:Show()
     client:SetText(info)
     settings=G.settings(GoblinQuantSettings) and GoblinQuantSettings or G.defaults
     setFields(settings)

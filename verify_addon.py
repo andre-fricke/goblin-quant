@@ -210,6 +210,10 @@ zone=nil
 now=1800000601
 SlashCmdList.GOBLINQUANT("auto")
 assert(requests==n+1)
+-- A deferred programmatic edit notification must not cancel the first query.
+input.scripts.OnTextChanged(input,false)
+assert(confirm:GetChecked(),"Auto check reset by deferred OnTextChanged")
+check("Test 6889")
 event("SHOW")
 assert(requests==n+1)
 rows={{quantity=133,unitPrice=730}}
@@ -277,6 +281,14 @@ guid="Player-42-ABC123"
 rid=42
 event("SHOW")
 assert(requests==n+8)
+input.scripts.OnTextChanged(input,false)
+assert(confirm:GetChecked())
+event("CLOSED")
+SlashCmdList.GOBLINQUANT("")
+input:SetText("")
+input.scripts.OnTextChanged(input,true)
+check("Paste a GoblinQuant")
+assert(not confirm:GetChecked())
 """)
 print("Packaged Lua 5.1 list, budget and price-check tests passed")
 
