@@ -173,3 +173,44 @@ class DashboardTests(unittest.TestCase):
             for account in stats["accounts"].values():
                 self.assertEqual(account["realized"], 84 * 42500)
                 self.assertEqual(account["cash"]+account["tied"], 1000000+account["realized"])
+
+    def export(self):
+        with urlopen(self.app.url+"/report", timeout=5) as response:
+            self.assertEqual(response.headers.get_content_type(), "text/plain")
+            self.assertEqual(response.headers["Cache-Control"], "no-store")
+            return response.read().decode()
+
+    def test_empty_export(self):
+        report = self.export()
+        self.assertIn("Snapshot: empty", report)
+        self.assertIn("No automatic runs recorded.", report)
+        self.assertNotIn(str(self.db), report)
+        self.assertFalse(self.fetch.called)
+
+    def test_export_two_saved_portfolios_and_gap(self):
+        self.app.poll()
+        self.now += 3*g.HOUR
+        self.fetch.return_value = snapshot(3, 1500, 20)
+        self.app.poll()
+        before = self.db.read_bytes()
+        report = self.export()
+        self.assertIn("Estimated missing hours between imports: 2", report)
+        self.assertIn("[Conservative]", report)
+        self.assertIn("100/2/98 | 1000/1500/1500 | 2850/850 | HOLD", report)
+        self.assertIn("[Optimistic]", report)
+        self.assertIn("100/100/0 | 1000/1500/1500 | 142500/42500 | CLOSED", report)
+        self.assertIn("0/1/902850/98000/850 | 0/1/1042500/0/42500", report)
+        self.assertEqual(self.export(), report)
+        self.assertEqual(self.db.read_bytes(), before)
+
+    def test_export_ignores_pending_sales(self):
+        self.app.poll()
+        self.app.automate(False)
+        self.now += g.HOUR
+        self.fetch.return_value = snapshot(1, 1500, 20)
+        self.app.poll()
+        self.assertTrue(self.request()["preview"]["sales"])
+        report = self.export()
+        self.assertIn("Auto paused", report)
+        self.assertEqual(report.count("100/0/100 |"), 2)
+        self.assertNotIn("2850/850", report)

@@ -2,7 +2,7 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.3.3** bietet Updates über das GQ-Menü und simuliert standardmäßig in beiden Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
+**v0.3.4** bietet Updates über das GQ-Menü und simuliert standardmäßig in beiden Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
 
 ## Installation auf Apple Silicon
 
@@ -12,6 +12,12 @@ Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 2. `GoblinQuant-arm64.zip` entpacken. Die Datei `GoblinQuant.app` nach **Applications** verschieben. Vor einem Update den alten Prozess über **GQ → Quit GoblinQuant** beenden und die geschlossene Datenbank sichern.
 3. Die App starten. Sie öffnet das lokale Dashboard im Standardbrowser. Über **GQ → Open Dashboard** lässt es sich erneut öffnen. **Start at Login** ist optional. Der Login-Start kann eine Freigabe in den Systemeinstellungen erfordern.
 4. **Auto paper trading · Both portfolios** zeigt an, dass beide Depots aktiv sind. Nach dem ersten frischen Snapshot erscheinen die simulierten Käufe direkt unter **Positions**. Der Browser darf geschlossen werden. Der Mac muss wach sein und GQ muss laufen.
+
+### Beide Depots mit einem Klick auswerten
+
+**GQ → Copy Report** kopiert den Bericht direkt über die Menüleiste. Das funktioniert auch bei geschlossenem Dashboard. Alternativ im Dashboard **Copy Report** anklicken. Wenn der Browser die Zwischenablage blockiert, erscheint der markierte Text zum Kopieren mit **⌘C**. Mit **⌘V** kannst du ihn in einen Chat oder einen Texteditor einfügen. Die App verschickt den Bericht nicht.
+
+Der Bericht enthält die gespeicherten Werte beider Depots unabhängig von Suchfilter und Ansicht. Er zeigt Marktstand und Datenlücken, offene und verkaufte Mengen je Einkauf, Einstand, Ziel, letzten Angebotspreis, Nettoerlös, realisierten Gewinn und die letzten 168 automatischen Läufe je Depot. Detailpreise sind in Kupfer, Zeitangaben in UTC. Der Verlauf zählt Teilverkäufe als einzelne Buchungen. Noch ausstehende Bestätigungen und hypothetische Verkäufe aus der Vorschau sind ausgeschlossen.
 
 ### Updates ab v0.3.3
 

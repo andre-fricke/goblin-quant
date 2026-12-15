@@ -4,6 +4,11 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.3.4 · 15.12.2026
+
+- **Copy Report** im GQ-Menü und im Dashboard kopiert beide Testdepots samt Verkaufsergebnissen, Beständen, Datenlücken und Verlauf.
+- Bei blockierter Zwischenablage zeigt das Dashboard den Bericht zum manuellen Kopieren an.
+
 ## v0.3.3 · 15.12.2026
 
 - **GQ → Check for Updates…**, tägliche Versionsprüfung und Installation nach Bestätigung.

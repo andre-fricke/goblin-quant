@@ -42,7 +42,7 @@ class GoblinQuantMenu(Foundation.NSObject):
         menu = kit.NSMenu.alloc().init()
         menu.setAutoenablesItems_(False)
         for title, action in [("GoblinQuant", None), ("Open Dashboard", "open:"),
-                              ("Check for Updates…", "update:"),
+                              ("Copy Report", "copyReport:"), ("Check for Updates…", "update:"),
                               ("Start at Login", "login:"), ("Quit GoblinQuant", "quit:")]:
             entry = menu.addItemWithTitle_action_keyEquivalent_(title, action, "")
             if action:
@@ -78,6 +78,23 @@ class GoblinQuantMenu(Foundation.NSObject):
 
     def open_(self, sender):
         kit.NSWorkspace.sharedWorkspace().openURL_(Foundation.NSURL.URLWithString_(self.dashboard.url))
+
+    def copyReport_(self, sender):
+        try:
+            report = self.dashboard.copy_report()
+            board = kit.NSPasteboard.generalPasteboard()
+            board.clearContents()
+            if not board.setString_forType_(report, kit.NSPasteboardTypeString):
+                raise RuntimeError("Pasteboard unavailable")
+            self.item.button().setTitle_("GQ ✓")
+            self.copy_timer = Foundation.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
+                2.0, self, "resetTitle:", None, False)
+        except Exception:
+            logging.exception("Copy Report failed")
+            self.alert("Could not copy report", "Open the dashboard and try Copy Report again.")
+
+    def resetTitle_(self, sender):
+        self.item.button().setTitle_("GQ ↑" if self.available else "GQ")
 
     def login_(self, sender):
         service = sm.SMAppService.mainAppService()
@@ -199,7 +216,7 @@ def main():
         delegate = GoblinQuantMenu.alloc().init()
         delegate.install_(dashboard)
         if smoke:
-            for route in ("/", "/style.css", "/app.js", "/api/conservative"):
+            for route in ("/", "/style.css", "/app.js", "/api/conservative", "/report"):
                 with urlopen(dashboard.url + route, timeout=10) as response:
                     if not response.read():
                         raise RuntimeError(route)

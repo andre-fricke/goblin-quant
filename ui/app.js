@@ -121,3 +121,35 @@ $('sync').onclick=async()=>{
 };
 load();
 setInterval(()=>{if(!document.hidden && !$('dialog').open)load();},15000);
+
+$('copy').onclick=async()=>{
+  const button=$('copy');
+  button.disabled=true;
+  const report=fetch('/report',{cache:'no-store'}).then(response=>{
+    if(!response.ok) throw Error('Report unavailable');
+    return response.text();
+  });
+  try{
+    // Safari requires clipboard.write to start within the click gesture.
+    if(navigator.clipboard?.write && window.ClipboardItem){
+      const blob=report.then(text=>new Blob([text],{type:'text/plain'}));
+      await navigator.clipboard.write([new ClipboardItem({'text/plain':blob})]);
+    }else{
+      await navigator.clipboard.writeText(await report);
+    }
+    notice('Report copied · Both saved portfolios and automatic history. Paste with ⌘V.');
+  }catch{
+    try{
+      const text=$('report-text');
+      text.value=await report;
+      $('report-dialog').showModal();
+      text.focus();
+      text.select();
+    }catch{
+      notice('Could not load the report. Check that GoblinQuant is running.');
+    }
+  }finally{
+    button.disabled=false;
+  }
+};
+$('report-dialog').onclose=()=>{$('report-text').value='';};

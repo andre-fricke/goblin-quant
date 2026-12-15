@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 15.12.2026. v0.3.3 ergänzt die Aktualisierung über das GQ-Menü. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 15.12.2026. v0.3.4 ergänzt den gemeinsamen Bericht beider Depots. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
@@ -15,6 +15,7 @@ Für v0.4.0 zuerst Build, Interface-Version und tatsächlich verfügbare AH-Schn
 - [x] **v0.3.1 – macOS-Paket.** Auf Apple Silicon ohne separat installiertes Python, Docker oder Datenbankserver starten. Menüleiste, Login-Start, lokales Dashboard, stündlichen Import, Standby und Update mit Datenerhalt testen.
 - [x] **v0.3.2 – Automatisches Paper Trading.** Neustart, Pause, Altbestand, atomare Buchungen, doppelte Snapshots und eine simulierte Woche geprüft. Vergleich und History im Browser getestet.
 - [x] **v0.3.3 – In-App-Update.** Versionsprüfung, bestätigter Download, Prüfung vor Installation, Datensicherung und atomarer Austausch.
+- [x] **v0.3.4 – Copy Report.** 43 lokale Tests bestanden. Browserkopie und manuelle Ersatzansicht im Chromium-Test geprüft. Physische Mac-Zwischenablage noch offen.
 - [ ] **v0.4.0 – Ingame-Prüfung.** Build und Schnittstellen prüfen. Eine Empfehlung übertragen, Preisstufen abgleichen und bei Preisänderung stoppen. Nur bestätigte Ausführung verbuchen.
 - [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.

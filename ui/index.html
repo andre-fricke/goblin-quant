@@ -10,7 +10,8 @@
 <p id="notice" role="status" hidden></p>
 <section class="panel automation">
 <div class="row"><div><strong id="mode">Automatic simulation</strong><small id="last"></small></div>
-<button id="toggle" disabled>Loading…</button></div>
+<div class="tools report-tools"><button id="copy" title="Copy saved trades and history for both portfolios">Copy Report</button>
+<button id="toggle" disabled>Loading…</button></div></div>
 <div class="compare" id="compare"></div>
 </section>
 <section class="stats" id="stats"></section>
@@ -22,4 +23,8 @@
 <footer>GoblinQuant __VERSION__ &nbsp; · &nbsp; Local simulation only &nbsp; · &nbsp; Market data from auctionhouse.tk.gg</footer>
 </main>
 <dialog id="dialog"><form method="dialog"><h2>Confirm paper trades</h2><p id="review"></p><p>No in-game transactions will be made.</p><div class="tools"><button value="cancel" autofocus>Cancel</button><button class="gold" value="save">Save simulation</button></div></form></dialog>
+<dialog id="report-dialog"><form method="dialog"><h2>Copy Report</h2>
+<p>Automatic copying is unavailable. Copy the selected text with ⌘C or Ctrl+C.</p>
+<textarea id="report-text" aria-label="Report for both portfolios" readonly></textarea>
+<button>Close</button></form></dialog>
 </body></html>

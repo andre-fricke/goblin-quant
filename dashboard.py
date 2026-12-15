@@ -10,6 +10,7 @@ from pathlib import Path
 
 import goblinquant as g
 import trading
+import paper_report
 
 ASSETS = Path(__file__).with_name("ui")
 ROUTES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
@@ -97,6 +98,9 @@ class Dashboard:
             self.busy = False
         return True
 
+    def copy_report(self):
+        return paper_report.render(self.path, self.now())
+
     def report(self, scenario, confirm=None):
         if scenario not in SCENARIOS:
             raise ValueError("Invalid scenario")
@@ -146,6 +150,12 @@ class Handler(BaseHTTPRequestHandler):
             if name == "index.html":
                 body = body.replace(b"__VERSION__", g.VERSION.encode("ascii"))
             return self.reply(200, body, mime)
+        if self.path == "/report" and not post:
+            try:
+                return self.reply(200, app.copy_report().encode("utf-8"), "text/plain")
+            except Exception:
+                logging.exception("Could not export simulation report")
+                return self.reply(500, "Could not read the local portfolios.")
         if self.path == "/sync" and post:
             return self.reply(200, {"started": app.poll()})
         if post and self.path in ("/auto/start", "/auto/pause"):
