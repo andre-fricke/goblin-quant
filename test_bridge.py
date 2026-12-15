@@ -1,0 +1,68 @@
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from urllib.request import urlopen
+import zipfile
+
+import bridge
+import dashboard
+import goblinquant as g
+import trading as tr
+from test_goblinquant import T
+from test_trading import snapshot
+
+
+class BridgeTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name)/"test.sqlite"
+        self.db = g.open_db(self.path)
+        self.addCleanup(self.db.close)
+
+    def test_expiry(self):
+        g.ingest(self.db,snapshot(),T)
+        for delta in (-1,g.STALE_AFTER):
+            with self.assertRaises(ValueError):
+                bridge.recommendations(self.path,T+delta)
+        d=bridge.recommendations(self.path,T+g.STALE_AFTER-30000)["deals"][0]
+        self.assertEqual(d["expires"],(T+g.STALE_AFTER)//1000)
+
+    def test_reference_scan_does_not_change_trades(self):
+        g.ingest(self.db,snapshot(count=10),T)
+        tr.cycle(self.db,g.MARKET,T,g.STALE_AFTER)
+        before=self.path.read_bytes()
+        deals=bridge.recommendations(self.path,T)["deals"]
+        self.assertEqual(len(deals),8)
+        self.assertEqual(sum(d["cost"] for d in deals),800000)
+        self.assertEqual(self.path.read_bytes(),before)
+        self.assertEqual(deals[0]["code"].split(":")[:2],["GQ1",g.MARKET])
+        self.assertEqual(deals[0]["expires"],T//1000+600)
+
+    def test_invalid_limits(self):
+        for i,q,p in [(0,1,1),(1,0,1),(1,101,1000),(1,2,-1)]:
+            with self.assertRaises(ValueError):
+                bridge.encode(dict(item=i,quantity=q,price=p),T,T)
+
+    def test_no_candidates(self):
+        g.ingest(self.db,snapshot(price=1500),T)
+        self.assertEqual(bridge.recommendations(self.path,T)["deals"],[])
+
+    def test_packaged_download(self):
+        g.ingest(self.db,snapshot(),T)
+        app=dashboard.Dashboard(self.path,now=lambda:T,port=0)
+        app.start(False)
+        self.addCleanup(app.close)
+        with urlopen(app.url+"/check-code",timeout=3) as r:
+            self.assertEqual(json.load(r)["deals"][0]["price"],1000)
+        with urlopen(app.url+"/GoblinQuant.zip",timeout=3) as r:
+            self.assertEqual(r.headers.get_content_type(),"application/zip")
+            with zipfile.ZipFile(io.BytesIO(r.read())) as z:
+                self.assertEqual(z.namelist(),["GoblinQuant/"+s for s in
+                    ("GoblinQuant.toc","Check.lua","GoblinQuant.lua")])
+                self.assertIn(b"## Interface: 16001",z.read(z.namelist()[0]))
+                self.assertIn(g.VERSION.encode(),z.read(z.namelist()[0]))
+                for n in z.namelist():
+                    self.assertNotIn(b"__VERSION__",z.read(n))

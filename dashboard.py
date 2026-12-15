@@ -13,6 +13,7 @@ import goblinquant as g
 import trading
 import paper_report
 import market_lab
+import bridge
 
 ASSETS = Path(__file__).with_name("ui")
 ROUTES = {"/lab.js": ("lab.js", "text/javascript"), "/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
@@ -192,7 +193,11 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self, status, data, mime="application/json"):
         body = data if isinstance(data, bytes) else json.dumps(data).encode()
         self.send_response(status)
-        self.send_header("Content-Type", mime+"; charset=utf-8")
+        if mime == "application/zip":
+            self.send_header("Content-Disposition", 'attachment; filename="GoblinQuant.zip"')
+            self.send_header("Content-Type", mime)
+        else:
+            self.send_header("Content-Type", mime+"; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'")
@@ -213,6 +218,16 @@ class Handler(BaseHTTPRequestHandler):
             if name == "index.html":
                 body = body.replace(b"__VERSION__", g.VERSION.encode("ascii"))
             return self.reply(200, body, mime)
+        if self.path == "/GoblinQuant.zip" and not post:
+            return self.reply(200, bridge.archive(), "application/zip")
+        if self.path == "/check-code" and not post:
+            try:
+                return self.reply(200,bridge.recommendations(app.path,app.now()))
+            except ValueError as exc:
+                return self.reply(400,str(exc))
+            except Exception:
+                logging.exception("Could not prepare check code")
+                return self.reply(500,"Could not read the latest market data.")
         if self.path.startswith("/lab/"):
             parts = self.path.split("/")
             try:

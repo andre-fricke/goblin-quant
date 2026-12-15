@@ -4,6 +4,11 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.4.0 · 15.12.2026
+
+- **In-game check** bietet den Download des separaten WoW-Forever-Addons und kurzlebige Prüfcodes für je eine Commodity.
+- **/gq** prüft am geöffneten AH die angebotenen Mengen und Preise. **/gq info** zeigt Clientinformationen. Erste Testversion ohne Kauf, Gebot oder Posting. Live-Abnahme steht aus.
+
 ## v0.3.9 · 15.12.2026
 
 - **Market analysis** zeigt interaktive Preiskurven, Preisrisiko, geschätzte Liquidität und Verkaufsdauer sowie historische Tageszeiten pro Item. Offene Lose ab 24 Stunden werden hervorgehoben.

@@ -200,3 +200,49 @@ $('copy').onclick=async()=>{
   }
 };
 $('report-dialog').onclose=()=>{$('report-text').value='';};
+
+let checks=[], checkTimer;
+function chooseCheck(){
+  const d=checks[$('game-item').selectedIndex];
+  if(!d)return;
+  $('game-price').textContent=d.quantity+' units · Max '+gold(d.price)+' each · Up to '+gold(d.cost);
+  $('game-code').value=d.code;
+  $('game-copy').textContent='Copy code';
+  clearInterval(checkTimer);
+  const tick=()=>{
+    const left=Math.ceil((d.expires*1000-Date.now())/1000);
+    $('game-copy').disabled=left<=0;
+    $('game-expiry').textContent=left>0?'Code valid for '+Math.floor(left/60)+'m '+left%60+'s':'Expired · Refresh codes to check again.';
+  };
+  tick();checkTimer=setInterval(tick,1000);
+}
+async function loadChecks(){
+  clearInterval(checkTimer);
+  $('game-fields').hidden=true;
+  $('game-note').textContent='Checking the latest local snapshot…';
+  $('game-refresh').disabled=true;
+  try{
+    const r=await fetch('/check-code',{cache:'no-store'});
+    const data=await r.json();
+    if(!$('game-dialog').open)return;
+    if(!r.ok)throw Error(data);
+    checks=data.deals;
+    $('game-note').textContent='Snapshot '+time(data.stamp)+(checks.length?'':' · No qualifying commodities. Try after the next import.');
+    $('game-item').replaceChildren();
+    for(const d of checks)add($('game-item'),'option',d.name+' #'+d.item);
+    $('game-fields').hidden=!checks.length;
+    if(checks.length)chooseCheck();
+  }catch(e){$('game-note').textContent=e.message;}
+  finally{$('game-refresh').disabled=false;}
+}
+$('game').onclick=()=>{$('game-dialog').showModal();loadChecks();};
+$('game-close').onclick=()=>$('game-dialog').close();
+$('game-dialog').onclose=()=>clearInterval(checkTimer);
+$('game-refresh').onclick=loadChecks;
+$('game-item').onchange=chooseCheck;
+$('game-copy').onclick=async()=>{
+  const field=$('game-code');
+  field.select();
+  try{await navigator.clipboard.writeText(field.value);$('game-copy').textContent='Copied ✓';}
+  catch{$('game-copy').textContent='Press ⌘C';}
+};

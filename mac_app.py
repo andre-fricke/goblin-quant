@@ -306,7 +306,7 @@ def main():
                 raise RuntimeError("Idle sleep assertion failed")
             if delegate.awake.refresh(False) != "Off":
                 raise RuntimeError("Idle sleep release failed")
-            for route in ("/", "/style.css", "/app.js", "/lab.js", "/lab/items", "/api/conservative", "/report"):
+            for route in ("/", "/style.css", "/app.js", "/lab.js", "/lab/items", "/GoblinQuant.zip", "/api/conservative", "/report"):
                 with urlopen(dashboard.url + route, timeout=10) as response:
                     if not response.read():
                         raise RuntimeError(route)

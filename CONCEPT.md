@@ -1,13 +1,13 @@
 # GoblinQuant · Gesamtkonzept
 
-Stand 15.12.2026 · v0.3.9 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
+Stand 15.12.2026 · v0.4.0 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
 
 ## 1. Ziel und Rahmen
 
 GoblinQuant soll in kurzen Sitzungen konkrete Antworten geben. Was lohnt sich jetzt, wie viel darf ich ausgeben, was tue ich nach der Abholung und wie viel Gold habe ich tatsächlich verdient? Ziel sind 5 bis 10 Minuten eigener Aufwand pro Sitzung. Die tatsächliche Dauer wird gemessen.
 
 - Ausschließlich WoW Forever auf dem aktuellen Patch. Ausgangsmarkt EU PvP Horde. Fraktionen, Regelsets und neutrale Märkte bleiben getrennt.
-- Englischer Client, englische Oberfläche und englischer Code. Deutsche Projektdokumentation. Addon GoblinQuant, geplanter Befehl /gq.
+- Englischer Client, englische Oberfläche und englischer Code. Deutsche Projektdokumentation. Addon GoblinQuant, Befehl /gq.
 - Bestätigte Vorgaben sind 100g Startkapital, lokale Ausführung auf dem MacBook M1, optionale spätere Cloud-Migration, manuelle Postabholung und auswählbare Berufe mit Rängen.
 - In der ersten vollständigen Version steht der Wiederverkauf im Mittelpunkt. Spätere Module nutzen dieselben Bestände und Kosten. Kein laufendes LLM erforderlich.
 - Der Wunsch nach optionalem Auto Purchase bleibt dokumentiert. Geplant ist Quick Buy mit bewusster Bestätigung pro Transaktion. Keine simulierten Eingaben oder unbeaufsichtigten Käufe. Batch Posting bereitet die gesamte Liste vor. Die vom Client verlangten Eingaben bleiben beim Spieler.
@@ -103,7 +103,7 @@ Produktionsketten vergleichen direkten Verkauf, Verarbeitung und Entzauberung. B
 
 | Baustein | Verantwortung |
 |---|---|
-Die Marktanalyse läuft mit `GoblinQuant.app` allein. Das separate Lua-Addon ist ab v0.4 geplant. Es entstehen keine laufenden Hostingkosten. Python, SQLite und alle benötigten Bibliotheken werden mitgeliefert. Docker, PostgreSQL, ein separater Companion und ein AWS-Konto entfallen.
+Die Marktanalyse läuft mit `GoblinQuant.app` allein. Das separate Lua-Addon ermöglicht ab v0.4 den manuellen Preisabgleich. Es entstehen keine laufenden Hostingkosten. Python, SQLite und alle benötigten Bibliotheken werden mitgeliefert. Docker, PostgreSQL, ein separater Companion und ein AWS-Konto entfallen.
 
 | Baustein | Verantwortung |
 |---|---|
@@ -186,3 +186,11 @@ Alle Auswertungen beziehen sich auf lokal importierte Daten für WoW Forever EU 
 Für den Vergleich lokaler Uhrzeiten werden mindestens zwei Stunden mit jeweils drei verschiedenen Beobachtungstagen benötigt. Der Einkaufsindikator vergleicht den unteren Median der Angebotspreise, der Verkaufsindikator den entsprechenden Wert bei positivem geschätztem Umsatz. Die Daten belegen keine Abschlüsse zu diesen Preisen. Ab 24 Stunden mit Restbestand wird ein Los als langsamer Verkäufer markiert.
 
 Der Backtest bindet das lokale Archiv schreibgeschützt ein. Eine separate SQLite-Datenbank im Arbeitsspeicher führt alle drei Vergleichsstrategien mit denselben Regeln und wählbarer Mindest-ROI aus. Nur beim Import frische, chronologisch fortschreitende Stände werden zugelassen. Frühere Preise bis zu 30 Tage vor dem gewählten Zeitraum dienen nur der Vorhistorie. Die erste Buchung ist erst im Testzeitraum möglich. Ausgelassene Stunden werden nicht ergänzt. Maßgeblich sind die archivierten Signale des jeweiligen Snapshots. Für Altbestände ohne Signale gibt es keine rückwirkend erfundenen Daten. Das Verfahren ist eine hypothetische Wiederholung mit aktuellen Regeln, keine Validierung anhand realer Verkäufe.
+
+## v0.4.0 · Preisprüfung am AH
+
+Recherche am 15.12.2026. [Everloot](https://everloot.app/changes?region=eu&show=posts&sort=title) meldet 1.60.1.71427 seit 14.12.2026. [Forever-Kompatibilität](https://github.com/daniam-dev/wow-forever-addons/blob/main/docs/compatibility.md) dokumentiert Interface 16001 und Lua 5.1. [OrderBook im Forever-Addon](https://github.com/chromag316/Forged_ForeverAuctionHouse/blob/main/OrderBook.lua) belegt als Referenz die Nutzung von SendSearchQuery, IsThrottledMessageSystemReady, Commodity-Preisfeldern, HasFullCommoditySearchResults und den Ereignissen COMMODITY_SEARCH_RESULTS_UPDATED und COMMODITY_SEARCH_RESULTS_ADDED. Diese Quellen ersetzen keinen eigenen Live-Test. Der persönliche Build wird mit /gq info ermittelt. Es gibt keine Annahme über feste Suchquoten.
+
+Die App liefert das separate Addon aus dem lokalen Paket. Das Dashboard exportiert eine einzelne Commodity aus einer unabhängigen Conservative-Vorschau ohne Bestandsabzug. Das Format GQ1 enthält den Markt eu-2-113, Snapshot, Erstellung und Ablauf in UTC-Sekunden, Item-ID, Menge, Kupferlimit pro Stück und eine Prüfsumme gegen Kopierfehler. Keine Signatur. Höchstens 128 Zeichen, 100000 Stück und 10g Gesamtlimit. Der Code verfällt nach höchstens zehn Minuten und spätestens 90 Minuten nach dem Snapshot.
+
+Das Addon verlangt die Bestätigung des EU-PvP-Horde-Marktes. Die Fraktion wird zusätzlich geprüft, die Region bei vorhandener Funktion. Haus 113 und PvP-Zugehörigkeit werden nicht automatisch nachgewiesen. Eine explizite Betätigung löst genau eine Suche am geöffneten AH aus. Keine automatische Wiederholung. Nur vollständige, passende Antworten innerhalb von zwölf Sekunden zählen. Eigene Mengen werden abgezogen oder bei unklarer Zuordnung die betroffene Stufe ausgelassen. Alle erforderlichen Stufen müssen innerhalb des Limits liegen. Keine Freigabe bei Teilmenge. Eine Meldung gilt höchstens 30 Sekunden und wird bei beobachteter Änderung der Gesamtkosten, höchsten Stufe oder Stufenzahl verworfen. Keine Preisreservierung, kein Kauf und keine Rückbuchung ins Dashboard. Echte Kaufbestätigung, Teilkäufe und Posting bleiben offen.

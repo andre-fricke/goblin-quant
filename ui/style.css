@@ -50,3 +50,9 @@ dialog{max-width:min(440px,93%);padding:25px}dialog::backdrop{background:#0009}h
 .timing{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0;padding:14px 0;border-block:1px solid var(--line);font-size:13px;color:var(--dim)}
 .timing strong{display:block;color:white;font-size:15px;margin-top:3px}
 @media(max-width:600px){#lab{padding:12px}.timing{grid-template-columns:1fr}#lab .stats strong{font-size:15px}#lab .stats div{padding:9px}.labbar{gap:6px}#matches{max-width:80vw}}
+#game-dialog{width:580px;max-width:94vw}
+#game-dialog h2{margin:0}#game-dialog a,#game-price{color:var(--gold)}
+#game-dialog small{margin:7px 0 14px;overflow-wrap:anywhere}
+#game-dialog hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+#game-item{width:100%}#game-code{flex:1;min-width:120px;font:13px monospace}
+#game-expiry,#game-note{font-size:13px;color:var(--dim)}

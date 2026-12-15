@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: GoblinQuant
+## Notes: WoW Forever EU PvP Horde - read-only commodity price checks
+## Version: __VERSION__
+Check.lua
+GoblinQuant.lua
