@@ -4,6 +4,11 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.4.3 · 15.12.2026
+
+- **Connect WoW Forever…** installiert das Addon und pflegt die Beobachtungsliste. Einmalig am EU-PvP-Horde-AH mit `/gq auto` aktivieren. Nur Preisabfragen. Ab 90 Minuten nur Livepreise.
+- **GitHub Sync…** überträgt optional Simulation und gespeicherte AH-Prüfungen getrennt in das private Daten-Repo. [Einrichtung](README.md#automatischer-preisabgleich-und-privater-export-ab-v043).
+
 ## v0.4.2 · 15.12.2026
 
 - **Copy AH list** kopiert bis zu 24 Kandidaten direkt aus dem Dashboard. Neues GQ3-Format. Das separate Addon aus **In-game check** erneut installieren.

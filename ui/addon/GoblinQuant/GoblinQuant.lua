@@ -109,7 +109,7 @@ local function itemInfo(id)
 end
 local function tooltip(row)
     local d=row.deal
-    if not d then return end
+    if not d or d.liveOnly then return end
     GameTooltip:SetOwner(row,"ANCHOR_RIGHT")
     if GameTooltip.SetItemByID then GameTooltip:SetItemByID(d.item)
     else GameTooltip:SetHyperlink("item:"..d.item) end
@@ -173,13 +173,13 @@ local function render()
             row.icon:SetTexture(icon)
             row:Show()
             row.include:SetChecked(not d.excluded)
-            local reason=d.why or d.error or d.state or (q and (q.n==d.qty and "Planned" or "Partial")) or "Ready"
+            local reason=d.liveOnly and d.live and "Live only" or d.why or d.error or d.state or (q and (q.n==d.qty and "Planned" or "Partial")) or "Ready"
             local color=q and (q.n==d.qty and green or yellow) or (d.error and red or yellow)
             local tint=d.live and d.ask and (d.live>d.ask and red or green) or ""
-            local values={name,(q and q.n or "—").." / "..d.qty,gold(d.ask),
+            local values={name,d.liveOnly and "—" or (q and q.n or "—").." / "..d.qty,gold(d.ask),
                 tint..gold(d.live).."|r",gold(d.target),gold(q and q.cost),gold(q and q.profit),
                 q and q.roi and (q.roi.."%") or "—",q and q.hours and (q.hours.."h") or "—",
-                d.risk==0 and green.."Low|r" or yellow.."High|r",color..reason.."|r"}
+                d.liveOnly and "—" or d.risk==0 and green.."Low|r" or yellow.."High|r",color..reason.."|r"}
             for j,cell in ipairs(row.cells) do cell:SetText(values[j]) end
         else
             row:Hide()
@@ -189,10 +189,55 @@ local function render()
 end
 prev:SetScript("OnClick",function() page=page-1 render() end)
 nextPage:SetScript("OnClick",function() page=page+1 render() end)
+local automatic,opened,pending
+local function location()
+    if not (GetCurrentRegion and GetCurrentRegion()==3 and UnitFactionGroup("player")=="Horde"
+        and GetRealmName and GetRealZoneText and AuctionHouseFrame and AuctionHouseFrame:IsShown()) then return end
+    local zone,realm=GetRealZoneText(),GetRealmName()
+    if realm and realm~="" and (zone=="Thunder Bluff" or zone=="Orgrimmar" or zone=="Undercity") then
+        return realm
+    end
+end
+local function watch()
+    local t,now=G.referenceStamp,clock()
+    if not t or not now or t>now or not G.referenceCode or not G.referenceCode:find("^GQ3:eu%-2%-113:"..t..":") then return nil,"Waiting for a watchlist. Log in again after a Mac import." end
+    local data,err=G.list(G.referenceCode,t)
+    if not data then return nil,err end
+    for _,d in ipairs(data) do
+        d.expires=t+5400
+        if now>=d.expires then
+            d.target,d.ask,d.rate,d.risk,d.cap,d.qty,d.expires=nil,nil,nil,nil,1,1,now+600
+            d.liveOnly=true
+        end
+    end
+    return data
+end
+local function record(budget)
+    if not scan or not scan.done or not scan.source or clock()>=scan.untilTime then return end
+    local rows={table.concat({"AH1","eu-2-113",scan.source,scan.completed,mode,budget,
+        settings.reserve,settings.limit,settings.risky,settings.roi,settings.fee,#list},":")}
+    for _,d in ipairs(list) do
+        local q=d.quote or {}
+        local state=d.excluded and 1 or d.error=="Timeout" and 2 or not d.book and 3
+            or not d.live and 4 or d.liveOnly and 5 or q.n and 6 or 7
+        rows[#rows+1]=table.concat({d.item,d.at or 0,d.ask or 0,d.live or 0,d.target or 0,
+            q.n or 0,q.cost or 0,q.profit or 0,q.hours or 0,state},":")
+    end
+    if type(GoblinQuantScans)~="table" then GoblinQuantScans={} end
+    local log=GoblinQuantScans
+    if not scan.saved then
+        if #log>=30 then table.remove(log,1) end
+        log[#log+1]=""
+        scan.saved=true
+    end
+    log[#log]=table.concat(rows,",")
+end
 local function recalculate()
     if not settings then return end
+    if automatic and list[1] and clock()>=list[1].expires then list={} scan=nil end
     local goldBudget=mode==0 and (balance() or 0) or mode*10000
     local a=G.allocate(list,goldBudget,settings)
+    record(goldBudget)
     for i,v in ipairs(modes) do
         budgets[i]:SetText((v==mode and green or "")..(v==0 and "Character" or v.."g").."|r")
     end
@@ -239,6 +284,7 @@ local function reset(msg)
     render()
 end
 local function changed()
+    automatic,pending=false,nil
     local data,err=G.list(edit:GetText(),clock())
     list,page=data or {},1
     confirm:SetChecked(false)
@@ -256,9 +302,11 @@ local function market()
 end
 local function valid()
     if not scan then return false end
-    if not market() then reset("Open the AH and confirm EU PvP Horde.") return false end
+    if not market() or (automatic and (not GoblinQuantAuto or location()~=GoblinQuantAuto)) then reset("Open the AH and confirm EU PvP Horde.") return false end
     if mode==0 and balance()~=scan.gold then reset("Character gold changed. Check again.") return false end
-    if clock()>=list[1].expires or clock()>=scan.untilTime then reset("Check expired. Check again.") return false end
+    if clock()>=list[1].expires or clock()>=scan.untilTime then
+        if automatic and clock()>=list[1].expires then list={} end
+        reset("Check expired. Check again.") return false end
     return true
 end
 local function finishRow(book,err,solo)
@@ -273,6 +321,7 @@ local function finishRow(book,err,solo)
     if done then
         button:SetText("Check again")
         scan.done=true
+        scan.completed=clock()
         scan.untilTime=math.min(scan.untilTime,clock()+30)
     end
     status:SetText((done and "Checked " or "Checking… ")..(scan.index-1).." / "..#list.."    •    Sequential estimates. Hover for quote age.")
@@ -305,20 +354,44 @@ local function advance()
     local ok,sent=pcall(ah.SendSearchQuery,key,{{sortOrder=order,reverseSort=false}},false)
     if not ok or sent==false then reset("Search unavailable. Try again at the AH.") end
 end
-button:SetScript("OnClick",function()
+local function start()
     if scan and not scan.done then reset("Stopped.") return end
     edit:ClearFocus()
-    local data,err=G.list(edit:GetText(),clock())
+    local data,err
+    if automatic then data,err=watch() else data,err=G.list(edit:GetText(),clock()) end
     if not data then reset(err) return end
+    if automatic then
+        for _,d in ipairs(data) do
+            if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID,d.item) end
+        end
+    end
     if diagnostic()~="Commodity API detected" then reset(diagnostic()) return end
-    if not market() then reset("Open the AH and confirm EU PvP Horde.") return end
-    for i,d in ipairs(data) do d.excluded=list[i] and list[i].excluded end
+    if not market() or (automatic and (not GoblinQuantAuto or location()~=GoblinQuantAuto)) then reset("Open the AH and confirm EU PvP Horde.") return end
+    for i,d in ipairs(data) do d.excluded=list[i] and list[i].item==d.item and list[i].excluded end
     list,page=data,1
     reset("Checking live prices…")
     scan={gold=balance(),spent=0,profit=0,index=1,nextAt=0,deadline=GetTime()+12,untilTime=data[1].expires}
+    scan.source=automatic and G.referenceStamp or tonumber(edit:GetText():match("^%s*GQ3:eu%-2%-113:(%d+)") or "")
+    if automatic then
+        client:SetText("Watchlist age "..math.floor((clock()-G.referenceStamp)/60).." min   /   "..
+            (data[1].liveOnly and "Live prices only. Log in again for new targets." or "Auto check enabled"))
+    end
     button:SetText("Stop")
     advance()
-end)
+end
+button:SetScript("OnClick",start)
+local function autoStart()
+    if not GoblinQuantAuto or location()~=GoblinQuantAuto then return end
+    settings=G.settings(GoblinQuantSettings) and GoblinQuantSettings or G.defaults
+    setFields(settings)
+    edit:SetText("")
+    automatic=true
+    list={}
+    reset("Loading watchlist…")
+    confirm:SetChecked(true)
+    frame:Show()
+    start()
+end
 local function read(d)
     local ah=C_AuctionHouse
     if not ah.HasFullCommoditySearchResults(d.item) then return nil,"Incomplete" end
@@ -334,7 +407,16 @@ local function read(d)
     return book,err,solo and solo.n or 0
 end
 frame:SetScript("OnEvent",function(_,event,id)
-    if event=="AUCTION_HOUSE_CLOSED" then confirm:SetChecked(false) reset("Auction house closed.") return end
+    if event=="AUCTION_HOUSE_SHOW" then
+        if not opened and GoblinQuantAuto and C_Timer and C_Timer.After then
+            local ticket={}
+            pending=ticket
+            C_Timer.After(1,function() if pending==ticket then pending=nil autoStart() end end)
+        end
+        opened=true
+        return
+    end
+    if event=="AUCTION_HOUSE_CLOSED" then opened,pending=false,nil confirm:SetChecked(false) reset("Auction house closed.") return end
     if event=="ITEM_DATA_LOAD_RESULT" then
         if frame:IsShown() then
             for _,d in ipairs(list) do if d.item==id then render() break end end
@@ -367,14 +449,34 @@ end)
 local elapsed=0
 frame:SetScript("OnUpdate",function(_,dt)
     elapsed=elapsed+dt
+    if automatic and not scan and list[1] and clock()>=list[1].expires then
+        list={}
+        reset("Watchlist expired. Check again for live prices.")
+    end
     if scan and elapsed>=0.2 then elapsed=0 advance() end
 end)
 frame:SetScript("OnHide",function() reset() confirm:SetChecked(false) edit:ClearFocus() end)
-for _,event in ipairs({"AUCTION_HOUSE_CLOSED","COMMODITY_SEARCH_RESULTS_UPDATED","COMMODITY_SEARCH_RESULTS_ADDED","ITEM_DATA_LOAD_RESULT","PLAYER_MONEY"}) do
+for _,event in ipairs({"AUCTION_HOUSE_SHOW","AUCTION_HOUSE_CLOSED","COMMODITY_SEARCH_RESULTS_UPDATED","COMMODITY_SEARCH_RESULTS_ADDED","ITEM_DATA_LOAD_RESULT","PLAYER_MONEY"}) do
     pcall(frame.RegisterEvent,frame,event)
 end
 SLASH_GOBLINQUANT1="/gq"
 SlashCmdList.GOBLINQUANT=function(msg)
+    pending=nil
+    if msg=="off" then
+        GoblinQuantAuto=nil
+        frame:Hide()
+        print("GoblinQuant auto check off.")
+        return
+    end
+    if msg=="auto" then
+        local realm=location()
+        if not realm then print("Open the EU PvP Horde AH in Thunder Bluff, Orgrimmar or Undercity.") return end
+        GoblinQuantAuto=realm
+        opened=true
+        print("GoblinQuant auto check enabled for EU PvP Horde on "..realm..". Use /gq off to disable.")
+        autoStart()
+        return
+    end
     local info=version.."."..build.." / "..interface.." / "..diagnostic()
     if msg=="info" then print("GoblinQuant __VERSION__ / "..info) return end
     client:SetText(info)

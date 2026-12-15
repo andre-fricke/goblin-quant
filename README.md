@@ -2,7 +2,7 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.4.2** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.4.3** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
 
 ## Installation auf Apple Silicon
 
@@ -13,7 +13,17 @@ Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 3. Die App starten. Sie öffnet das lokale Dashboard im Standardbrowser. Über **GQ → Open Dashboard** lässt es sich erneut öffnen. **Start at Login** ist optional. Der Login-Start kann eine Freigabe in den Systemeinstellungen erfordern.
 4. **Auto paper trading · All portfolios** zeigt an, dass alle Depots aktiv sind. Nach dem ersten frischen Snapshot erscheinen die simulierten Käufe direkt unter **Positions**. Der Browser darf geschlossen werden. Der Mac muss wach sein und GQ muss laufen.
 
-### Preisabgleich in WoW Forever
+### Automatischer Preisabgleich und privater Export ab v0.4.3
+
+1. WoW schließen. **GQ → Connect WoW Forever…** öffnen und den echten Ordner `_forever_` wählen. Die App installiert und aktualisiert das Addon. **Watchlist ready** abwarten.
+2. Optional einen [Fine-grained Token](https://github.com/settings/personal-access-tokens/new) erstellen. Unter **Only select repositories** ausschließlich das private Daten-Repo **goblin-quant-data** auswählen. **Contents → Read and write** setzen. Token ausschließlich in **GQ → GitHub Sync…** eingeben. Die App nutzt den macOS-Schlüsselbund. Bei Ablauf einen neuen Token eintragen.
+3. Im englischen WoW Forever einmal am normalen EU-PvP-Horde-AH in Thunder Bluff, Orgrimmar oder Undercity mit `/gq auto` den Realm bestätigen. Das startet die erste Abfrage und aktiviert den Start bei weiteren Besuchen. Mit `/gq off` abschalten. Keine Käufe.
+
+Neue Listen werden beim Login oder Reload geladen. Nach 90 Minuten bleiben nur Livepreise. Ein regulärer Logout oder freiwilliges `/reload` schreibt bis zu 30 abgeschlossene Listenprüfungen. Der Mac prüft die Datei etwa alle zehn Sekunden. Bei mehreren Account-Dateien pausiert der AH-Export. Ein Absturz vor dem Speichern kann Ergebnisse kosten.
+
+Die Simulation wird pro Marktstand in **simulation.txt** exportiert, die gespeicherten Scans in **auction-house.json**. Bei aktiviertem Sync liegen Kopien neben der lokalen Datenbank. Beide Berichte enthalten Beträge in Kupfer oder als Gold, Silber und Kupfer. Git speichert ältere Stände. Das Repo muss privat bleiben. **GitHub Sync… → Disconnect** beendet Uploads und entfernt den Schlüssel lokal. Die Berichte bleiben erhalten. **Connect WoW Forever… → Disconnect** beendet die Ordnerüberwachung. Das Addon bleibt installiert.
+
+### Manueller Preisabgleich als Alternative
 
 1. Im Dashboard **In-game check → Download GoblinQuant addon** wählen. Das ZIP enthält den Ordner GoblinQuant. Diesen bei beendetem Spiel in den WoW-Ordner unter `_forever_/Interface/AddOns/` entpacken. Das Ergebnis muss `_forever_/Interface/AddOns/GoblinQuant/GoblinQuant.toc` sein. Mac-App und Addon werden getrennt installiert. Bei neuen Addon-Versionen den Download wiederholen.
 2. Im englischen WoW-Forever-Client mit einem Horde-Charakter auf EU PvP anmelden. Mit `/gq info` Build, Interface und erkannte Funktionen prüfen. Das normale Horde-AH öffnen. Keine neutrale Auktion verwenden.

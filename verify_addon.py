@@ -195,5 +195,61 @@ click()
 panel.scripts.OnEvent(panel,"AUCTION_HOUSE_CLOSED")
 check("closed")
 assert(not confirm:GetChecked())
+GoblinQuantScans={}
+G.referenceStamp=1800000000
+G.referenceCode=plan
+function GetRealmName() return realm or "PvP" end
+function GetRealZoneText() return zone or "Thunder Bluff" end
+C_Timer={After=function(_,fn) fn() end}
+local function event(key) panel.scripts.OnEvent(panel,"AUCTION_HOUSE_"..key) end
+local n=requests
+zone="Booty Bay"
+SlashCmdList.GOBLINQUANT("auto")
+assert(not GoblinQuantAuto and requests==n)
+zone=nil
+now=1800000601
+SlashCmdList.GOBLINQUANT("auto")
+assert(requests==n+1)
+event("SHOW")
+assert(requests==n+1)
+rows={{quantity=133,unitPrice=730}}
+update(6889)
+tick(1)
+rows=mixed
+update(3712)
+check("Checked 2 / 2")
+assert(#GoblinQuantScans==1)
+buttons["100g"].scripts.OnClick()
+assert(#GoblinQuantScans==1)
+event("CLOSED")
+realm="Other"
+event("SHOW")
+event("CLOSED")
+realm=nil
+zone="Booty Bay"
+event("SHOW")
+event("CLOSED")
+zone=nil
+assert(requests==n+2)
+now=1800005400
+event("SHOW")
+check("Live prices only")
+update(6889)
+tick(1)
+update(3712)
+assert(#GoblinQuantScans==2)
+check("Allocated 0g 00s 00c")
+event("CLOSED")
+SlashCmdList.GOBLINQUANT("off")
+event("SHOW")
+assert(requests==n+4)
 """)
 print("Packaged Lua 5.1 list, budget and price-check tests passed")
+
+from unittest.mock import patch
+from exchange import parse_scan
+
+with patch("exchange.time.time",return_value=1800005500):
+    fresh, stale = [parse_scan(lua.globals().GoblinQuantScans[i]) for i in (1,2)]
+    assert fresh["modeGold"]==100 and fresh["items"][0]["estimatedProfit"]>0
+    assert stale["items"][0]["live"] and not stale["items"][0]["target"]

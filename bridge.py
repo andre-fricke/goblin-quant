@@ -14,7 +14,7 @@ def archive():
     folder = Path(__file__).with_name("ui") / "addon" / "GoblinQuant"
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w", zipfile.ZIP_DEFLATED) as out:
-        for name in ("GoblinQuant.toc", "Check.lua", "GoblinQuant.lua"):
+        for name in ("GoblinQuant.toc", "Check.lua","References.lua", "GoblinQuant.lua"):
             body = (folder/name).read_bytes().replace(b"__VERSION__", g.VERSION.encode("ascii"))
             out.writestr("GoblinQuant/"+name, body)
     return data.getvalue()

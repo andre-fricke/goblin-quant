@@ -17,6 +17,8 @@ import ServiceManagement as sm
 import certifi
 import objc
 import updater
+import exchange
+import credentials
 
 import goblinquant as g
 from dashboard import Dashboard, DEFAULT_PORT, parse_port, saved_port
@@ -46,17 +48,26 @@ class GoblinQuantMenu(Foundation.NSObject):
         self.updating = self.prompting = False
         self.available = None
         self.next_update = 0
+        self.exchange = exchange.Exchange()
+        self.sync_results = queue.SimpleQueue()
+        self.sync_busy = self.configuring = False
         menu = kit.NSMenu.alloc().init()
         menu.setAutoenablesItems_(False)
         for title, action in [("GoblinQuant", None), ("Open Dashboard", "open:"),
                               ("Dashboard Port…", "dashboardPort:"),
+                              ("Connect WoW Forever…","connectWoW:"),
+                              ("GitHub Sync…","githubSync:"),
                               ("Copy Report", "copyReport:"), ("Check for Updates…", "update:"),
                               ("Keep Mac Awake", "toggleAwake:"),
                               ("Start at Login", "login:"), ("Quit GoblinQuant", "quit:")]:
             entry = menu.addItemWithTitle_action_keyEquivalent_(title, action, "")
             if action:
                 entry.setTarget_(self)
-            if action == "login:":
+            if action == "connectWoW:":
+                self.wow_entry = entry
+            elif action == "githubSync:":
+                self.github_entry = entry
+            elif action == "login:":
                 self.login_entry = entry
             elif action == "dashboardPort:":
                 self.port_entry = entry
@@ -76,6 +87,98 @@ class GoblinQuantMenu(Foundation.NSObject):
 
         self.update_timer = Foundation.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
             1.0, self, "checkResults:", None, True)
+
+    @objc.python_method
+    def syncFiles(self):
+        if self.sync_busy or self.configuring or "--smoke-test" in sys.argv:
+            return
+        root = self.preferences.stringForKey_("ForeverRoot")
+        secret = credentials.token if self.preferences.boolForKey_("PrivateSync") else None
+        if not root and not secret:
+            self.wow_entry.setTitle_("Connect WoW Forever… · Off")
+            self.github_entry.setTitle_("GitHub Sync… · Off")
+            return
+        self.sync_busy = True
+        self.wow_entry.setEnabled_(False)
+        self.github_entry.setEnabled_(False)
+
+        def background():
+            try:
+                result = self.exchange.run(self.dashboard.path, root, secret)
+            except Exception:
+                result = ("Check market database", "Waiting")
+            self.sync_results.put(result)
+
+        threading.Thread(target=background, daemon=True).start()
+
+    @objc.python_method
+    def configuration(self, title, detail, action, field=None):
+        box = kit.NSAlert.alloc().init()
+        box.setMessageText_(title)
+        box.setInformativeText_(detail)
+        for label in (action, "Cancel", "Disconnect"):
+            box.addButtonWithTitle_(label)
+        if field is not None:
+            box.setAccessoryView_(field)
+            box.window().setInitialFirstResponder_(field)
+        kit.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+        return box.runModal() - kit.NSAlertFirstButtonReturn
+
+    def connectWoW_(self, sender):
+        self.configuring = True
+        try:
+            choice = self.configuration("Connect WoW Forever",
+                "Close WoW first. Install and maintain the GoblinQuant addon in _forever_. "
+                "Read saved price checks from one account. After Watchlist ready, log in "
+                "and run /gq auto once at the EU PvP Horde AH. Disable in game with /gq off.",
+                "Choose Folder…")
+            if choice == 2:
+                self.preferences.removeObjectForKey_("ForeverRoot")
+            elif choice == 0:
+                panel = kit.NSOpenPanel.openPanel()
+                panel.setCanChooseDirectories_(True)
+                panel.setCanChooseFiles_(False)
+                panel.setAllowsMultipleSelection_(False)
+                if panel.runModal() != kit.NSModalResponseOK:
+                    return
+                target = exchange.folder(Path(panel.URL().path()).resolve())
+                exchange.install(target)
+                self.preferences.setObject_forKey_(str(target.parents[2]), "ForeverRoot")
+        except (OSError,exchange.Blocked) as exc:
+            self.alert("Cannot connect", str(exc))
+        finally:
+            self.configuring = False
+            self.exchange = exchange.Exchange()
+            self.syncFiles()
+
+    def githubSync_(self, sender):
+        self.configuring = True
+        try:
+            field = kit.NSSecureTextField.alloc().initWithFrame_(((0,0),(340,24)))
+            field.setPlaceholderString_("Fine-grained GitHub token")
+            choice = self.configuration("GitHub Sync · "+exchange.REPO,
+                "Upload simulation.txt and auction-house.json to this private repository. "
+                "Includes budgets, price checks and estimates. Git retains prior versions. "
+                "Use a token for this repository only with Contents read and write. "
+                "Store it in Keychain. Disconnect removes it locally and stops uploads.",
+                "Enable Sync",field)
+            if choice == 2:
+                self.preferences.setBool_forKey_(False, "PrivateSync")
+                credentials.token("")
+            elif choice == 0:
+                value = str(field.stringValue()).strip()
+                field.setStringValue_("")
+                if not value.startswith("github_pat_") or not value.isascii() or not value.isprintable():
+                    self.alert("Token required", "Use a fine-grained GitHub token.")
+                    return
+                credentials.token(value)
+                self.preferences.setBool_forKey_(True, "PrivateSync")
+        except exchange.Blocked as exc:
+            self.alert("Keychain error", str(exc))
+        finally:
+            self.configuring = False
+            self.exchange = exchange.Exchange()
+            self.syncFiles()
 
     def toggleAwake_(self, sender):
         self.keep_enabled = not self.keep_enabled
@@ -102,6 +205,7 @@ class GoblinQuantMenu(Foundation.NSObject):
             check = datetime.fromtimestamp(state.next_check / 1000).strftime("%H:%M")
             text = "Next check " + check if state.next_check else "Starting…"
         self.info.setTitle_(text)
+        self.syncFiles()
 
     @objc.python_method
     def showPort(self):
@@ -234,6 +338,13 @@ class GoblinQuantMenu(Foundation.NSObject):
             self.worker("install", lambda: updater.prepare(release, updater.install_location(sys.executable)))
 
     def checkResults_(self, sender):
+        if not self.sync_results.empty():
+            local, remote = self.sync_results.get_nowait()
+            self.sync_busy = False
+            self.wow_entry.setEnabled_(True)
+            self.github_entry.setEnabled_(True)
+            self.wow_entry.setTitle_("Connect WoW Forever… · "+local)
+            self.github_entry.setTitle_("GitHub Sync… · "+remote)
         if self.prompting:
             return
         if not self.updating and time.time() >= self.next_update:

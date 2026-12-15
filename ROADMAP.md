@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 15.12.2026. v0.4.2 vergleicht reale und virtuelle Budgets. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 15.12.2026. v0.4.3 verbindet Addon und private GitHub-Berichte. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
@@ -25,7 +25,8 @@ Parallel zur Weiterentwicklung etwa eine Woche lang simulieren und testen. Das i
 - [x] **v0.4.1 – Listenabgleich.** 74 Python-Tests und Lua-5.1-Prüfung mit simulierten Preisstufen, Goldwechsel und Zeitüberschreitung bestanden. Browserexport für Einzelitem und Liste getestet. Mehrfachabfragen, Tooltips und Darstellung im Spiel noch offen.
 - [x] **v0.4.2 – Budgetvergleich.** Elf Abfragen in v0.4.1 auf dem Forever-Client per Screenshot bestätigt. 77 Python-Tests, Chromium für Listenexport und Lua 5.1 mit simulierten Preisstufen, Limits, Ausschlüssen und Budgetwechseln bestanden. Neue Darstellung und gespeicherte Einstellungen müssen noch im Spiel geprüft werden.
 - [x] **Machbarkeitsprüfung Datenaustausch.** Quellen und Ablauf GQ3 geprüft. Lua-5.1-Test für frische und 85 Minuten alte Daten. Listenlauf 24/24 im Nutzer-Screenshot. Keine neue App-Version.
-- [ ] **Prototyp Datenaustausch.** Login-Datei und gespeicherten Scanverlauf auf Build 1.60.1.71427 prüfen. Bei altem Stand nur Livepreise anzeigen. Automatischen Start mit Auctionator und Marktprüfung testen. Optionalen Berichtsordner getrennt von WoW einrichten und Lesbarkeit im Chat verifizieren.
+- [x] **v0.4.3 – Datenaustausch.** 82 Python-Tests und Lua 5.1 mit simuliertem Build 1.60.1.71427, Interface 16001. Doppelte Ereignisse, falscher Realm, neutrale Zone, alte Referenzen, Scanimport, privates Uploadziel und unveränderte Daten geprüft. Private README über GitHub geschrieben und gelesen.
+- [ ] **Praxistest.** Auf dem Mac Schlüsselbund, beide Uploads und Lesbarkeit im Chat prüfen. Im Spiel den Start mit Auctionator, Zonenprüfung und das tatsächliche SavedVariables-Format nach Logout prüfen. Bisher live bestätigt ist der Listenlauf in v0.4.2.
 - [ ] **Ingame-Abnahme vor Handelsfunktionen.** Tatsächlichen Build und Markt prüfen, vollständige Stufen, Eigenangebote, Wartezeiten und Preisänderungen am AH abgleichen. Nur bestätigte spätere Ausführungen verbuchen.
 - [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.
