@@ -2,7 +2,7 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.3.4** bietet Updates über das GQ-Menü und simuliert standardmäßig in beiden Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
+**v0.3.5** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Ein WoW-Addon ist für diese Version nicht erforderlich. Alle Buchungen sind Simulationen.
 
 ## Installation auf Apple Silicon
 
@@ -11,13 +11,13 @@ Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 1. Die ZIP über den Download-Link laden. Eine GitHub-Anmeldung ist nicht erforderlich.
 2. `GoblinQuant-arm64.zip` entpacken. Die Datei `GoblinQuant.app` nach **Applications** verschieben. Vor einem Update den alten Prozess über **GQ → Quit GoblinQuant** beenden und die geschlossene Datenbank sichern.
 3. Die App starten. Sie öffnet das lokale Dashboard im Standardbrowser. Über **GQ → Open Dashboard** lässt es sich erneut öffnen. **Start at Login** ist optional. Der Login-Start kann eine Freigabe in den Systemeinstellungen erfordern.
-4. **Auto paper trading · Both portfolios** zeigt an, dass beide Depots aktiv sind. Nach dem ersten frischen Snapshot erscheinen die simulierten Käufe direkt unter **Positions**. Der Browser darf geschlossen werden. Der Mac muss wach sein und GQ muss laufen.
+4. **Auto paper trading · All portfolios** zeigt an, dass alle Depots aktiv sind. Nach dem ersten frischen Snapshot erscheinen die simulierten Käufe direkt unter **Positions**. Der Browser darf geschlossen werden. Der Mac muss wach sein und GQ muss laufen.
 
-### Beide Depots mit einem Klick auswerten
+### Alle Depots mit einem Klick auswerten
 
 **GQ → Copy Report** kopiert den Bericht direkt über die Menüleiste. Das funktioniert auch bei geschlossenem Dashboard. Alternativ im Dashboard **Copy Report** anklicken. Wenn der Browser die Zwischenablage blockiert, erscheint der markierte Text zum Kopieren mit **⌘C**. Mit **⌘V** kannst du ihn in einen Chat oder einen Texteditor einfügen. Die App verschickt den Bericht nicht.
 
-Der Bericht enthält die gespeicherten Werte beider Depots unabhängig von Suchfilter und Ansicht. Er zeigt Marktstand und Datenlücken, offene und verkaufte Mengen je Einkauf, Einstand, Ziel, letzten Angebotspreis, Nettoerlös, realisierten Gewinn und die letzten 168 automatischen Läufe je Depot. Detailpreise sind in Kupfer, Zeitangaben in UTC. Der Verlauf zählt Teilverkäufe als einzelne Buchungen. Noch ausstehende Bestätigungen und hypothetische Verkäufe aus der Vorschau sind ausgeschlossen.
+Der Bericht enthält die gespeicherten Werte aller Depots unabhängig von Suchfilter und Ansicht. Er zeigt Marktstand und Datenlücken, offene und verkaufte Mengen je Einkauf, Einstand, Ziel, letzten Angebotspreis, Nettoerlös, realisierten Gewinn und die letzten 168 automatischen Läufe je Depot. Detailpreise sind in Kupfer, Zeitangaben in UTC. Der Verlauf zählt Teilverkäufe als einzelne Buchungen. Noch ausstehende Bestätigungen und hypothetische Verkäufe aus der Vorschau sind ausgeschlossen.
 
 ### Updates ab v0.3.3
 
@@ -30,10 +30,11 @@ Von v0.3.2 und älter einmalig wie oben aktualisieren. Installiere die Anwendung
 
 ### Simulation steuern und vergleichen
 
-- **Pause both** stoppt die automatischen Buchungen. Der Import läuft weiter. Die Einstellung bleibt nach Neustart erhalten. **Start both** verarbeitet einen noch offenen frischen Stand sofort. Die Depotwahl steuert nur die Ansicht.
-- **Conservative** und **Optimistic** starten mit je 100g. Bereits gespeicherte Positionen bleiben beim Update erhalten. Oben stehen realisierter Gewinn, gebundener Einstand und die Anzahl überfälliger Positionen je Depot. Bei unterschiedlichen Startzeitpunkten sind die Ergebnisse nur eingeschränkt vergleichbar.
-- **History** zeigt die letzten 168 automatischen Durchläufe pro Depot mit Käufen, Teilverkäufen, Bargeld, gebundenem Kapital und kumuliertem Gewinn. Ältere manuelle Buchungen fließen in die Salden ein. Ein Gewinn aus Verkäufen sagt wenig über den Restbestand aus. Überfällige Ware bleibt nach 72 Stunden als **REVIEW** gebunden.
-- Im manuellen Modus speichert **Review simulation → Save simulation** den gesamten Vorschlag des ausgewählten Depots einschließlich ausgefilterter Zeilen. Die Vorschau kann noch nicht verbuchte Verkäufe enthalten. Der Vergleich oben zeigt gespeicherte Salden.
+- **Pause all** stoppt die automatischen Buchungen. Der Import läuft weiter. Die Einstellung bleibt nach Neustart erhalten. **Start all** verarbeitet einen noch offenen frischen Stand sofort. Die Depotwahl steuert nur die Ansicht.
+- **7-day comparison** startet mit dem nächsten frischen, noch unverarbeiteten Marktstand. Adaptive, Conservative und Optimistic erhalten jeweils 100g und 20g Reserve innerhalb dieses Betrags. Der erste Stand nach mindestens 168 abgedeckten Stunden bleibt sichtbar. Lücken verlängern den Test. Die Simulation läuft danach unbegrenzt weiter.
+- **Original portfolios** enthält die bisherigen beiden Depots samt Verlauf. Nur dort lässt sich bei pausierter Automatik über **Review simulation → Save simulation** eine manuelle Buchung bestätigen. Dabei werden auch ausgefilterte Vorschläge übernommen.
+- **Item P&L** zeigt realisierte und offene Ergebnisse pro Einkauf. **History** zeigt die letzten 168 automatischen Läufe je Depot. Die Kurven zeigen das geschätzte Vermögen über maximal sieben Tage. Fehlende Preise ergeben n/a. Die Haltedauer ist nach eingesetztem Kapital gewichtet.
+- Adaptive braucht sechs lokale Preise aus den vorigen acht Stunden. Nach 24 Stunden sinkt das Ziel bei Bedarf bis zum Einstand inklusive Gebühren. Nach 72 Stunden sind Verluste möglich. Ohne Umsatz bleibt Kapital gebunden. Bei den anderen Strategien bleiben überfällige Positionen als **REVIEW** im Bestand.
 - Beim Fortsetzen werden für bestehende Positionen auch beobachtete Verkaufsmöglichkeiten während der Pause innerhalb der 72 Stunden ausgewertet. Neue Käufe entstehen nur zum jüngsten frischen Stand. Die App erfindet keine fehlenden Stunden.
 
 Zielsystem ist ein Mac mit Apple Silicon ab macOS 13. Das Paket ist lokal signiert (Ad-hoc) und nicht von Apple notarisiert. macOS kann den Start blockieren. Python, SQLite und die Oberfläche liegen im Paket. Docker, getrennte Datenbankdienste und Cloud-Konten sind nicht erforderlich.

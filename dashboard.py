@@ -15,7 +15,7 @@ import paper_report
 ASSETS = Path(__file__).with_name("ui")
 ROUTES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
           "/app.js": ("app.js", "text/javascript")}
-SCENARIOS = trading.SCENARIOS
+SCENARIOS = trading.SCENARIOS + trading.TRIAL
 
 
 def clock():
@@ -110,7 +110,7 @@ class Dashboard:
             version = trading.preview_id(result, scenario)
             applied = None
             if confirm is not None:
-                if trading.automatic(db, g.MARKET) or confirm != version or not (result["deals"] or result["sales"]):
+                if scenario in trading.TRIAL or trading.automatic(db, g.MARKET) or confirm != version or not (result["deals"] or result["sales"]):
                     raise Changed()
                 applied = trading.run(db, g.MARKET, now, g.STALE_AFTER, True, scenario,
                                       expected=version)

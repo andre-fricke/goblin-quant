@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const gold = c => {
+  if(c==null)return 'n/a';
   const x = Math.abs(c);
   return (c < 0 ? '−' : '') + Math.floor(x/10000)+'g '+Math.floor(x%10000/100)+'s '+x%100+'c';
 };
@@ -11,26 +12,65 @@ const notice = s => { $('notice').textContent=s; $('notice').hidden=!s; };
 function add(parent,tag,text,cls=''){
   const el=document.createElement(tag); el.textContent=text; el.className=cls; parent.append(el); return el;
 }
+const strategies=[['adaptive','Adaptive','#73deae'],['week-conservative','Conservative','#8fbdff'],['week-optimistic','Optimistic¹','#ffcc74']];
+function chart(history){
+  const c=$('chart'), w=c.clientWidth,h=c.clientHeight,scale=window.devicePixelRatio||1;
+  c.width=w*scale;c.height=h*scale;
+  const g=c.getContext('2d');g.scale(scale,scale);g.font='11px sans-serif';g.fillStyle='#a1b1b5';
+  if(!history.length){g.fillText('Waiting for the first shared snapshot…',10,65);return;}
+  const end=history[0].stamp, rows=history.filter(d=>end-d.stamp<=168*3600000).reverse();
+  const start=rows[0].stamp;
+  const values=rows.filter(d=>d.equity!=null).map(d=>d.equity/10000);
+  const lo=Math.min(99,...values),hi=Math.max(101,...values);
+  const x=t=>58+(w-68)*(t-start)/Math.max(1,end-start);
+  const y=v=>10+(h-40)*(hi-v)/(hi-lo);
+  for(const v of [hi,(hi+lo)/2,lo]){
+    g.fillText(v.toFixed(2)+'g',0,y(v)+4);g.strokeStyle='#314145';
+    g.beginPath();g.moveTo(58,y(v));g.lineTo(w-10,y(v));g.stroke();
+  }
+  g.fillText(time(start),58,h-6);
+  if(end>start)g.fillText(time(end),w-86,h-6);
+  for(const [key,,color] of strategies){
+    g.strokeStyle=g.fillStyle=color;g.lineWidth=2;
+    let prev=null;
+    for(const d of rows.filter(d=>d.scenario===key)){
+      if(d.equity==null){prev=null;continue;}
+      const a=x(d.stamp),b=y(d.equity/10000);
+      if(prev && d.stamp-prev.stamp<5400000){
+        g.beginPath();g.moveTo(x(prev.stamp),y(prev.equity/10000));g.lineTo(a,b);g.stroke();
+      }
+      g.beginPath();g.arc(a,b,d.stamp===end?3:1.3,0,Math.PI*2);g.fill();prev=d;
+    }
+  }
+}
+window.addEventListener('resize',()=>{if(model)chart(model.automation.trial.history);});
 function render(){
   if(!model) return;
   const {preview:p,market:m,automation:a}=model;
   const auto=a.enabled;
-  const current=a.accounts[$('scenario').value];
-  $('mode').textContent=auto?'● Auto paper trading · Both portfolios':'Auto paper trading paused · Manual mode';
+  const trial=a.trial, key=$('scenario').value, test=!!trial.accounts[key];
+  const current=test?trial.accounts[key]:a.accounts[key];
+  $('mode').textContent=auto?'● Auto paper trading · All portfolios':'Auto paused · Manual trades in original portfolios only';
   $('mode').className=auto?'up':'warn';
   $('last').textContent=(a.last?'Last run '+time(a.last):'No automatic runs yet')+
-    (auto?' · Runs on fresh hourly snapshots, even with this tab closed.':' · Market imports continue.');
-  $('toggle').textContent=auto?'Pause both':'Start both';
+    (auto?' · Runs on fresh hourly snapshots with the app open.':' · Market imports continue.');
+  $('toggle').textContent=auto?'Pause all':'Start all';
   $('toggle').disabled=busy;
+  $('progress').textContent=trial.start?'7-day comparison · From '+time(trial.start)+' · '+trial.hours+'h covered · '+trial.missing+'h missing · '+
+    (trial.milestone?'Minimum reached on '+time(trial.milestone)+' · Simulation continues':(168-trial.hours)+'h remaining'):'7-day comparison · Starts on the next new automatic snapshot';
   $('compare').replaceChildren();
-  for(const [key,title] of [['conservative','Conservative'],['optimistic','Optimistic']]){
-    const account=a.accounts[key], card=add($('compare'),'div','');
+  for(const [id,title] of strategies){
+    const d=trial.accounts[id], card=add($('compare'),'div','');
     add(card,'strong',title);
-    add(card,'span',gold(account.realized)+' realized',account.realized>=0?'up':'warn');
-    add(card,'small',gold(account.tied)+' invested · '+account.review+' to review');
+    add(card,'span',gold(d.equity));
+    add(card,'small',gold(d.realized)+' realized · '+gold(d.unrealized)+' open');
+    add(card,'small',(d.bought?(100*d.sold/d.bought).toFixed(1)+'%':'—')+' sold by unit · '+(d.holding==null?'—':d.holding+'h')+' avg. sold holding time');
+    add(card,'small',(d.age==null?'—':d.age+'h')+' avg. open age'+(id==='week-optimistic'?' · ¹ Full fills at target':''));
+    if(trial.milestone)add(card,'small','At 168h · '+gold(trial.checkpoint[id]));
   }
+  chart(trial.history);
   if(!selectedTab && auto && p.positions.length) tab='held';
-  for(const id of ['watch','held','skip','cycles']) $(id).classList.toggle('active',tab===id);
+  for(const id of ['watch','held','lots','skip','cycles']) $(id).classList.toggle('active',tab===id);
   $('filter').hidden=tab==='cycles';
   const fresh=m.state==='fresh', sales=p.sales.length, n=p.deals.length;
   $('status').replaceChildren();
@@ -43,11 +83,11 @@ function render(){
     const card=add($('stats'),'div',label); add(card,'strong',gold(p[key]));add(card,'small',detail);
   }
   $('watch').textContent='Watchlist  '+n; $('held').textContent='Positions  '+p.positions.length;
-  const headers={cycles:['Snapshot','Buys','Sale fills','Cash','Invested','Realized P&L'],watch:['Item','Qty','Max / unit','Target / unit','Cost','Potential profit','ROI'],held:['Item','Qty','Cost','Target / unit','Review by','Action'],skip:['Exclusion reason','Items']};
+  const headers={lots:['Item','Bought','Sold','Last ask','Realized','Open P&L','State'],cycles:['Snapshot','Buys','Sale fills','Cash','Invested','Realized P&L'],watch:['Item','Qty','Max / unit','Target / unit','Cost','Potential profit','ROI'],held:['Item','Qty','Cost','Target / unit',key==='adaptive'?'Exit from':'Review by','Action'],skip:['Exclusion reason','Items']};
   $('head').replaceChildren(); const tr=add($('head'),'tr',''); headers[tab].forEach(t=>add(tr,'th',t));
   $('rows').replaceChildren();
   const q=$('filter').value.toLowerCase().trim();
-  const list=tab==='cycles'?a.history.filter(d=>d.scenario===$('scenario').value):tab==='watch'?p.deals:tab==='held'?p.positions:Object.entries(p.skipped).sort((a,b)=>b[1]-a[1]);
+  const list=tab==='lots'?current.lots:tab==='cycles'?(test?trial.history:a.history).slice(0,test?504:336).filter(d=>d.scenario===$('scenario').value):tab==='watch'?p.deals:tab==='held'?p.positions:Object.entries(p.skipped).sort((a,b)=>b[1]-a[1]);
   for(const d of list){
     if(tab==='cycles'){
       const row=add($('rows'),'tr','');
@@ -59,26 +99,30 @@ function render(){
     if(tab==='skip'){add(row,'td',d[0]);add(row,'td',d[1].toLocaleString());continue;}
     const name=add(row,'td',d.name);
     add(name,'small','#'+d.item+(tab==='watch'?'   ·   '+d.samples+' hourly prices':''));
-    if(tab==='watch'){
+    if(tab==='lots'){
+      add(name,'small',time(d.opened));
+      for(const value of [d.quantity,d.quantity-d.remaining,gold(d.ask),gold(d.realized),gold(d.unrealized),d.action])add(row,'td',value);
+    }else if(tab==='watch'){
+      if(d.medians)add(name,'small','7d / 30d: '+gold(d.medians['7'])+' / '+gold(d.medians['30'])+' · Cap '+gold(d.limit));
       for(const value of [d.quantity,gold(d.price),gold(d.target),gold(d.cost)])add(row,'td',value);
       add(row,'td','+'+gold(d.profit),'up'); add(row,'td',d.roi+'%','up');
     }else{
       for(const value of [d.remaining,gold(d.cost),gold(d.target),time(d.opened+72*3600000)])add(row,'td',value);
-      add(row,'td',d.action,d.action==='REVIEW'?'warn':'up');
+      add(row,'td',d.action,['REVIEW','EXIT'].includes(d.action)?'warn':'up');
     }
   }
   $('empty').hidden=!!$('rows').children.length;
-  $('empty').textContent=tab==='cycles'?'No automatic runs yet.':q?'No matches.':tab==='held'?'No positions in this portfolio.':p.reason?'Watchlist paused · '+p.reason:tab==='skip'?'No exclusions.':'No qualifying deals. See Excluded for details.';
+  $('empty').textContent=tab==='cycles'?'No automatic runs yet.':q?'No matches.':['held','lots'].includes(tab)?'No positions in this portfolio.':p.reason?'Watchlist paused · '+p.reason:tab==='skip'?'No exclusions.':'No qualifying deals. See Excluded for details.';
   $('total').textContent=n+' proposed buys  ·  '+gold(sum(p.deals,'cost'))+' total';
   add($('total'),'small',sales?sales+' projected sale fills included in balances. Confirm to save.':'Preview only · Filters do not change the batch.');
-  $('apply').hidden=auto || tab==='cycles';
-  $('apply').disabled=auto || busy || !(sales+n);
-  if(auto || tab==='cycles'){
+  $('apply').hidden=auto || test || tab==='cycles';
+  $('apply').disabled=auto || test || busy || !(sales+n);
+  if(auto || test || tab==='cycles'){
     $('total').textContent=tab==='cycles'?'Last 168 automatic runs · Selected portfolio':p.positions.length+' open positions · '+gold(current.tied)+' invested';
-    add($('total'),'small',current.review?'Positions older than 72h remain invested. Review them under Positions.':'Realized P&L excludes unsold inventory. No in-game transactions.');
+    add($('total'),'small','Saved equity '+gold(current.equity)+' · Open P&L '+gold(current.unrealized)+' · '+current.review+' to review');
   }
   $('source').textContent=(model.error||'')+' '+(m.items?m.items.toLocaleString()+' items · '+m.listings.toLocaleString()+' auctions · '+m.gaps.reduce((s,g)=>s+g.missing,0)+' missing hours. ':'')+'Hourly checks while the app is running. Times are local.';
-  $('method').textContent='Target is the lower of the recent and current medians. Assumes 5% fee, no lost deposits. '+($('scenario').value==='optimistic'?'Full simulated sale at target.':'Fills capped at 10% of estimated hourly sales at target.')+' No guaranteed returns.';
+  $('method').textContent=(key==='adaptive'?'Adaptive uses local history. Reprice after 24h, allow losses after 72h. ':'')+'Assumes 5% fee, no lost deposits. '+(key.endsWith('optimistic')?'Full simulated sale at target.':'Fills capped at 10% of estimated hourly sales at target.')+' No guaranteed returns.';
 }
 async function load(confirm=false,action=null){
   if(busy) return;
@@ -88,14 +132,14 @@ async function load(confirm=false,action=null){
     if(action){
       const res=await fetch('/auto/'+action,{method:'POST',headers:{'X-GQ':'paper'}});
       if(!res.ok) throw Error(await res.json());
-      notice(action==='start'?'Both paper portfolios are active.':'Automatic simulation paused for both portfolios.');
+      notice(action==='start'?'All paper portfolios are active.':'Automatic simulation paused for all portfolios.');
     }
     const r=await fetch('/api/'+scenario,confirm?{method:'POST',headers:{'X-GQ':'paper','If-Match':version}}:{});
     if(!r.ok) throw Error(await r.json());
     model=await r.json();
     if(model.applied) notice('Simulation saved · '+model.applied[0]+' buys, '+model.applied[1]+' sale fills.');
   }catch(e){
-    model=null;
+    model=null; $('chart').width=0; $('progress').textContent='';
     for(const id of ['stats','rows','head','source','total','method','compare','last','mode'])$(id).replaceChildren();
     $('empty').hidden=false;$('empty').textContent='Waiting for a new preview…';
     $('status').textContent='Refreshing…';notice(e.message);$('sync').disabled=true;
@@ -103,7 +147,7 @@ async function load(confirm=false,action=null){
   finally{busy=false;$('scenario').disabled=false;render();}
 }
 $('toggle').onclick=()=>{if(model && !busy)load(false,model.automation.enabled?'pause':'start');};
-for(const t of ['watch','held','cycles','skip']) $(t).onclick=()=>{
+for(const t of ['watch','held','lots','cycles','skip']) $(t).onclick=()=>{
   selectedTab=true; $(tab).classList.remove('active');tab=t;$(tab).classList.add('active');$('filter').value='';render();
 };
 $('filter').oninput=render;
@@ -137,7 +181,7 @@ $('copy').onclick=async()=>{
     }else{
       await navigator.clipboard.writeText(await report);
     }
-    notice('Report copied · Both saved portfolios and automatic history. Paste with ⌘V.');
+    notice('Report copied · All saved portfolios and automatic history. Paste with ⌘V.');
   }catch{
     try{
       const text=$('report-text');

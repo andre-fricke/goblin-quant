@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.3.5 · 15.12.2026
+
+- Drei neue Vergleichsdepots mit gemeinsamem Start, mindestens 168 abgedeckten Stunden und gespeichertem Zwischenstand. Beide bisherigen Depots bleiben erhalten.
+- Adaptive prüft Preisverlauf, Schwankungen und Umsatz. Verkaufsziele passen sich nach 24 und 72 Stunden an.
+- Dashboard und Copy Report zeigen geschätztes Vermögen, offene Ergebnisse, Abverkauf und Kapitalbindung. Weitere Details in Item P&L. Ausschließlich Simulation.
+
 ## v0.3.4 · 15.12.2026
 
 - **Copy Report** im GQ-Menü und im Dashboard kopiert beide Testdepots samt Verkaufsergebnissen, Beständen, Datenlücken und Verlauf.

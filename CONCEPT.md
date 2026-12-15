@@ -1,6 +1,6 @@
 # GoblinQuant · Gesamtkonzept
 
-Stand 15.12.2026 · v0.3.4 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
+Stand 15.12.2026 · v0.3.5 · Lokaler Import, Analyse, Paper Trading und Mac-Oberfläche
 
 ## 1. Ziel und Rahmen
 
@@ -118,7 +118,7 @@ Die Marktanalyse läuft mit `GoblinQuant.app` allein. Das separate Lua-Addon ist
 
 Die Menüleiste öffnet ein englisches Dashboard im Standardbrowser. Der Server lauscht nur auf der lokalen IPv4-Adresse. Er prüft Host, bei schreibenden Aktionen zusätzlich Origin und eine eigene Anfragekennung. Das Dashboard lädt keine externen Skripte oder Schriften. Die Vorschau wird bei sichtbarem Tab alle 15 Sekunden lokal erneuert. Das ist unabhängig vom stündlichen externen Import.
 
-Die Vorschau enthält auch erwartete Positionsänderungen. Das aktive Depot und der vollständige Vorschlag gehen in eine Prüfsumme ein. Beim Speichern wird die Berechnung innerhalb der Datenbanktransaktion erneut geprüft. Bei Abweichung ist eine neue Bestätigung erforderlich. Der Suchfilter ändert nur die Anzeige. Seit v0.3.2 ist die automatische Simulation für beide Depots standardmäßig aktiv. Die manuelle Bestätigung bleibt im pausierten Modus verfügbar. Der Import und der Start der App lösen die Verarbeitung aus. Nur ein frischer Snapshot wird verarbeitet. Ein gemeinsamer SQLite-Vorgang schreibt für beide Szenarien die Positionen, Verkäufe und den Verlaufsstand. Ein Fehler verwirft beide Ergebnisse. Bei Wiederholung verhindert der gespeicherte Quellzeitpunkt doppelte Buchungen. Der Hintergrundprozess benötigt kein geöffnetes Dashboard. Pausen überdauern einen Neustart. Das Verfahren betrifft ausschließlich die beiden lokalen Simulationen.
+Die Vorschau enthält auch erwartete Positionsänderungen. Das aktive Depot und der vollständige Vorschlag gehen in eine Prüfsumme ein. Beim Speichern wird die Berechnung innerhalb der Datenbanktransaktion erneut geprüft. Bei Abweichung ist eine neue Bestätigung erforderlich. Der Suchfilter ändert nur die Anzeige. Seit v0.3.2 ist die automatische Simulation für beide Depots standardmäßig aktiv. Die manuelle Bestätigung bleibt im pausierten Modus verfügbar. Der Import und der Start der App lösen die Verarbeitung aus. Nur ein frischer Snapshot wird verarbeitet. Ein gemeinsamer SQLite-Vorgang schreibt für alle Szenarien die Positionen, Verkäufe und den Verlaufsstand. Ein Fehler verwirft alle Ergebnisse. Bei Wiederholung verhindert der gespeicherte Quellzeitpunkt doppelte Buchungen. Der Hintergrundprozess benötigt kein geöffnetes Dashboard. Pausen überdauern einen Neustart. Das Verfahren betrifft ausschließlich die lokalen Simulationen.
 
 ### Copy Report
 
@@ -166,3 +166,13 @@ Eine eindeutige Kombination aus Markt und Quellzeit verhindert Doppelimporte. Ab
 - [Blizzard EULA](https://www.blizzard.com/en-us/legal/08b946df-660a-40e4-a072-1fbde65173b1/blizzard-end-user-license-agreement) und [Beispiel für Posting in Forever](https://www.curseforge.com/wow/addons/blackthornes-tradeskills/files/9535745) dienen zur Einordnung der manuellen Bestätigungen.
 
 Vor Addon-Entwicklung Build und Interface-Version, verfügbare AH-Ereignisse, Suchlimits, Preisbestätigung, Teilkäufe, Posting, Gebühren, Postzuordnung, Rezeptzugriff und Datenaustausch prüfen. Pro Ergebnis Build, Datum und Beleg festhalten. Bei fehlender Unterstützung bleibt der jeweilige Schritt manuell.
+
+## Vergleichsphase ab v0.3.5
+
+Die bisherigen Depots laufen separat weiter. Die drei neuen Depots buchen ausschließlich automatisch ab dem gleichen frischen Marktstand mit je 100g und identischen Ausgangsdaten. Die abgedeckten Stunden ergeben sich aus dem Minimum von beobachteten Intervallen, Quellzeit und Verarbeitungszeit, bei den Zeitspannen abzüglich geschätzter fehlender Stunden. Beim ersten Erreichen von mindestens 168 Stunden bleibt der gemeinsame Vermögensstand gespeichert. Keine automatische Freigabe für echtes Gold.
+
+Adaptive übernimmt die konservativen Teilverkäufe mit höchstens 10 % des geschätzten Stundenabsatzes. Optimistic simuliert vollständige Verkäufe bei erreichtem Ziel als optimistischen Vergleich. Alle Schwellen sind Testannahmen. Adaptive benötigt mindestens sechs lokale Preise der vorherigen acht Stunden. Median der letzten drei gegen ältere Preise dieses Fensters muss über 90 % liegen. Ein Preis unter 60 % des lokalen Tagesmedians oder ein Quartilsabstand über 30 % des Medians sperrt den Kauf. Bei mindestens 15 % Streuung oder fehlendem Wochenmedian gilt ein Limit von 5g, sonst 10g. Maximal 200 Einheiten, 2 % des geschätzten Tagesabsatzes und 10 % der in den vorherigen acht Stunden geschätzten Verkäufe. Lokale Mediane über sieben und 30 Tage deckeln das Kaufziel, sobald der Zeitraum erreicht und mindestens 75 % der Stunden belegt sind.
+
+Nach 24 Stunden darf das Ziel ab dem folgenden Stand bis zum kostendeckenden Preis fallen. Ab 72 Stunden darf es zum beobachteten Preis auch unter den Einstand sinken. Ohne ausreichenden Umsatz bleibt die Position offen. Nach vollständigem Verkauf gilt eine 24-stündige Kaufsperre für das Item.
+
+Vermögen = Bargeld plus Restmenge zum letzten Angebotspreis nach je Einheit aufgerundeter 5-%-Gebühr. Fehlende Preise lassen den Gesamtwert offen. Verlorene Anzahlungen, konkurrierende Auktionen und tatsächlicher Absatz bleiben unsicher. Verkaufte Stückzahl geteilt durch gekaufte Stückzahl misst den Abverkauf. Teilverkäufe zählen mit ihrem jeweiligen Einstand zur mittleren Kapitalbindungsdauer. Das Alter offener Ware wird separat nach Einstand gewichtet.

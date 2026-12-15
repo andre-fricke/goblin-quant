@@ -212,5 +212,5 @@ class DashboardTests(unittest.TestCase):
         self.assertTrue(self.request()["preview"]["sales"])
         report = self.export()
         self.assertIn("Auto paused", report)
-        self.assertEqual(report.count("100/0/100 |"), 2)
+        self.assertEqual(report.count("100/0/100 |"), 4)
         self.assertNotIn("2850/850", report)
