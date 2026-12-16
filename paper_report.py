@@ -1,6 +1,7 @@
 """One consistent, read-only snapshot of all saved simulation portfolios."""
 
 import sqlite3
+import zlib
 from contextlib import closing
 
 import goblinquant as g
@@ -59,7 +60,12 @@ def render(path, now):
                           f" | {state['items']} items | {state['listings']} auctions")
             info = state["history"]
             lines.append(f"Item API archive · {info['items']} items | last fetch {info['last']} | engine {tr.ENGINE}")
+            for item, attempted, reason in db.execute("""SELECT item,attempted,status FROM history_queue
+                    WHERE stamp BETWEEN ? AND ? AND attempted IS NOT NULL AND status NOT IN ('ok','fetching','pending')
+                    ORDER BY attempted DESC LIMIT 8""", (now-24*g.HOUR,now)):
+                lines.append(f"Item API error #{item} | attempted {stamp(attempted)} UTC | {item_name(reason)}")
             lines.append(calibration(db,now))
+            lines.extend(studies(path,now))
             gaps = state["gaps"]
             lines.append(f"Estimated missing hours between imports: {sum(x['missing'] for x in gaps)}")
             for gap in gaps[-10:]:
@@ -93,6 +99,7 @@ def render(path, now):
                           f"Equity {money(saved['equity'])} | unrealized {money(saved['unrealized'])}"
                           f" | open capital age {saved['age']}h | sold capital held {saved['holding']}h"
                           .replace("Noneh", "n/a")])
+            lines.extend(performance_lines(saved.get("performance"),scenario=="adaptive"))
             lines.append("Item | opened | bought/sold/left | buy/target/last ask (copper each) | net proceeds/realized (copper) | state | unrealized (copper) | deposits locked/lost (copper)")
             for d in saved["lots"]:
                 if d["flags"]:
@@ -123,3 +130,51 @@ def render(path, now):
         if not cycles:
             lines.append("No automatic runs recorded.")
         return "\n".join(lines)
+
+
+def performance_lines(stats, adaptive):
+    if not stats:
+        return []
+    rate = stats["copperPerGoldHour"]
+    unit = f"{rate}c" if rate is not None else "n/a"
+    slow = " / ".join(tr.money(x) for x in stats["slow"])
+    lines = [f"Realized per gold-hour {unit} | purchase exposure {stats['capitalHours']} gold-hours",
+             f"Open cost ≥24/48/72h {slow} | zero fills ≥24h {tr.money(stats['unsold'])}"]
+    for lot in stats["stalled"]:
+        state = "no fills" if lot["untouched"] else "partial"
+        lines.append(f"Slow #{lot['item']} | {lot['age']}h | {state} | tied {tr.money(lot['cost'])}")
+    if adaptive:
+        lines.append(f"Adaptive 30d | past ETA {stats['overdue']} open lots | tied {tr.money(stats['overdueCapital'])}")
+        if stats["closed"]:
+            lines.append(f"Closed with forecast {stats['closed']} | mean ETA {stats['forecastHours']}h"
+                         f" | mean simulated exit {stats['actualHours']}h | mean absolute error {stats['errorHours']}h")
+        for d in stats["latest"]:
+            lines.append(f"Overdue #{d['item']} by {d['hours']}h | tied {tr.money(d['capital'])}")
+    return lines
+
+
+def studies(path, now):
+    """Only numeric summaries of automatic studies, never manual queries or raw payloads."""
+    journal = path.with_name(path.name+".replays.sqlite3")
+    if not journal.is_file():
+        return []
+    try:
+        with closing(sqlite3.connect(journal.resolve().as_uri()+"?mode=ro",uri=True,timeout=.25)) as db:
+            if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='studies'").fetchone():
+                return []
+            rows = db.execute("""SELECT stamp,summary FROM studies WHERE stamp BETWEEN ? AND ?
+                ORDER BY stamp DESC LIMIT 24""",(now-24*g.HOUR,now)).fetchall()
+        lines = []
+        for source,blob in rows:
+            d = history.unpack(blob)
+            values = []
+            for key in tr.TRIAL:
+                a = d["accounts"][key]
+                price = "n/a" if a["capped"] is None else tr.money(int(a["capped"]))
+                values.append(f"{price} ({int(a['lots'])} lots)")
+            lines.append(f"API replay #{int(d['item'])} | overview {stamp(source)} | end {stamp(int(d['end']))}"
+                         f" | {int(d['count'])} snapshots | {int(d['missing'])} gaps | " + " / ".join(values))
+        return (["Automatic item studies · reconstructed ≤7d · 0c deposit · capped from 100g"
+                 " · Adaptive / Conservative / Optimistic"]+lines) if lines else []
+    except (sqlite3.Error, ValueError, TypeError, KeyError, OverflowError, OSError, zlib.error):
+        return ["Automatic item studies unavailable"]

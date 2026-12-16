@@ -111,15 +111,23 @@ def store(db, item, data, learned, hours):
         if not stamp-(hours+1)*HOUR<=number(t)<=stamp:
             raise HistoryError('History outside requested period')
         values = [series[k][i] if k in data['f'] else None for k in HOURLY]
-        for n in values:
+        for field,n in zip(HOURLY,values):
             if n is not None:
-                number(n)
+                try:
+                    number(n)
+                except HistoryError:
+                    raise HistoryError(f'Invalid {field} at {t}') from None
         ask,second,listed,listings,depth,median,sold,*_,sure = values
         # Empty market hours are observations, never zero-priced offers.
         empty = ask is None and second is None and listed == listings == 0 and not depth
-        if (not empty and (not ask or not listed or not listings or listings>listed or (depth or 0)>listed)
-                or second is not None and second<=ask or sure is not None and (sold is None or sure>sold)):
-            raise HistoryError(f'Inconsistent history at {t}')
+        if not empty and (not ask or not listed or not listings or listings>listed):
+            raise HistoryError(f'Inconsistent stock at {t}')
+        if (depth or 0)>listed:
+            raise HistoryError(f'Inconsistent depth at {t}')
+        if second is not None and second<=ask:
+            raise HistoryError(f'Inconsistent price levels at {t}')
+        if sure is not None and (sold is None or sure>sold):
+            raise HistoryError(f'Inconsistent sales split at {t}')
         rows.append((item,t,learned,*values))
     daily = data.get('daily') or {'f':[], 'rows':[]}
     candles = []
@@ -226,8 +234,10 @@ def backfill(db, now, fetch, clock):
         return
     stamp,item,hours = job
     status = 'ok'
+    phase = 'download'
     try:
         data = fetch(item,hours)
+        phase = 'validation'
         if number(data['house']['snapshot'])<stamp:
             raise HistoryError('Stale item response')
         store(db,item,data,clock(),hours)
@@ -244,10 +254,12 @@ def backfill(db, now, fetch, clock):
         # Only expose local validation messages. Never persist URLs or response bodies.
         if isinstance(exc, HTTPError):
             status_text = f"HTTP {exc.code}"
+        elif isinstance(exc, json.JSONDecodeError):
+            status_text = f"Invalid JSON at offset {exc.pos}"
         elif isinstance(exc, HistoryError):
             status_text = str(exc)
         else:
-            status_text = status
+            status_text = f"{phase} {status}"
     else:
         status_text = status
     with db:

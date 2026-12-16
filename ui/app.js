@@ -67,6 +67,16 @@ function render(){
     add(card,'small','Vendor exit '+gold(d.liquidation));
     add(card,'small',gold(d.realized)+' realized · '+gold(d.unrealized)+' open at ask');
     add(card,'small',(d.bought?(100*d.sold/d.bought).toFixed(1)+'%':'—')+' sold by unit · '+(d.holding==null?'—':d.holding+'h')+' avg. sold holding time');
+    const stats=d.performance;
+    if(stats){
+      add(card,'small','Realized per gold-hour · '+(stats.copperPerGoldHour==null?'pending':stats.copperPerGoldHour+'c'));
+      add(card,'small','Open ≥24h / 48h / 72h · '+stats.slow.map(gold).join(' / '));
+      add(card,'small','No fills ≥24h · '+gold(stats.unsold));
+      if(id==='adaptive'){
+        add(card,'small','Past ETA · '+stats.overdue+' lots · '+gold(stats.overdueCapital));
+        if(stats.closed)add(card,'small','Mean ETA vs full exit · '+stats.forecastHours+'h / '+stats.actualHours+'h ('+stats.closed+' closed)');
+      }
+    }
     add(card,'small',(d.age==null?'—':d.age+'h')+' avg. open age'+(id==='week-optimistic'?' · ¹ Full fills at target':''));
   }
   const exits=trial.exits.map(w=>w.hours+'h '+(w.total?w.percent+'% ('+w.sold+'/'+w.total+')':'pending')+

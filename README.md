@@ -2,7 +2,13 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.5.0** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.5.1** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+
+## Auswertung ab 0.5.1
+
+Realized per gold-hour zeigt den realisierten Gewinn in Kupfer je investiertem Gold und Stunde. Auch unverkaufte Stücke binden Kapital. Open zeigt die überlappenden Altersgrenzen ab 24, 48 und 72 Stunden. No fills erfasst offene Käufe ab 24 Stunden ohne einen einzigen Teilverkauf. Die ETA-Auswertung trennt abgeschlossene Käufe von überfälligen Restmengen.
+
+Bei aktivierter privater Synchronisation enthält simulation.txt auch die automatischen Itemstudien und die letzten Fehler der Detailabrufe. Die Versionsangabe engine 0.4.7 bezeichnet die unveränderten Handelsregeln.
 
 ## Auswertung ab 0.5.0
 

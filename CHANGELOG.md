@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.1 · 16.12.2026
+
+- Vergleichskarten und Bericht zeigen realisierten Ertrag pro Goldstunde, Restkapital nach Alter und Positionen ohne Teilverkauf.
+- Adaptive vergleicht ETA und simulierte Verkaufsdauer. Der Bericht nennt die größten Kapitalbindungen ab 24 Stunden und die längsten Überschreitungen.
+- Private Synchronisation übernimmt automatische Studien auch nach dem ersten Export. Detailfehler bleiben nach späteren erfolgreichen Abrufen sichtbar. Keine Änderung der Handelsregeln.
+
 ## v0.5.0 · 16.12.2026
 
 - Gedeckelter Bestandswert, Händlerverkauf, Preisspitzen und Ereignisvergleich für offene Bestände. Separate Verkaufsquoten nach 24, 48 und 72 Stunden.

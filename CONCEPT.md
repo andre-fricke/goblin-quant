@@ -1,5 +1,13 @@
 # GoblinQuant · Gesamtkonzept
 
+## Kennzahlen und privater Export ab 0.5.1
+
+Für die drei Vergleichsdepots teilen wir das realisierte Ergebnis nach Kautionsverlusten in Kupfer durch die Summe der Goldstunden. Jede Teilmenge bindet ihren Einkaufspreis ab Kauf bis zum simulierten Verkauf oder zum letzten verarbeiteten Marktstand. Kautionen zählen nicht zum Einkaufskapital. Die Berechnung verwendet Kupfer und Millisekunden. Erst die Anzeige rundet. Ohne Bindungszeit fehlt die Kennzahl. Sie berücksichtigt bisher keine Wertverluste offener Ware.
+
+Für Adaptive werden die ursprüngliche Prognose und der letzte simulierte Teilverkauf je Kauf der vergangenen 30 Tage zusammengeführt. Mittelwerte und mittlere absolute Abweichung beziehen sich auf abgeschlossene Käufe mit Prognose. Offene überfällige Positionen werden separat mit Restkapital ausgewiesen. Die Bestände ab 24, 48 und 72 Stunden überschneiden sich. Maßgeblich ist der Marktzeitpunkt, auch wenn ein Import erst später läuft.
+
+Der bestehende private Bericht ergänzt bis zu 24 automatische Itemstudien und acht Detailfehler aus den letzten 24 Marktstunden. Ein neues Studienergebnis oder ein Fehler kann denselben Marktstand erneut synchronisieren. Der Inhaltsvergleich vermeidet identische Uploads. Der Bericht enthält weder das lokale Replay-Journal noch manuelle Backtests oder API-Antworten.
+
 ## Bewertung und Modellprüfung für 0.5.0
 
 Der Vergleich im Dashboard und der Textbericht ergänzen zwei Szenarien. Capped equity addiert Bargeld, gebundene Kautionen und je verbleibendem Stück den kleineren Preis aus Angebot und aktuellem Verkaufsziel nach der abgerundeten Nettoauszahlung. Vendor exit unterstellt Abbruch aller Auktionen, Verlust der gebundenen Kautionen und Verkauf beim Händler zum gespeicherten Wert. Fehlende Preise ergeben n/a, ein Händlerwert von null ist gültig. Keines der Szenarien garantiert einen Verkauf. Kurven und offenes Ergebnis bleiben zum Angebotspreis bewertet. Die Bewertung fließt nicht in Kaufentscheidungen ein.

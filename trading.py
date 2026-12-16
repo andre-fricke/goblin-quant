@@ -606,6 +606,8 @@ def comparison(db, market, now):
     diagnostics.annotate(db, accounts, now)
     trial = trial_summary(db, market, {s: accounts.pop(s) for s in TRIAL})
     trial["exits"] = diagnostics.exits(db, now)
+    for name, account in trial["accounts"].items():
+        account["performance"] = diagnostics.performance(db, name, account, now)
     history = [dict(stamp=t, scenario=s, buys=b, fills=f, cash=c, tied=i, realized=r)
                for t,s,b,f,c,i,r in db.execute("""
                    SELECT stamp,scenario,buys,fills,cash,tied,realized FROM paper_cycles

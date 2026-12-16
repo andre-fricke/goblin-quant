@@ -199,6 +199,8 @@ class Exchange:
         with closing(sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True)) as conn:
             stamp = conn.execute("SELECT max(source_ms) FROM snapshots WHERE market=?", (g.MARKET,)).fetchone()[0]
             checkpoint = conn.execute("SELECT max(seq) FROM decisions").fetchone()[0]
+            failure = conn.execute("""SELECT max(attempted) FROM history_queue
+                WHERE status NOT IN ('ok','fetching','pending')""").fetchone()[0]
         if root:
             try:
                 target = folder(root)
@@ -234,11 +236,19 @@ class Exchange:
             return local, self.status
         try:
             if stamp:
-                # A deterministic report for the snapshot, independent of polling time.
-                if not self.simulation or self.simulation[0]!=(stamp,checkpoint):
-                    body = "As of market snapshot (not current time)\n"+paper_report.render(db,stamp)
-                    self.simulation = ((stamp,checkpoint),body.encode())
-                reports[SIM] = self.simulation[1]
+                # A study or a failed fetch can arrive after this snapshot was exported.
+                journal = db.with_name(db.name+".replays.sqlite3")
+                try:
+                    revision = journal.stat().st_mtime_ns
+                except OSError:
+                    revision = None
+                key = (stamp,checkpoint,failure,revision)
+                if not self.simulation or self.simulation[0]!=key:
+                    body = ("As of market snapshot (not current time)\n"+paper_report.render(db,stamp)).encode()
+                    self.simulation = (key,body) if b"Automatic item studies unavailable" not in body else None
+                    reports[SIM] = body
+                else:
+                    reports[SIM] = self.simulation[1]
             for name,data in reports.items():
                 digest = hashlib.sha256(data).digest()
                 if digest!=self.sent.get(name):

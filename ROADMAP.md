@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 16.12.2026. v0.5.0 verwendet die API-Historie ab dem ersten Marktstand. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 16.12.2026. v0.5.1 verwendet die API-Historie ab dem ersten Marktstand. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
@@ -32,6 +32,8 @@ Im Forever-Client die Rundung bei Teilverkäufen prüfen und den Anteil wartende
 - [x] **v0.4.7 – 24-Stunden-Kautionen.** Alle fünf laufenden Portfolios, 103 Python-Tests, Chromium und Migration einer v0.4.6-Testkopie mit 55 Positionen geprüft. Referenzbuild 1.60.1.71427 (16001). Keine Addon-Änderung. Live-Bestätigung der anteiligen Erstattung offen.
 - [ ] **Ingame-Abnahme vor Handelsfunktionen.** Tatsächlichen Build und Markt prüfen, vollständige Stufen, Eigenangebote, Wartezeiten und Preisänderungen am AH abgleichen. Nur bestätigte spätere Ausführungen verbuchen.
 - [x] **0.5.0 – Auswertung und Qualität.** 113 Python- und zwei Node-Tests, lokale HTTP-Abfragen und vier simulierte Tage mit Lücken und doppelten Aufrufen. Alle 92 Positionen des Vergleichs vom 16.12. um 21:03 UTC reproduzieren die drei bisherigen Depotwerte. Gedeckelt 102,7534 / 103,8339 / 120,6351 Gold in der Reihenfolge Adaptive, Conservative, Optimistic. Freigabe über den geprüften Mac-Build. Referenz bleibt Forever 1.60.1.71427 aus 0.4.7, aktuell kein Client geprüft.
+- [x] **0.5.1 – Bericht und Kapitalbindung.** 119 Python- und zwei Node-Tests. Teilverkäufe, Datenpausen, negative Erträge, spätes Replay und fehlerhafte Archive geprüft. Referenzbuild 1.60.1.71427, keine Client- oder Addon-Änderung. Nächster Schritt ist der Abgleich der ersten fälligen Kautionen und des nächsten Detailfehlers im privaten Export. Der historische ValueError lässt sich ohne ursprüngliche Antwort nicht auflösen.
+
 - [ ] **Abnahme 0.5.0.** Auf macOS Dashboard und Paket testen, ersten konkreten API-Fehler prüfen, Replayspeicher und Laufzeit messen. Frühere ValueError-Ursache ohne Antwortdaten offen. Nach 72 Stunden Verkaufshäufigkeiten und Kautionsverluste überprüfen. Adaptive-Ranking verwendet weiterhin die bisherige Heuristik. Optimistic bleibt eine Modellobergrenze mit Vollfüllungen am Ziel.
 - [ ] **Später – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.

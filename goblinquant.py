@@ -151,7 +151,7 @@ def request_json(url):
     with urlopen(request, timeout=45) as response:
         payload = response.read(MAX_BYTES + 1)
     if len(payload) > MAX_BYTES:
-        raise ValueError("Market response too large")
+        raise history.HistoryError("Market response exceeds 16 MiB")
     return json.loads(payload)
 
 

@@ -72,3 +72,60 @@ def annotate(db, accounts, now):
                 if lot["ask"] and lot["ask"] > lot["target"]:
                     flags.append("Above exit target")
             lot["flags"] = flags
+
+
+def performance(db, scenario, account, now):
+    """Match sales to purchase costs. Only trial portfolios have a full fill ledger."""
+    end = db.execute("""SELECT max(stamp) FROM paper_cycles
+        WHERE market=? AND scenario=? AND stamp<=?""", (MARKET, scenario, now)).fetchone()[0]
+    if end is None:
+        return None
+    forecasts = {}
+    if scenario == "adaptive":
+        for opened, body in db.execute("""SELECT stamp,payload FROM decisions
+                WHERE strategy='adaptive' AND stamp BETWEEN ? AND ? ORDER BY seq""",
+                (end-30*DAY,end)):
+            for deal in history.unpack(body)["buys"]:
+                forecasts[opened,deal["item"]] = deal.get("etaHours")
+    sold = {}
+    exposure = 0
+    for item, opened, stamp, capital in db.execute("""SELECT item,opened,stamp,capital
+            FROM paper_fills WHERE market=? AND scenario=? AND stamp<=? ORDER BY stamp""",
+            (MARKET,scenario,end)):
+        exposure += capital*(stamp-opened)
+        sold[opened,item] = stamp
+    late = []
+    stalled = []
+    matched = []
+    slow = [0,0,0]
+    unsold = 0
+    for lot in account["lots"]:
+        opened, item = lot["opened"], lot["item"]
+        age = max(0,end-opened)
+        exposure += lot["cost"]*age
+        eta = forecasts.get((opened,item))
+        if lot["remaining"]:
+            for index in range(3):
+                if age >= (index+1)*DAY:
+                    slow[index] += lot["cost"]
+            if age >= DAY:
+                untouched = lot["quantity"] == lot["remaining"]
+                if untouched:
+                    unsold += lot["cost"]
+                stalled.append(dict(item=item, cost=lot["cost"], age=round(age/HOUR,2), untouched=untouched))
+            if eta and age >= eta*HOUR:
+                late.append(dict(item=item,hours=round(age/HOUR-eta,2),capital=lot["cost"]))
+        elif eta and (opened,item) in sold:
+            elapsed = sold[opened,item]-opened
+            matched.append((eta,elapsed))
+            lot["flags"].append(f"ETA {eta}h · full exit {elapsed/HOUR:.2f}h")
+    n = len(matched)
+    return dict(end=end, slow=slow, unsold=unsold,
+                capitalHours=round(exposure/HOUR/10000,3),
+                copperPerGoldHour=round(account["realized"]*10000*HOUR/exposure,3) if exposure else None,
+                closed=n, forecastHours=round(sum(x for x,_ in matched)/n,2) if n else None,
+                actualHours=round(sum(y for _,y in matched)/HOUR/n,2) if n else None,
+                errorHours=round(sum(abs(x*HOUR-y) for x,y in matched)/HOUR/n,2) if n else None,
+                overdue=len(late), overdueCapital=sum(d["capital"] for d in late),
+                stalled=sorted(stalled,key=lambda d:-d["cost"])[:3],
+                latest=sorted(late,key=lambda d:-d["hours"])[:3])
