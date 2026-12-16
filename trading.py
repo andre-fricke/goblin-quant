@@ -6,6 +6,7 @@ import json
 from collections import Counter
 from dataclasses import dataclass, asdict
 import history
+import diagnostics
 
 ENGINE = "0.4.7"
 
@@ -537,10 +538,11 @@ def valuation(db, market, scenario, now, cash):
     bought = sold = weight = duration = 0
     unrealized = 0
     collateral = 0
-    for item,name,opened,qty,left,cost,target,fee,ask,proceeds,checked,locked,lost,waiting in db.execute("""
+    capped = liquidation = cash
+    for item,name,opened,qty,left,cost,target,fee,ask,proceeds,checked,locked,lost,waiting,vendor in db.execute("""
         SELECT p.item,i.name,p.opened,p.quantity,p.remaining,p.cost_each,p.target,p.fee,
                q.ask_copper,p.proceeds,p.checked,coalesce(d.locked,0),coalesce(d.lost,0),
-               d.item IS NOT NULL AND d.posted IS NULL
+               d.item IS NOT NULL AND d.posted IS NULL,d.vendor
         FROM paper_positions p JOIN items i ON i.id=p.item
         LEFT JOIN paper_deposits d USING(market,scenario,item,opened)
         LEFT JOIN quotes q ON q.item_id=p.item AND q.snapshot_id=(
@@ -554,10 +556,20 @@ def valuation(db, market, scenario, now, cash):
         weight += left*cost
         change = left*((ask or 0)*(100-fee)//100-cost) if ask or not left else None
         unrealized = None if change is None or unrealized is None else unrealized+change
+        # Mark upside only to the standing exit price. Vendor exit forfeits collateral.
+        capped_net = min(ask, target)*(100-fee)//100 if ask else None
+        if left and capped_net is None:
+            capped = None
+        if capped is not None:
+            capped += locked + left*(capped_net or 0)
+        if left and vendor is None:
+            liquidation = None
+        if liquidation is not None:
+            liquidation += left*(vendor or 0)
         collateral += locked
         realized = proceeds-(qty-left)*cost-lost
         lots.append(dict(item=item, name=name or str(item), opened=opened, quantity=qty,
-                         remaining=left, cost=left*cost, price=cost, target=target, ask=ask,
+                         remaining=left, cappedNet=capped_net, cost=left*cost, price=cost, target=target, ask=ask,
                          locked=locked, lost=lost, realized=realized, unrealized=change, proceeds=proceeds,
                          action=action_for(scenario, now-opened, waiting) if left else "CLOSED"))
     released, held_ms = db.execute("""
@@ -565,7 +577,7 @@ def valuation(db, market, scenario, now, cash):
         WHERE market=? AND scenario=?
     """, (market,scenario)).fetchone()
     return dict(holding=round(held_ms/released/HOUR, 1) if released else None,
-                lots=lots, bought=bought, sold=sold, unrealized=unrealized,
+                capped=capped, liquidation=liquidation, lots=lots, bought=bought, sold=sold, unrealized=unrealized,
                 age=round(duration/weight/HOUR, 1) if weight else None,
                 equity=None if unrealized is None else cash+weight+collateral+unrealized)
 
@@ -591,7 +603,9 @@ def comparison(db, market, now):
         accounts[scenario] = dict(locked=p["locked"], lost=p["lost"], realized=p["realized"], tied=p["tied"], cash=p["cash"],
                                   review=sum(x["action"] == "REVIEW" for x in p["positions"]))
         accounts[scenario].update(valuation(db, market, scenario, now, p["cash"]))
+    diagnostics.annotate(db, accounts, now)
     trial = trial_summary(db, market, {s: accounts.pop(s) for s in TRIAL})
+    trial["exits"] = diagnostics.exits(db, now)
     history = [dict(stamp=t, scenario=s, buys=b, fills=f, cash=c, tied=i, realized=r)
                for t,s,b,f,c,i,r in db.execute("""
                    SELECT stamp,scenario,buys,fills,cash,tied,realized FROM paper_cycles

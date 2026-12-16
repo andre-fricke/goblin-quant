@@ -90,6 +90,32 @@ function timingText(rows,key){
   const ties=sorted.filter(x=>x[key]===d[key]).length;
   return String(d.hour).padStart(2,'0')+':00 · '+gold(d[key])+' · '+(key==='buy'?d.days:d.active)+' days'+(ties>1?' · '+ties+' tied hours':'');
 }
+// Disjoint, completely observed windows, aligned to the latest observation.
+function windowExits(points,evidence,target,quantity,hours){
+  const slots=new Map();
+  if(!target||!points.length)return null;
+  for(const [i,[t,ask,volume]] of points.entries()){
+    if(!ask||volume==null)continue;
+    const [sure,high]=evidence[i];
+    const flow=sure==null?volume:Math.floor((volume+Math.min(volume,sure))/2);
+    slots.set(Math.floor(t/3600000),ask>=target&&(high==null||high>=target)?Math.floor(flow/10):0);
+  }
+  const end=Math.floor(points.at(-1)[0]/3600000),first=Math.floor(points[0][0]/3600000);
+  let total=0;
+  const exits=[];
+  for(let last=end;last-hours+1>=first;last-=hours){
+    let filled=0,exit=0,complete=true;
+    for(let i=1;i<=hours;i++){
+      const n=slots.get(last-hours+i);
+      if(n==null){complete=false;break;}
+      filled+=n;
+      if(!exit&&filled>=quantity)exit=i;
+    }
+    if(complete){total++;if(exit)exits.push(exit);}
+  }
+  exits.sort((a,b)=>a-b);
+  return {total,hits:exits.length,median:total?exits[Math.ceil(total/2)-1]:null};
+}
 async function loadItem(){
   const item=Number($('matches').value);
   if(!item){resetLab('No matching items in local history.');return;}
@@ -102,7 +128,11 @@ async function loadItem(){
     if(!median){resetLab('No asks observed during this period.');return;}
     const ask=points.at(-1)[1],target=item===focusItem.item&&focusItem.target||ask;
     const known=points.filter(p=>p[1]&&p[2]!=null);
-    const fills=known.reduce((n,[t,p,v])=>n+(p>=target?Math.floor(v/10):0),0);
+    const fills=points.reduce((n,[t,p,v],i)=>{
+      const [certain,high]=data.evidence[i];
+      const flow=certain==null?v:Math.floor((v+Math.min(v,certain))/2);
+      return n+(p&&p>=target&&(high==null||high>=target)?Math.floor(flow/10):0);
+    },0);
     const rate=known.length>=6&&target?fills/known.length:null;
     statusLine.textContent=data.coverage+'/'+$('range').value+' hours with asks · '+data.sources['overview slot']+' overview slots · '+data.sources['item API']+' API detail · '+known.length+' with price and sales · Last '+time(points.at(-1)[0]);
     const cards=add(output,'section','','stats');
@@ -111,8 +141,14 @@ async function loadItem(){
     metric(cards,'Liquidity',rate==null?'Unknown':rate.toFixed(2)+'/h','At target '+gold(target));
     const eta=add(cards,'div','Estimated sell time'),duration=add(eta,'strong','');
     add(eta,'small','At observed fill rate');
+    const chances=add(output,'div','','quality');
     $('quantity').oninput=()=>{
       const q=Number($('quantity').value);
+      chances.textContent=!q||!$('quantity').validity.valid||!target?'':'Historical full exits · '+[24,48,72].map(h=>{
+        const w=windowExits(points,data.evidence,target,q,h);
+        return h+'h '+(w.total<3?'need 3 complete windows':Math.round(100*w.hits/w.total)+'% ('+w.hits+'/'+w.total+')'+
+          (w.median?' · median '+w.median+'h':''));
+      }).join(' / ');
       duration.textContent=!q||!$('quantity').validity.valid?'Invalid qty':rate==null?'Unknown':rate?Math.ceil(q/rate)+'h':'No fills';
     };
     $('quantity').oninput();
@@ -127,7 +163,7 @@ async function loadItem(){
     for(const [key,label] of [['buy','Lowest median ask'],['sell','Highest median ask with sales']]){
       const cell=add(timingBox,'div',label);add(cell,'strong',timingText(timing,key));
     }
-    add(output,'small','Local hours · Asking prices are not confirmed sales. Estimated fills use 10% of hourly volume, rounded down, when ask ≥ target. Missing observations are excluded. Estimates assume unchanged conditions.');
+    add(output,'small','Local hours · Asking prices are not confirmed sales. Estimated fills use 10% of volume at qualifying asks, with half weight for inferred sales when split. Known trade highs below target block fills. Historical exits use separate complete windows at a fixed target. Estimates assume unchanged conditions.');
   }catch(e){if(token===requestId)resetLab(e.message);}
 }
 async function replayHistory(){
@@ -143,14 +179,15 @@ async function replayHistory(){
     const cards=add(output,'section','','compare');
     for(const [key,label] of strategies){
       const a=d.accounts[key],card=add(cards,'div','');
-      add(card,'strong',label);add(card,'span',gold(a.equity));
+      add(card,'strong',label);add(card,'span',gold(a.capped));
+      add(card,'small','Capped equity · At ask '+gold(a.equity));
       add(card,'small','Realized '+gold(a.realized)+' · Open '+gold(a.unrealized));
       add(card,'small','Invested '+gold(a.tied)+' · Cash '+gold(a.cash));
       add(card,'small',a.sold+' / '+a.bought+' units sold · '+a.slow+' slow lots');
     }
     const canvas=add(output,'canvas','','labchart');
     redraw=()=>chart(d.curve,canvas);redraw();
-    add(output,'small','Estimated equity · 100g each, 20g reserve, 5% fee, modeled loss '+d.deposit+'c per unsold unit per full 24h while listed. When detail is known, inferred volume has half weight and trades below target alone cannot trigger a conservative fill. Open stock valued at latest asks after fees. Slow lots have stock left after 24h. ¹ Optimistic assumes full sales at target. Prior prices can inform Adaptive. No changes to saved portfolios. Audit '+d.audit.slice(0,12));
+    add(output,'small','Estimated equity · 100g each, 20g reserve, 5% fee, modeled loss '+d.deposit+'c per unsold unit per full 24h while listed. When detail is known, inferred volume has half weight and trades below target alone cannot trigger a conservative fill. Chart and open P&L use asks after fees. Cards cap asks at target. Slow lots have stock left after 24h. ¹ Optimistic assumes full sales at target. Prior prices can inform Adaptive. No changes to saved portfolios. Audit '+d.audit.slice(0,12));
   }catch(e){if(token===requestId)resetLab(e.message);}
   finally{$('run').disabled=false;}
 }

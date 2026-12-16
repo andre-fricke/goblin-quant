@@ -1,5 +1,15 @@
 # GoblinQuant · Gesamtkonzept
 
+## Bewertung und Modellprüfung für 0.5.0
+
+Der Vergleich im Dashboard und der Textbericht ergänzen zwei Szenarien. Capped equity addiert Bargeld, gebundene Kautionen und je verbleibendem Stück den kleineren Preis aus Angebot und aktuellem Verkaufsziel nach der abgerundeten Nettoauszahlung. Vendor exit unterstellt Abbruch aller Auktionen, Verlust der gebundenen Kautionen und Verkauf beim Händler zum gespeicherten Wert. Fehlende Preise ergeben n/a, ein Händlerwert von null ist gültig. Keines der Szenarien garantiert einen Verkauf. Kurven und offenes Ergebnis bleiben zum Angebotspreis bewertet. Die Bewertung fließt nicht in Kaufentscheidungen ein.
+
+Die Adaptive-Auswertung berücksichtigt Käufe aus 30 Tagen bis zum letzten verarbeiteten Marktstand. Je Horizont zählen nur ausreichend alte Positionen. Vollständige Rückflüsse des eingesetzten Kapitals laut paper_fills markieren den Zeitpunkt des letzten Teilverkaufs. Offene Restmengen bleiben im Nenner. Pausen und Lücken können die Quote drücken. Die Itemanalyse modelliert getrennt davon vollständige Zeitblöcke zu einem konstanten Zielpreis und einer frei wählbaren Menge. Mindestens drei lückenlose Blöcke je Horizont sind erforderlich. Die Hälfte aller Blöcke muss einen vollständigen Verkauf erreichen, bevor eine Mediandauer erscheint. Es handelt sich um historische Häufigkeiten unter Modellannahmen.
+
+Ab zwölf vorherigen Preisen warnt Item P&L ab dem Doppelten des 24-Stunden-Medians. Bei aktivem Kalenderereignis vergleichen wir die Mediane der Tagesmediane innerhalb und außerhalb der Eventfenster der letzten 30 Tage. Ab drei UTC-Tagen je Gruppe und 25 Prozent Abweichung erscheint ein Hinweis. Das sind Prüfhinweise. Ein Preiseingriff oder ein ursächlicher Saisoneffekt ist damit nicht belegt.
+
+Je frischem Marktstand mit aktiver Simulation läuft für den ersten erfolgreich aktualisierten Artikel mit mindestens 24 Detailstunden ein lokaler Rückblick über höchstens sieben Tage. Das Protokoll und die kompakte Auswertung liegen in der separaten Replay-Datenbank. Einzeltitel werden rekonstruiert, ohne historische Kautionen. Die marktweite Wiedergabe berücksichtigt nur zum damaligen Import bekannte Detail-, Kalender-, Stunden- und Tagesdaten. Keine nachgeholten Käufe. Der nächste reguläre Detailabruf bemisst sein Zeitfenster ab der letzten gespeicherten Stunde. Fehlende historische Marktübersichten bleiben als Lücken sichtbar.
+
 ## Kautionen im Paper Trading ab v0.4.7
 
 Alle fünf Portfolios verwenden je Kauf eine simulierte 24-Stunden-Auktion. Grundlage sind [Forever-Messungen](https://maxdps.com/forever/auction-house) und der archivierte [Händlerwert](https://auctionhouse.tk.gg/data/) aus items[].sell in Kupfer. Kaution je Angebot = max(1, Händlerwert × Menge × 3 div 5). Null ist ein gültiger Händlerwert. Ohne Wert entfällt ein neuer Kauf. Die Gebühr von 5 % bleibt vorsichtig je Stück aufgerundet.

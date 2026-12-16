@@ -80,7 +80,7 @@ class TrialTests(unittest.TestCase):
         trial = self.trial()
         self.assertEqual(trial["start"],T)
         self.assertEqual(trial["runs"],215)
-        self.assertEqual(set(trial),{"start","runs","accounts","history"})
+        self.assertEqual(set(trial),{"start","runs","accounts","history","exits"})
         self.assertEqual(len(trial["history"]),tr.HISTORY_LIMIT*len(tr.TRIAL))
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM paper_marks").fetchone()[0],215*3)
 

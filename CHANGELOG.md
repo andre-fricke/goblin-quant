@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.0 · 16.12.2026
+
+- Gedeckelter Bestandswert, Händlerverkauf, Preisspitzen und Ereignisvergleich für offene Bestände. Separate Verkaufsquoten nach 24, 48 und 72 Stunden.
+- Automatischer lokaler Item-Rückblick und zeitgerechte Archivdaten im Markt-Backtest. Mengenabhängige Abverkaufsanalyse mit Volumenaufteilung und Handelshoch.
+- Detailfehler zeigen Item und Prüfgrund. Leere Angebotsstunden mit null Bestand sind zulässig. Keine Änderung der Handelsregeln, der alten Kurven oder des Addons.
+
 ## v0.4.7 · 15.12.2026
 
 - Paper Trading bindet 24-Stunden-Kautionen, erstattet sie bei simulierten Verkäufen und zieht verfallene Beträge vom Ergebnis ab. Der Bericht weist beide Beträge pro Depot und Position aus.

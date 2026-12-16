@@ -62,11 +62,20 @@ function render(){
   for(const [id,title] of strategies){
     const d=trial.accounts[id], card=add($('compare'),'div','');
     add(card,'strong',title);
-    add(card,'span',gold(d.equity));
-    add(card,'small',gold(d.realized)+' realized · '+gold(d.unrealized)+' open');
+    add(card,'span',gold(d.capped));
+    add(card,'small','Capped equity · At ask '+gold(d.equity));
+    add(card,'small','Vendor exit '+gold(d.liquidation));
+    add(card,'small',gold(d.realized)+' realized · '+gold(d.unrealized)+' open at ask');
     add(card,'small',(d.bought?(100*d.sold/d.bought).toFixed(1)+'%':'—')+' sold by unit · '+(d.holding==null?'—':d.holding+'h')+' avg. sold holding time');
     add(card,'small',(d.age==null?'—':d.age+'h')+' avg. open age'+(id==='week-optimistic'?' · ¹ Full fills at target':''));
   }
+  const exits=trial.exits.map(w=>w.hours+'h '+(w.total?w.percent+'% ('+w.sold+'/'+w.total+')':'pending')+
+    (w.medianHours==null?'':' · median '+w.medianHours+'h'));
+  $('exitstats').textContent='Adaptive · Full exits by horizon · Mature lots over 30 days · '+exits.join('   /   ');
+  const study=model.study;
+  $('study').textContent=!study?'':study.error||('API replay · #'+study.item+' · '+time(study.end)+' · '+study.count+
+    ' snapshots · '+study.missing+' missing hours · 0c deposit · Capped equity from 100g · '+
+    strategies.map(([key,label])=>label+' '+gold(study.accounts[key].capped)+' ('+study.accounts[key].lots+' lots)').join(' / '));
   chart(trial.history);
   if(!selectedTab && auto && p.positions.length) tab='held';
   for(const id of ['watch','held','lots','skip','cycles']) $(id).classList.toggle('active',tab===id);
@@ -104,6 +113,7 @@ function render(){
     add(name,'small','#'+d.item+(tab==='watch'?'   ·   '+d.samples+' hourly prices':''));
     if(tab==='lots'){
       add(name,'small',time(d.opened));
+      for(const flag of d.flags)add(name,'small',flag,'warn');
       for(const value of [d.quantity,d.quantity-d.remaining,gold(d.ask),gold(d.realized),gold(d.unrealized),d.action])add(row,'td',value);
     }else if(tab==='watch'){
       if(d.medians)add(name,'small','7d / 30d: '+gold(d.medians['7'])+' / '+gold(d.medians['30'])+' · Cap '+gold(d.limit)+' · ETA '+(d.etaHours?d.etaHours+'h':'unknown')+' · '+d.observations+' prices');
@@ -143,7 +153,7 @@ async function load(confirm=false,action=null){
     if(model.applied) notice('Simulation saved · '+model.applied[0]+' buys, '+model.applied[1]+' sale fills.');
   }catch(e){
     model=null; $('chart').width=0; $('progress').textContent='';
-    for(const id of ['stats','rows','head','source','total','method','compare','last','mode'])$(id).replaceChildren();
+    for(const id of ['stats','rows','head','source','total','method','compare','exitstats','study','last','mode'])$(id).replaceChildren();
     $('empty').hidden=false;$('empty').textContent='Waiting for a new preview…';
     $('status').textContent='Refreshing…';notice(e.message);$('sync').disabled=true;
   }

@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 15.12.2026. v0.4.6 verwendet die API-Historie ab dem ersten Marktstand. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 16.12.2026. v0.5.0 verwendet die API-Historie ab dem ersten Marktstand. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
 
@@ -31,7 +31,9 @@ Im Forever-Client die Rundung bei Teilverkäufen prüfen und den Anteil wartende
 - [x] **v0.4.6 – API-Historie und revisionsfähige Simulation.** Automatischer Lauf 24/24 mit einem Timeout und privater Export in v0.4.5 bestätigt. 96 Python-Tests und Lua 5.1 mit simuliertem Forever-Build 1.60.1.71427. Echter Überblick und Small Egg mit 714 Detailstunden sowie 32 Tageskerzen, Browserprüfung von Suche, Nachladeauftrag und Item-Replay. Migration einer v0.4.5-Testdatenbank mit 52 Positionen ohne Änderung der vorhandenen Tabelleninhalte. Live-Abnahme der Timeout-Wiederholung im Client offen.
 - [x] **v0.4.7 – 24-Stunden-Kautionen.** Alle fünf laufenden Portfolios, 103 Python-Tests, Chromium und Migration einer v0.4.6-Testkopie mit 55 Positionen geprüft. Referenzbuild 1.60.1.71427 (16001). Keine Addon-Änderung. Live-Bestätigung der anteiligen Erstattung offen.
 - [ ] **Ingame-Abnahme vor Handelsfunktionen.** Tatsächlichen Build und Markt prüfen, vollständige Stufen, Eigenangebote, Wartezeiten und Preisänderungen am AH abgleichen. Nur bestätigte spätere Ausführungen verbuchen.
-- [ ] **v0.5.0 – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
+- [x] **0.5.0 – Auswertung und Qualität.** 113 Python- und zwei Node-Tests, lokale HTTP-Abfragen und vier simulierte Tage mit Lücken und doppelten Aufrufen. Alle 92 Positionen des Vergleichs vom 16.12. um 21:03 UTC reproduzieren die drei bisherigen Depotwerte. Gedeckelt 102,7534 / 103,8339 / 120,6351 Gold in der Reihenfolge Adaptive, Conservative, Optimistic. Freigabe über den geprüften Mac-Build. Referenz bleibt Forever 1.60.1.71427 aus 0.4.7, aktuell kein Client geprüft.
+- [ ] **Abnahme 0.5.0.** Auf macOS Dashboard und Paket testen, ersten konkreten API-Fehler prüfen, Replayspeicher und Laufzeit messen. Frühere ValueError-Ursache ohne Antwortdaten offen. Nach 72 Stunden Verkaufshäufigkeiten und Kautionsverluste überprüfen. Adaptive-Ranking verwendet weiterhin die bisherige Heuristik. Optimistic bleibt eine Modellobergrenze mit Vollfüllungen am Ziel.
+- [ ] **Später – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.
 - [ ] **v1.1.0 – Berufe.** Charaktere, Rang, exakter Skill, Aktivschalter und Rezeptkenntnis speichern. Unbekannte Werte und manuelle Korrekturen erhalten.
 - [ ] **v1.2.0 – Verarbeitung.** Alchemy, Disenchanting und Tailoring mit direktem Verkauf vergleichen. Fehlendes Rezept und unsichere Ausbeute testen.

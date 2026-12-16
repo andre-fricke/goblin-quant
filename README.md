@@ -2,7 +2,16 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.4.7** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.5.0** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+
+## Auswertung ab 0.5.0
+
+Die Vergleichskarten zeigen den gedeckelten Depotwert. At ask bleibt mit der bisherigen Kurve vergleichbar. Vendor exit schätzt den Erlös bei sofortigem Händlerverkauf. Unter Item P&L erscheinen Preiswarnungen und Hinweise für die optionalen Eventfenster in calendar.json.
+
+Unter Market analysis einen Artikel wählen und für die Mengenanalyse möglichst 30 Tage einstellen. Die Anzeige nennt vollständig verkaufte Testmengen je beobachtetem Zeitfenster. Bei aktiver Simulation erscheint im Hauptfenster automatisch der letzte geeignete Einzelartikel-Backtest. Er verwendet lokale API-Daten und keine Kaution. Die öffentliche API wird dafür nicht zusätzlich abgefragt.
+
+Lokale Prüfung mit `python3 -m unittest` und `node --test test_windows.js`. Node wird nur für den separaten JavaScript-Test benötigt.
+
 
 ## Installation auf Apple Silicon
 

@@ -58,3 +58,4 @@ dialog{max-width:min(440px,93%);padding:25px}dialog::backdrop{background:#0009}h
 #game-expiry,#game-note{font-size:13px;color:var(--dim)}
 
 #deposit{width:85px}footer a{color:inherit}.labbar [hidden]{display:none!important}
+.quality:not(:empty){border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:13px;line-height:1.55}

@@ -18,6 +18,9 @@ def item_name(value):
 
 def calibration(db, now):
     """Compare mature Adaptive forecasts with simulated exits, including unsold inventory."""
+    latest = db.execute("SELECT max(stamp) FROM paper_cycles WHERE market=? AND scenario='adaptive' AND stamp<=?",
+                        (g.MARKET,now)).fetchone()[0]
+    now = latest if latest is not None else 0
     lots = {}
     for opened,payload in db.execute("""SELECT stamp,payload FROM decisions
             WHERE strategy='adaptive' AND stamp BETWEEN ? AND ?""",(now-720*g.HOUR,now)):
@@ -70,6 +73,9 @@ def render(path, now):
             "Conservative: up to 10% of estimated hourly sales. Half weight for inferred units when split available. Optimistic: full fill at target.",
         ])
         trial = summary["trial"]
+        lines.append("Capped = lower of ask and target after fee, plus cash and locked deposits. Vendor exit forfeits deposits.")
+        for window in trial["exits"]:
+            lines.append(f"Adaptive · {window['hours']}h full exits {window['sold']}/{window['total']} mature lots (30d)")
         start = stamp(trial["start"])+" UTC" if trial["start"] else "pending"
         lines.extend(["", f"Strategy comparison | Start {start} | {trial['runs']} runs | paper only",
                       "Equity = cash + locked deposits + latest asks net of fees. Missing prices = n/a.",
@@ -83,11 +89,14 @@ def render(path, now):
                           f" | invested {tr.money(saved['tied'])} | realized {tr.money(saved['realized'])}"
                           f" | review {saved['review']}",
                           f"Deposits locked {money(saved['locked'])} | lost {money(saved['lost'])} (included in realized P&L)",
+                          f"Capped {money(saved['capped'])} | vendor exit {money(saved['liquidation'])}",
                           f"Equity {money(saved['equity'])} | unrealized {money(saved['unrealized'])}"
                           f" | open capital age {saved['age']}h | sold capital held {saved['holding']}h"
                           .replace("Noneh", "n/a")])
             lines.append("Item | opened | bought/sold/left | buy/target/last ask (copper each) | net proceeds/realized (copper) | state | unrealized (copper) | deposits locked/lost (copper)")
             for d in saved["lots"]:
+                if d["flags"]:
+                    lines.append(f"Watch #{d['item']} · " + " · ".join(d["flags"]))
                 qty, left = d["quantity"], d["remaining"]
                 lines.append(f"{item_name(d['name'])} #{d['item']} | {stamp(d['opened'])} | {qty}/{qty-left}/{left}"
                              f" | {d['price']}/{d['target']}/{d['ask'] or '-'} | {d['proceeds']}/{d['realized']}"

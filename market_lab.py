@@ -54,6 +54,9 @@ def item_history(path, item, hours):
         closes = history.daily_closes(db,item,end,2**63-1)
         detail = db.execute("SELECT max(stamp) FROM detail_fetch WHERE item=?",(item,)).fetchone()[0]
         points = [row[:3] for row in observations]
+        highs = {t:hi for t,hi in db.execute("""SELECT t,hi FROM hourly_detail
+            WHERE item=? AND t BETWEEN ? AND ?""", (item,end-hours*g.HOUR,end))}
+        evidence_by_hour = [(sure, highs.get(t)) for t,_,_,sure,_ in observations]
     calendar = defaultdict(list)
     weekdays = defaultdict(list)
     for t,p,v in points:
@@ -69,7 +72,7 @@ def item_history(path, item, hours):
     spread = None
     if len(prices)>=6:
         spread = round(100*(prices[3*len(prices)//4]-prices[len(prices)//4])/median_low(prices),1)
-    return dict(points=points, timing=timing(points), spread=spread, sources=counts,
+    return dict(points=points, evidence=evidence_by_hour, timing=timing(points), spread=spread, sources=counts,
                 labels=[r[4] for r in observations],patterns=patterns,detail=detail,
                 coverage=sum(1 for r in observations if r[1]),daily=len(closes),
                 dailyMedian=median_low(closes.values()) if closes else None,
@@ -139,6 +142,10 @@ def replay(path, hours, roi, now, item=0, deposit=0):
             rows = materialize(db,item,now,hours)
         else:
             db.executescript("""
+                CREATE TEMP VIEW hourly_detail AS SELECT * FROM archive.hourly_detail;
+                CREATE TEMP VIEW hourly_seed AS SELECT * FROM archive.hourly_seed;
+                CREATE TEMP VIEW candles AS SELECT * FROM archive.candles;
+                CREATE TEMP VIEW calendars AS SELECT * FROM archive.calendars;
                 CREATE TEMP VIEW quotes AS SELECT * FROM archive.quotes;
                 CREATE TEMP VIEW signals AS SELECT s.* FROM archive.signals s
                     LEFT JOIN archive.late_signals l ON l.snapshot=s.snapshot_id
@@ -185,3 +192,32 @@ def replay(path, hours, roi, now, item=0, deposit=0):
         return dict(item=item,deposit=deposit,audit=digest,accounts=accounts,curve=curve[::-1],start=stamps[0],end=stamps[-1],
                     count=len(stamps),missing=gaps,roi=roi,
                     excluded=sum(t>cutoff for k,t,seen in rows)-len(stamps))
+
+
+def automatic_study(path, now):
+    """One reconstructed item per overview. Read only the archive, reuse the replay journal."""
+    with closing(sqlite3.connect(source(path), uri=True)) as db:
+        row = db.execute("""SELECT q.stamp, q.item FROM history_queue q
+            WHERE q.stamp=(SELECT max(source_ms) FROM snapshots WHERE market=?)
+            AND q.status='ok' AND q.attempted<=?
+            AND (SELECT count(*) FROM hourly_detail h WHERE h.item=q.item
+                AND h.learned<=? AND h.t BETWEEN q.stamp-? AND q.stamp)>=24
+            ORDER BY q.attempted,q.priority,q.item LIMIT 1""",
+            (g.MARKET,now,now,168*g.HOUR)).fetchone()
+    if not row or not 0 <= now-row[0] < g.STALE_AFTER:
+        return None
+    stamp,item = row
+    with closing(sqlite3.connect(path.with_name(path.name+".replays.sqlite3"))) as journal:
+        journal.execute("""CREATE TABLE IF NOT EXISTS studies(
+            stamp INTEGER PRIMARY KEY, summary BLOB NOT NULL)""")
+        saved = journal.execute("SELECT summary FROM studies WHERE stamp=?", (stamp,)).fetchone()
+        if saved:
+            return history.unpack(saved[0])
+        result = replay(path, 168, tr.Rules().min_roi, now, item)
+        summary = dict(stamp=stamp, item=item, count=result["count"], missing=result["missing"],
+                       end=result["end"], audit=result["audit"],
+                       accounts={key:dict(capped=a["capped"], lots=a["lots"])
+                                 for key,a in result["accounts"].items()})
+        with journal:
+            journal.execute("INSERT OR IGNORE INTO studies VALUES(?,?)", (stamp,history.pack(summary)))
+        return summary

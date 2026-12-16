@@ -57,6 +57,7 @@ class Dashboard:
         self.error = None
         self.paper_error = None
         self.queued_stamp = None
+        self.study = None
         self.next_check = 0
         with closing(g.open_db(path)) as db:
             prior = db.execute("SELECT attempted_ms FROM polls WHERE market=?", (g.MARKET,)).fetchone()
@@ -162,6 +163,17 @@ class Dashboard:
                 history.queue(db,stamp,candidates[:6]+[item for item, in held]+candidates[6:])
                 self.queued_stamp = stamp
             history.backfill(db,now,g.detail,self.now)
+            enabled = trading.automatic(db, g.MARKET)
+        if enabled and (not self.study or self.study["stamp"] != stamp) and self.replay_lock.acquire(False):
+            try:
+                result = market_lab.automatic_study(self.path, self.now())
+                if result:
+                    self.study = result
+            except Exception:
+                logging.exception("Automatic item study failed")
+                self.study = dict(stamp=stamp, error="Replay failed. See local log.")
+            finally:
+                self.replay_lock.release()
 
     def poll(self):
         with self.lock:
@@ -208,7 +220,7 @@ class Dashboard:
                 result = trading.run(db, g.MARKET, now, g.STALE_AFTER, False, scenario)
                 version = trading.preview_id(result, scenario)
             return dict(market=g.status(db, now), preview=result, version=version,
-                        working=self.busy, error=self.paper_error or self.error, nextCheck=self.next_check,
+                        study=self.study, working=self.busy, error=self.paper_error or self.error, nextCheck=self.next_check,
                         automation=trading.comparison(db, g.MARKET, now),
                         applied=None if not applied else [len(applied["deals"]), len(applied["sales"])])
 

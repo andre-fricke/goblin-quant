@@ -82,9 +82,13 @@ def archive_overview(db, key, data, learned):
     db.execute("INSERT INTO overview_data VALUES(?,?)",(key,pack(extras)))
 
 
+class HistoryError(ValueError):
+    """Safe, locally generated validation message."""
+
+
 def number(n):
     if type(n) is not int or not 0<=n<2**63:
-        raise ValueError('Invalid numeric history value')
+        raise HistoryError('Invalid numeric history value')
     return n
 
 
@@ -92,38 +96,40 @@ def store(db, item, data, learned, hours):
     h = data['house']
     if (h['key'],h['region'],h['house'],h['grp'],h['faction'],h['ruleset'],data['item']['id']) != (
             MARKET,'eu',113,1,'horde',2,item):
-        raise ValueError('Wrong history market or item')
+        raise HistoryError('Wrong history market or item')
     stamp = number(h['snapshot'])
     if stamp>learned+300000 or stamp<10**12 or not 1<=hours<=720:
-        raise ValueError('Invalid history time')
+        raise HistoryError('Invalid history time')
     series = data['series']
     times = series['t']
     if (len(times)>730 or times!=sorted(set(times)) or len(set(data['f']))!=len(data['f'])
             or not set(HOURLY[:-1])<=set(data['f'])
             or any(len(series[k])!=len(times) for k in data['f'])):
-        raise ValueError('Invalid hourly schema')
+        raise HistoryError('Invalid hourly schema')
     rows = []
     for i,t in enumerate(times):
         if not stamp-(hours+1)*HOUR<=number(t)<=stamp:
-            raise ValueError('History outside requested period')
+            raise HistoryError('History outside requested period')
         values = [series[k][i] if k in data['f'] else None for k in HOURLY]
         for n in values:
             if n is not None:
                 number(n)
         ask,second,listed,listings,depth,median,sold,*_,sure = values
-        if (not ask or not listed or not listings or listings>listed or (depth or 0)>listed
+        # Empty market hours are observations, never zero-priced offers.
+        empty = ask is None and second is None and listed == listings == 0 and not depth
+        if (not empty and (not ask or not listed or not listings or listings>listed or (depth or 0)>listed)
                 or second is not None and second<=ask or sure is not None and (sold is None or sure>sold)):
-            raise ValueError('Inconsistent history')
+            raise HistoryError(f'Inconsistent history at {t}')
         rows.append((item,t,learned,*values))
     daily = data.get('daily') or {'f':[], 'rows':[]}
     candles = []
     for row in daily['rows']:
         if len(row)!=len(daily['f']) or len(set(daily['f']))!=len(row):
-            raise ValueError('Invalid daily schema')
+            raise HistoryError('Invalid daily schema')
         fields = dict(zip(daily['f'],row))
         day = number(fields['d'])
         if day%DAY or day>stamp or not fields['close']:
-            raise ValueError('Invalid daily time or close')
+            raise HistoryError('Invalid daily time or close')
         for k in DAILY:
             if fields.get(k) is not None:
                 number(fields[k])
@@ -132,20 +138,20 @@ def store(db, item, data, learned, hours):
     for name,length,limit in [('book',3,60),('trades',4,200)]:
         group = extra[name] or []
         if len(group)>limit or any(len(r)!=length for r in group):
-            raise ValueError('Invalid depth or trades')
+            raise HistoryError('Invalid depth or trades')
         for r in group:
             for n in r:
                 if n is not None:
                     number(n)
     if len(set(d for d,_ in candles))!=len(candles):
-        raise ValueError('Duplicate daily candle')
+        raise HistoryError('Duplicate daily candle')
     with db:
         if rows:
             existing = {r[1]:r[3:] for r in db.execute(
                 "SELECT * FROM hourly_detail WHERE item=? AND t BETWEEN ? AND ?",
                 (item,rows[0][1],rows[-1][1]))}
             if any(r[1] in existing and r[3:]!=existing[r[1]] for r in rows):
-                raise ValueError("Conflicting hourly revision")
+                raise HistoryError("Conflicting hourly revision")
         db.executemany('INSERT OR IGNORE INTO hourly_detail VALUES('+','.join('?'*17)+')', rows)
         for day,body in candles:
             prev = db.execute('SELECT data FROM candles WHERE item=? AND day=? ORDER BY learned DESC LIMIT 1',
@@ -206,7 +212,9 @@ def reserve(db, now):
             FROM history_queue q WHERE q.stamp=? AND attempted IS NULL ORDER BY priority''',(stamp,)):
             if latest is not None and stamp-latest<6*HOUR:
                 continue
-            hours = min(720, max(1,(stamp-latest+HOUR-1)//HOUR)) if latest else 720
+            # A response timestamp can be later than its last usable sample.
+            tail = db.execute("SELECT max(t) FROM hourly_detail WHERE item=?", (item,)).fetchone()[0]
+            hours = min(720, max(1,(stamp-tail+HOUR-1)//HOUR)) if tail else 720
             db.execute("UPDATE history_queue SET attempted=?,status='fetching' WHERE stamp=? AND item=?",
                        (now,stamp,item))
             return stamp,item,hours
@@ -220,11 +228,11 @@ def backfill(db, now, fetch, clock):
     status = 'ok'
     try:
         data = fetch(item,hours)
-        if data['house']['snapshot']<stamp:
-            raise ValueError('Stale item response')
+        if number(data['house']['snapshot'])<stamp:
+            raise HistoryError('Stale item response')
         store(db,item,data,clock(),hours)
     except Exception as exc:
-        status = type(exc).__name__
+        status = "ValueError" if isinstance(exc, HistoryError) else type(exc).__name__
         wait = 5*60000
         if isinstance(exc,HTTPError) and exc.code==429:
             delay = (exc.headers or {}).get('Retry-After','')
@@ -233,15 +241,24 @@ def backfill(db, now, fetch, clock):
             db.execute("INSERT OR REPLACE INTO history_control VALUES(1,?)",(now+wait,))
             if isinstance(exc,HTTPError) and exc.code==429:
                 db.execute("INSERT OR REPLACE INTO history_control VALUES(2,?)",(now+wait,))
+        # Only expose local validation messages. Never persist URLs or response bodies.
+        if isinstance(exc, HTTPError):
+            status_text = f"HTTP {exc.code}"
+        elif isinstance(exc, HistoryError):
+            status_text = str(exc)
+        else:
+            status_text = status
+    else:
+        status_text = status
     with db:
-        db.execute('UPDATE history_queue SET status=? WHERE stamp=? AND item=?',(status,stamp,item))
+        db.execute('UPDATE history_queue SET status=? WHERE stamp=? AND item=?',(status_text,stamp,item))
     return status
 
 
 def summary(db):
     count = db.execute('SELECT count(DISTINCT item) FROM detail_fetch').fetchone()[0]
-    state = db.execute('SELECT status FROM history_queue WHERE attempted IS NOT NULL ORDER BY attempted DESC LIMIT 1').fetchone()
-    return dict(items=count,last=state[0] if state else 'pending')
+    state = db.execute('SELECT status,item FROM history_queue WHERE attempted IS NOT NULL ORDER BY attempted DESC LIMIT 1').fetchone()
+    return dict(items=count,last=f"#{state[1]} {state[0]}" if state else 'pending')
 
 
 def calendar_update(db, path, learned):
