@@ -24,7 +24,7 @@ class V2Tests(unittest.TestCase):
         self.addCleanup(self.db.close)
 
     def test_existing_trial_no_retroactive_trades(self):
-        g.ingest(self.db,snapshot(price=1500),T)
+        g.ingest(self.db,snapshot(price=1500,sold=200),T)
         with patch.object(tr,"TRIAL",tr.TRIAL[:-1]):
             tr.cycle(self.db,g.MARKET,T,g.STALE_AFTER)
         before = self.db.execute("SELECT * FROM paper_marks ORDER BY scenario").fetchall()
