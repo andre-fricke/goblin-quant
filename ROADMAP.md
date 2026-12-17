@@ -1,8 +1,10 @@
 # GoblinQuant · Roadmap
 
-Stand 16.12.2026. v0.5.1 verwendet die API-Historie ab dem ersten Marktstand. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 17.12.2026. v0.5.2 verwendet die API-Historie ab dem ersten Marktstand. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
 
 ## Nächster Schritt
+
+V2-Start, Zahl der geeigneten Archivartikel und ersten Tagesabschluss prüfen. Nach 24, 48 und 72 Stunden gemeinsame Zeiträume vergleichen. Fallzahlen, offene Ware und Kautionsverluste berücksichtigen. Keine automatische Übernahme von V2 ins Spiel.
 
 Im Forever-Client die Rundung bei Teilverkäufen prüfen und den Anteil wartender Positionen im Bericht beobachten. Auf dem Mac den automatischen Backfill, die erste ETA-Auswertung und das Speicherwachstum messen. Adaptive zunächst weiter gegen Conservative und Optimistic simulieren. Das persönliche Testfenster ist keine technische Frist. Danach Schwellen auf getrennten Zeitabschnitten prüfen. Die Wirkung von Events und die Schätzung der Abverkaufsdauer brauchen unabhängige Beobachtungen. Vor ML zunächst Fehlerraten, Selektion und zeitliche Validierung prüfen.
 
@@ -34,6 +36,7 @@ Im Forever-Client die Rundung bei Teilverkäufen prüfen und den Anteil wartende
 - [x] **0.5.0 – Auswertung und Qualität.** 113 Python- und zwei Node-Tests, lokale HTTP-Abfragen und vier simulierte Tage mit Lücken und doppelten Aufrufen. Alle 92 Positionen des Vergleichs vom 16.12. um 21:03 UTC reproduzieren die drei bisherigen Depotwerte. Gedeckelt 102,7534 / 103,8339 / 120,6351 Gold in der Reihenfolge Adaptive, Conservative, Optimistic. Freigabe über den geprüften Mac-Build. Referenz bleibt Forever 1.60.1.71427 aus 0.4.7, aktuell kein Client geprüft.
 - [x] **0.5.1 – Bericht und Kapitalbindung.** 119 Python- und zwei Node-Tests. Teilverkäufe, Datenpausen, negative Erträge, spätes Replay und fehlerhafte Archive geprüft. Referenzbuild 1.60.1.71427, keine Client- oder Addon-Änderung. Nächster Schritt ist der Abgleich der ersten fälligen Kautionen und des nächsten Detailfehlers im privaten Export. Der historische ValueError lässt sich ohne ursprüngliche Antwort nicht auflösen.
 
+- [x] **0.5.2 – Adaptive V2 und Archivtests.** Eigene 100g ab dem nächsten Marktstand, Kalibrierung anhand früherer Adaptive-Käufe, Mengenbegrenzung und Ereignisrisiken. Fortschritt der täglichen Einzeltests bleibt bei Unterbrechungen erhalten. 124 Python- und zwei JavaScript-Tests sowie Mac-Build mit Start- und Updateprüfung erfolgreich. Kein neuer Forever-Client geprüft, Referenz bleibt 1.60.1.71427. Offene Risiken sind kleine Stichproben, Selektionsverzerrung im Archiv, Laufzeit auf dem M1 und der Unterschied zwischen modellierten Verkäufen und echten Geboten.
 - [ ] **Abnahme 0.5.0.** Auf macOS Dashboard und Paket testen, ersten konkreten API-Fehler prüfen, Replayspeicher und Laufzeit messen. Frühere ValueError-Ursache ohne Antwortdaten offen. Nach 72 Stunden Verkaufshäufigkeiten und Kautionsverluste überprüfen. Adaptive-Ranking verwendet weiterhin die bisherige Heuristik. Optimistic bleibt eine Modellobergrenze mit Vollfüllungen am Ziel.
 - [ ] **Später – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
 - [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.

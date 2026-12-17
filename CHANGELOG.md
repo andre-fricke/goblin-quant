@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.2 · 17.12.2026
+
+- Adaptive V2 als viertes Vergleichsdepot mit eigenem Start. Die beiden ursprünglichen Depots und alle bisherigen Vergleichsdaten bleiben erhalten.
+- Verkaufsprognosen aus historischen Adaptive-Ergebnissen, kürzere geplante Bindung und kleinere Mengen bei Eventrisiko und Preisspitzen.
+- Fortsetzbare Sieben-Tage-Tests aller geeigneten archivierten Artikel, Übersicht im Dashboard und im privaten Bericht. Keine zusätzlichen API-Aufrufe.
+
 ## v0.5.1 · 16.12.2026
 
 - Vergleichskarten und Bericht zeigen realisierten Ertrag pro Goldstunde, Restkapital nach Alter und Positionen ohne Teilverkauf.

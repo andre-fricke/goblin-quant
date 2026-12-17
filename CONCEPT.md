@@ -1,5 +1,17 @@
 # GoblinQuant · Gesamtkonzept
 
+## Experiment Adaptive V2 ab 0.5.2
+
+Die Ausgangsstrategie bleibt als Kontrolle aktiv. V2 besitzt eigene Buchungen, Kurven und einen eigenen Startzeitpunkt. Keine Position wird kopiert. Die Versionsangabe der Basis-Engine bleibt 0.4.7. Das Entscheidungsprotokoll nennt zusätzlich die V2-Version. Für die Verkäufe gelten dieselben Regeln wie bei Adaptive.
+
+Für jede V2-Entscheidung verwenden wir maximal 96 frühere Kaufzeitpunkte von Adaptive aus 30 Tagen. Es zählen bekannte Käufe mit ursprünglicher ETA bis zwölf Stunden, deren erste 24 Stunden bereits vor dem neuen Marktstand endeten. Je Kauf zählt die Dauer bis zum vollständigen Abverkauf, höchstens 24 Stunden. Auch teilweise und unverkaufte Käufe gehen mit 24 Stunden ein. Spätere Füllungen ändern diesen Wert nicht. Marktlücken können die beobachtete Dauer verlängern.
+
+Das Verhältnis aus Dauer und Prognose je Kauf wird auf 100 bis 300 Prozent begrenzt. Ab acht Fällen gewichten wir den Aufschlag des unteren Medians mit n/(n+8). Darunter bleibt die Schätzung unverändert. Die gerundete Prognose steuert Priorisierung und die bekannte Stundenrate begrenzt zusammen mit dem Faktor die Menge auf etwa einen Tag, mindestens ein Stück vor der normalen Rentabilitätsprüfung. Alle Grenzen sind experimentelle Annahmen.
+
+Eine aktive Eventphase im lokalen Kalender halbiert die Höchstmenge bei fehlenden Vergleichswerten, mindestens 20 Prozent Abweichung vom Wochenmedian oder erhöhtem Kontextrisiko. Auch ohne Kalender wirkt diese Reduktion bei einem Preisreferenzwert mindestens 30 Prozent über dem Wochenmedian. Beide Hinweise zusammen reduzieren nur einmal. Die Einzelartikel-Rekonstruktion verwendet keine nachträglichen Kalenderdaten. Bei Einzeltests lernt V2 jeweils nur aus den früheren Adaptive-Entscheidungen dieses Tests.
+
+Der lokale Archivlauf verarbeitet höchstens einen Artikel je Hintergrunddurchgang mit mindestens 24 verschiedenen UTC-Stunden mit Angebot und Absatzangabe in sieben Tagen. Die Datei neben der Marktdatenbank mit Endung .sweep.sqlite3 enthält pro UTC-Tag und Artikel eine kompakte Zusammenfassung. Die manuelle Wiedergabe und der automatische Einzeltest behalten ihr vollständiges Journal. Unbewertbare und fehlerhafte Artikel werden getrennt gezählt. Ergebnisse werden erst nach dem Durchlauf sichtbar und steuern keine Käufe. Der private Bericht übernimmt den Tagesstand bei der nächsten Synchronisation oder bei Abschluss. Ein Kalendertag kann je nach Abrufzeit unterschiedliche Endzeitpunkte enthalten.
+
 ## Kennzahlen und privater Export ab 0.5.1
 
 Für die drei Vergleichsdepots teilen wir das realisierte Ergebnis nach Kautionsverlusten in Kupfer durch die Summe der Goldstunden. Jede Teilmenge bindet ihren Einkaufspreis ab Kauf bis zum simulierten Verkauf oder zum letzten verarbeiteten Marktstand. Kautionen zählen nicht zum Einkaufskapital. Die Berechnung verwendet Kupfer und Millisekunden. Erst die Anzeige rundet. Ohne Bindungszeit fehlt die Kennzahl. Sie berücksichtigt bisher keine Wertverluste offener Ware.

@@ -2,7 +2,15 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.5.1** bietet Updates über das GQ-Menü und simuliert standardmäßig in fünf getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.5.2** bietet Updates über das GQ-Menü und simuliert standardmäßig in sechs getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+
+## Adaptive V2 und Archivvergleich ab 0.5.2
+
+Nach dem Update startet **Adaptive V2** beim nächsten neuen Marktstand mit 100g einschließlich 20g Reserve. Alle bisherigen Depots laufen weiter. Für einen fairen Vergleich die Entwicklung ab dem V2-Start betrachten. Die bestehenden Portfolios haben einen zeitlichen Vorsprung.
+
+**ETA ×** zeigt, wie stark die bisherigen simulierten Adaptive-Verkäufe die geschätzte Verkaufsdauer verlängern. Bei dünner Datenlage bleibt der Faktor 1. V2 begrenzt die Menge bei bekannter Absatzrate auf etwa 24 Stunden und reduziert sie zusätzlich bei auffälligen Ereignispreisen oder Preisspitzen. Näheres steht in CONCEPT.md.
+
+**Daily archive** läuft bei aktiver Automatik und frischem Markt im Hintergrund. Jeder Artikel mit mindestens 24 verwertbaren Stunden in den letzten sieben Tagen kommt einmal je UTC-Tag an die Reihe. Der Fortschritt wird lokal gespeichert. Jeder Test verwendet ein eigenes Startkapital pro Strategie und Artikel, 5 % Gebühr und 0c Kaution. Die Anzeige mittelt die gedeckelten Renditen über vergleichbare Artikel einschließlich der Fälle ohne Kauf. Sie ist keine Rendite eines gemeinsamen Depots. Beim privaten Export erscheint die Zusammenfassung in simulation.txt.
 
 ## Auswertung ab 0.5.1
 
@@ -96,10 +104,10 @@ Von v0.3.2 und älter einmalig wie oben aktualisieren. Installiere die Anwendung
 ### Simulation steuern und vergleichen
 
 - **Pause all** stoppt die automatischen Buchungen. Der Import läuft weiter. Die Einstellung bleibt nach Neustart erhalten. **Start all** verarbeitet einen noch offenen frischen Stand sofort. Die Depotwahl steuert nur die Ansicht.
-- **Strategy comparison** startet mit dem nächsten frischen, noch unverarbeiteten Marktstand. Adaptive, Conservative und Optimistic erhalten jeweils 100g und 20g Reserve innerhalb dieses Betrags. Die Simulation läuft ohne Frist. Die Strategien können jederzeit ausgewertet werden.
+- **Strategy comparison** startet mit dem nächsten frischen, noch unverarbeiteten Marktstand. Adaptive, Adaptive V2, Conservative und Optimistic erhalten jeweils 100g und 20g Reserve innerhalb dieses Betrags. Die Simulation läuft ohne Frist. Die Strategien können jederzeit ausgewertet werden.
 - **Original portfolios** enthält die bisherigen beiden Depots samt Verlauf. Nur dort lässt sich bei pausierter Automatik über **Review simulation → Save simulation** eine manuelle Buchung bestätigen. Dabei werden auch ausgefilterte Vorschläge übernommen.
 - **Item P&L** zeigt realisierte und offene Ergebnisse pro Einkauf. **History** zeigt bis zu 200 aktuelle automatische Läufe je Depot. Die Kurven zeigen das geschätzte Vermögen für die angezeigten Läufe. Ältere Daten bleiben lokal gespeichert. Fehlende Preise ergeben n/a. Die Haltedauer ist nach eingesetztem Kapital gewichtet.
-- Adaptive nutzt bereits beim ersten Import sechs verfügbare Preise aus den vorigen acht Stunden des Marktüberblicks oder des Archivs. Nach 24 Stunden sinkt das Ziel bei Bedarf bis zum Einstand inklusive Gebühren. Nach 72 Stunden sind Verluste möglich. Ohne Umsatz bleibt Kapital gebunden. Bei den anderen Strategien bleiben überfällige Positionen als **REVIEW** im Bestand.
+- Adaptive nutzt bereits beim ersten Import sechs verfügbare Preise aus den vorigen acht Stunden des Marktüberblicks oder des Archivs. Nach 24 Stunden sinkt das Ziel bei Bedarf bis zum Einstand inklusive Gebühren. Nach 72 Stunden sind Verluste möglich. Ohne Umsatz bleibt Kapital gebunden. V2 übernimmt diese Verkaufsregeln. Bei den übrigen Strategien bleiben überfällige Positionen als **REVIEW** im Bestand.
 - Beim Fortsetzen werden für bestehende Positionen auch beobachtete Verkaufsmöglichkeiten während der Pause innerhalb der 72 Stunden ausgewertet. Neue Käufe entstehen nur zum jüngsten frischen Stand. Die App erfindet keine fehlenden Stunden.
 
 Zielsystem ist ein Mac mit Apple Silicon ab macOS 13. Das Paket ist lokal signiert (Ad-hoc) und nicht von Apple notarisiert. macOS kann den Start blockieren. Python, SQLite und die Oberfläche liegen im Paket. Docker, getrennte Datenbankdienste und Cloud-Konten sind nicht erforderlich.
@@ -153,7 +161,7 @@ python3 goblinquant.py paper
 | potential | Möglicher Gewinn bei vollständigem Verkauf zum Zielpreis |
 | HOLD / REVIEW | Weiter beobachten / nach 72 Stunden manuell prüfen |
 
-Start mit 100g, 20g Reserve und höchstens 10g pro Item. Seit v0.4.7 simulieren alle fünf Portfolios 5 % Verkaufsgebühr und 24-Stunden-Auktionen. Cash enthält nur Bargeld. Die Anzeige darunter nennt die gebundene Kaution. Realized P&L enthält abgelaufene Kautionen. WAIT DEPOSIT bedeutet, dass der Händlerwert fehlt oder die Kaution aus dem freien Budget nicht finanzierbar ist. Bei jedem neuen Marktstand prüft die Simulation diese Positionen erneut. Altbestände starten ohne rückwirkende Verluste. Die Backtests behalten ihren einstellbaren Pauschalwert. Der Absatz ist geschätzt. Ein erreichter Angebotspreis belegt keinen Verkauf. Details stehen in [Abschnitt 4 des Konzepts](CONCEPT.md).
+Start mit 100g, 20g Reserve und höchstens 10g pro Item. Alle sechs Portfolios simulieren 5 % Verkaufsgebühr und 24-Stunden-Auktionen. Cash enthält nur Bargeld. Die Anzeige darunter nennt die gebundene Kaution. Realized P&L enthält abgelaufene Kautionen. WAIT DEPOSIT bedeutet, dass der Händlerwert fehlt oder die Kaution aus dem freien Budget nicht finanzierbar ist. Bei jedem neuen Marktstand prüft die Simulation diese Positionen erneut. Altbestände starten ohne rückwirkende Verluste. Die Backtests behalten ihren einstellbaren Pauschalwert. Der Absatz ist geschätzt. Ein erreichter Angebotspreis belegt keinen Verkauf. Details stehen in [Abschnitt 4 des Konzepts](CONCEPT.md).
 
 Datenbanken aus v0.2 bleiben erhalten. Für alte Zeilen fehlen die historischen Kennzahlen. Sie werden bei erneutem Import der ursprünglichen JSON-Datei ergänzt. Andernfalls genügt der nächste neue Snapshot. Vor einem Versionswechsel die geschlossene Datenbank sichern.
 
