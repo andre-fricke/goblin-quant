@@ -52,7 +52,7 @@ class MarketLabTests(unittest.TestCase):
         self.store(2,1500,1000)
         self.assertEqual(lab.replay(self.path,24,20,end),before)
         later = lab.replay(self.path,24,20,self.now)
-        self.assertEqual(later["curve"][3:],before["curve"])
+        self.assertEqual(later["curve"][len(tr.TRIAL):],before["curve"])
         self.assertEqual(later["accounts"]["week-conservative"]["realized"],42500)
 
     def test_warmup_and_custom_roi(self):

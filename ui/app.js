@@ -12,7 +12,7 @@ const notice = s => { $('notice').textContent=s; $('notice').hidden=!s; };
 function add(parent,tag,text,cls=''){
   const el=document.createElement(tag); el.textContent=text; el.className=cls; parent.append(el); return el;
 }
-const strategies=[['adaptive','Adaptive','#73deae'],['week-conservative','Conservative','#8fbdff'],['week-optimistic','Optimistic¹','#ffcc74']];
+const strategies=[['adaptive','Adaptive','#73deae'],['week-conservative','Conservative','#8fbdff'],['week-optimistic','Optimistic¹','#ffcc74'],['adaptive-v2','Adaptive V2','#dbacff']];
 function chart(history,c=$('chart')){
   const w=c.clientWidth,h=c.clientHeight,scale=window.devicePixelRatio||1;
   c.width=w*scale;c.height=h*scale;
@@ -63,6 +63,11 @@ function render(){
     const d=trial.accounts[id], card=add($('compare'),'div','');
     add(card,'strong',title);
     add(card,'span',gold(d.capped));
+    if(id==='adaptive-v2'){
+      add(card,'small',d.start?'Own start '+time(d.start)+' · '+d.runs+' runs':'Starts on next fresh snapshot');
+      if(d.model)add(card,'small','ETA ×'+(d.model.etaFactorPct/100).toFixed(2)+' · '+d.model.calibrationLots+' baseline lots');
+      if(d.exits.length)add(card,'small','Full exits · '+d.exits.map(w=>w.hours+'h '+(w.total?w.sold+'/'+w.total:'pending')).join(' / '));
+    }
     add(card,'small','Capped equity · At ask '+gold(d.equity));
     add(card,'small','Vendor exit '+gold(d.liquidation));
     add(card,'small',gold(d.realized)+' realized · '+gold(d.unrealized)+' open at ask');
@@ -72,7 +77,7 @@ function render(){
       add(card,'small','Realized per gold-hour · '+(stats.copperPerGoldHour==null?'pending':stats.copperPerGoldHour+'c'));
       add(card,'small','Open ≥24h / 48h / 72h · '+stats.slow.map(gold).join(' / '));
       add(card,'small','No fills ≥24h · '+gold(stats.unsold));
-      if(id==='adaptive'){
+      if(id==='adaptive'||id==='adaptive-v2'){
         add(card,'small','Past ETA · '+stats.overdue+' lots · '+gold(stats.overdueCapital));
         if(stats.closed)add(card,'small','Mean ETA vs full exit · '+stats.forecastHours+'h / '+stats.actualHours+'h ('+stats.closed+' closed)');
       }
@@ -82,10 +87,13 @@ function render(){
   const exits=trial.exits.map(w=>w.hours+'h '+(w.total?w.percent+'% ('+w.sold+'/'+w.total+')':'pending')+
     (w.medianHours==null?'':' · median '+w.medianHours+'h'));
   $('exitstats').textContent='Adaptive · Full exits by horizon · Mature lots over 30 days · '+exits.join('   /   ');
+  const sweep=model.sweep;
+  $('sweep').textContent=!sweep?'':'Daily archive · '+sweep.done+'/'+sweep.eligible+' items · '+sweep.valid+' matched · '+sweep.missing+' unpriced · '+sweep.failed+' failed · Independent 7d replays, 0c deposit · Mean capped return (items traded) · '+
+    strategies.map(([key,label])=>{const a=sweep.accounts[key];return label+' '+(a.meanPct==null?'n/a':a.meanPct+'%')+' ('+a.traded+')';}).join(' / ');
   const study=model.study;
   $('study').textContent=!study?'':study.error||('API replay · #'+study.item+' · '+time(study.end)+' · '+study.count+
     ' snapshots · '+study.missing+' missing hours · 0c deposit · Capped equity from 100g · '+
-    strategies.map(([key,label])=>label+' '+gold(study.accounts[key].capped)+' ('+study.accounts[key].lots+' lots)').join(' / '));
+    strategies.filter(([key])=>study.accounts[key]).map(([key,label])=>label+' '+gold(study.accounts[key].capped)+' ('+study.accounts[key].lots+' lots)').join(' / '));
   chart(trial.history);
   if(!selectedTab && auto && p.positions.length) tab='held';
   for(const id of ['watch','held','lots','skip','cycles']) $(id).classList.toggle('active',tab===id);
@@ -126,6 +134,7 @@ function render(){
       for(const flag of d.flags)add(name,'small',flag,'warn');
       for(const value of [d.quantity,d.quantity-d.remaining,gold(d.ask),gold(d.realized),gold(d.unrealized),d.action])add(row,'td',value);
     }else if(tab==='watch'){
+      if(d.etaFactorPct)add(name,'small','ETA multiplier ×'+(d.etaFactorPct/100).toFixed(2)+(d.surge?' · Price surge, size reduced':d.eventRisk?' · Event size reduced':''));
       if(d.medians)add(name,'small','7d / 30d: '+gold(d.medians['7'])+' / '+gold(d.medians['30'])+' · Cap '+gold(d.limit)+' · ETA '+(d.etaHours?d.etaHours+'h':'unknown')+' · '+d.observations+' prices');
       for(const value of [d.quantity,gold(d.price),gold(d.target),gold(d.cost)])add(row,'td',value);
       add(row,'td','+'+gold(d.profit),'up'); add(row,'td',d.roi+'%','up');
@@ -145,7 +154,7 @@ function render(){
     add($('total'),'small','Saved equity '+gold(current.equity)+' · Open P&L '+gold(current.unrealized)+' · '+current.review+' to review');
   }
   $('source').textContent=(model.error||'')+' '+(m.items?m.items.toLocaleString()+' items · '+m.listings.toLocaleString()+' auctions · '+m.gaps.reduce((s,g)=>s+g.missing,0)+' missing hours. ':'')+(m.history?'API histories '+m.history.items+' · Last request '+m.history.last+' · ':'')+'Hourly overview. Times are local.';
-  $('method').textContent=(key==='adaptive'?'Adaptive uses API and archived prices. Reprice after 24h, allow losses after 72h. ':'')+'5% fee. Unsold units lose their 24h deposit. '+(key.endsWith('optimistic')?'Full simulated sale at target.':'Fills capped at 10% of estimated hourly sales at target.')+' No guaranteed returns.';
+  $('method').textContent=(key==='adaptive-v2'?'Experimental V2 · 24h sizing, prior Adaptive outcomes and event exposure. ':key==='adaptive'?'Adaptive uses API and archived prices. Reprice after 24h, allow losses after 72h. ':'')+'5% fee. Unsold units lose their 24h deposit. '+(key.endsWith('optimistic')?'Full simulated sale at target.':'Fills capped at 10% of estimated hourly sales at target.')+' No guaranteed returns.';
 }
 async function load(confirm=false,action=null){
   if(busy) return;
@@ -163,7 +172,7 @@ async function load(confirm=false,action=null){
     if(model.applied) notice('Simulation saved · '+model.applied[0]+' buys, '+model.applied[1]+' sale fills.');
   }catch(e){
     model=null; $('chart').width=0; $('progress').textContent='';
-    for(const id of ['stats','rows','head','source','total','method','compare','exitstats','study','last','mode'])$(id).replaceChildren();
+    for(const id of ['stats','rows','head','source','total','method','compare','exitstats','sweep','study','last','mode'])$(id).replaceChildren();
     $('empty').hidden=false;$('empty').textContent='Waiting for a new preview…';
     $('status').textContent='Refreshing…';notice(e.message);$('sync').disabled=true;
   }

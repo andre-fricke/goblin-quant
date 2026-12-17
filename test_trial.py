@@ -82,7 +82,7 @@ class TrialTests(unittest.TestCase):
         self.assertEqual(trial["runs"],215)
         self.assertEqual(set(trial),{"start","runs","accounts","history","exits"})
         self.assertEqual(len(trial["history"]),tr.HISTORY_LIMIT*len(tr.TRIAL))
-        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM paper_marks").fetchone()[0],215*3)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM paper_marks").fetchone()[0],215*len(tr.TRIAL))
 
     def test_trend_volatility_and_warmup(self):
         for i,p in enumerate([1500,1500,1500,1000,1000,1000]):

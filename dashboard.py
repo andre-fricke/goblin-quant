@@ -13,6 +13,7 @@ import goblinquant as g
 import trading
 import paper_report
 import market_lab
+import archive_sweep
 import bridge
 import history
 
@@ -58,6 +59,7 @@ class Dashboard:
         self.paper_error = None
         self.queued_stamp = None
         self.study = None
+        self.sweep_after = 0
         self.next_check = 0
         with closing(g.open_db(path)) as db:
             prior = db.execute("SELECT attempted_ms FROM polls WHERE market=?", (g.MARKET,)).fetchone()
@@ -131,8 +133,8 @@ class Dashboard:
         try:
             self.automate()
         except Exception:
-            logging.exception("Both paper portfolios rolled back")
-            self.paper_error = "Simulation failed. Both portfolios unchanged. Retrying shortly."
+            logging.exception("All paper portfolios rolled back")
+            self.paper_error = "Simulation failed. All portfolios unchanged. Retrying shortly."
 
     def collect(self):
         self.process()  # Resume even when a recent poll prevents another download.
@@ -172,6 +174,14 @@ class Dashboard:
             except Exception:
                 logging.exception("Automatic item study failed")
                 self.study = dict(stamp=stamp, error="Replay failed. See local log.")
+            finally:
+                self.replay_lock.release()
+
+        if enabled and now >= self.sweep_after and self.replay_lock.acquire(False):
+            try:
+                self.sweep_after = now + 5*60000
+                if archive_sweep.next_item(self.path,now):
+                    self.sweep_after = now + 20000
             finally:
                 self.replay_lock.release()
 
@@ -220,7 +230,7 @@ class Dashboard:
                 result = trading.run(db, g.MARKET, now, g.STALE_AFTER, False, scenario)
                 version = trading.preview_id(result, scenario)
             return dict(market=g.status(db, now), preview=result, version=version,
-                        study=self.study, working=self.busy, error=self.paper_error or self.error, nextCheck=self.next_check,
+                        study=self.study, sweep=archive_sweep.progress(self.path,now), working=self.busy, error=self.paper_error or self.error, nextCheck=self.next_check,
                         automation=trading.comparison(db, g.MARKET, now),
                         applied=None if not applied else [len(applied["deals"]), len(applied["sales"])])
 

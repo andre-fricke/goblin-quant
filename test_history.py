@@ -51,7 +51,7 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(audit['buys'][0]['observations'],23)
         self.assertEqual(audit['buys'][0]['quantity'],20)
         self.assertFalse(tr.cycle(self.db,g.MARKET,T,g.STALE_AFTER))
-        self.assertEqual(self.db.execute("SELECT count(*) FROM decisions").fetchone()[0],5)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM decisions").fetchone()[0],len(tr.SCENARIOS+tr.TRIAL))
 
     def test_gap_is_not_a_paper_snapshot(self):
         g.ingest(self.db,snapshot(),T)
@@ -137,7 +137,7 @@ class HistoryTests(unittest.TestCase):
         with closing(sqlite3.connect(str(self.path)+'.replays.sqlite3')) as journal:
             saved=journal.execute('SELECT payload FROM runs').fetchall()
             self.assertEqual(len(saved),1)
-            self.assertEqual(len(h.unpack(saved[0][0])['trace']),216)
+            self.assertEqual(len(h.unpack(saved[0][0])['trace']),72*len(tr.TRIAL))
 
     def test_deposits_charged_once(self):
         for i in (0,24,25):

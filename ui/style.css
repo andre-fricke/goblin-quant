@@ -59,3 +59,7 @@ dialog{max-width:min(440px,93%);padding:25px}dialog::backdrop{background:#0009}h
 
 #deposit{width:85px}footer a{color:inherit}.labbar [hidden]{display:none!important}
 .quality:not(:empty){border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:13px;line-height:1.55}
+
+.compare div:nth-child(4) strong{color:#dbacff}
+@media(min-width:741px){.compare{grid-template-columns:repeat(2,minmax(0,1fr))}.compare div:nth-child(3){border-left:0;padding-left:0}}
+@media(min-width:1280px){.compare{grid-template-columns:repeat(4,minmax(0,1fr))}.compare div:nth-child(3){border-left:1px solid var(--line);padding-left:16px}}

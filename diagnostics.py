@@ -5,21 +5,21 @@ import history
 from history import HOUR, DAY, MARKET
 
 
-def exits(db, now):
+def exits(db, now, scenario="adaptive"):
     """Fixed-horizon full exits. Include unsold and partially sold lots in the denominator."""
     end = db.execute("""SELECT max(stamp) FROM paper_cycles
-        WHERE market=? AND scenario='adaptive' AND stamp<=?""", (MARKET, now)).fetchone()[0]
+        WHERE market=? AND scenario=? AND stamp<=?""", (MARKET, scenario, now)).fetchone()[0]
     if end is None:
         return []
     sample = []
     for item, opened, capital in db.execute("""SELECT item,opened,quantity*cost_each
-            FROM paper_positions WHERE market=? AND scenario='adaptive' AND opened BETWEEN ? AND ?""",
-            (MARKET, end-30*DAY, end)):
+            FROM paper_positions WHERE market=? AND scenario=? AND opened BETWEEN ? AND ?""",
+            (MARKET, scenario, end-30*DAY, end)):
         released = 0
         closed = None
         for stamp, value in db.execute("""SELECT stamp,capital FROM paper_fills
-                WHERE market=? AND scenario='adaptive' AND item=? AND opened=? AND stamp<=?
-                ORDER BY stamp""", (MARKET, item, opened, end)):
+                WHERE market=? AND scenario=? AND item=? AND opened=? AND stamp<=?
+                ORDER BY stamp""", (MARKET, scenario, item, opened, end)):
             released += value
             if released >= capital:
                 closed = stamp-opened
@@ -81,10 +81,10 @@ def performance(db, scenario, account, now):
     if end is None:
         return None
     forecasts = {}
-    if scenario == "adaptive":
+    if scenario in ("adaptive","adaptive-v2"):
         for opened, body in db.execute("""SELECT stamp,payload FROM decisions
-                WHERE strategy='adaptive' AND stamp BETWEEN ? AND ? ORDER BY seq""",
-                (end-30*DAY,end)):
+                WHERE strategy=? AND stamp BETWEEN ? AND ? ORDER BY seq""",
+                (scenario,end-30*DAY,end)):
             for deal in history.unpack(body)["buys"]:
                 forecasts[opened,deal["item"]] = deal.get("etaHours")
     sold = {}

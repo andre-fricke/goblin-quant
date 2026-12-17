@@ -14,6 +14,11 @@ python -m pip install 'pyinstaller==6.22.3' 'pyobjc-framework-Cocoa==12.2.1' 'py
 mkdir -p build
 clang -Wall -Werror -mmacosx-version-min=13.0 -arch x86_64 -arch arm64 swap.c -o build/gq-swap
 python -m unittest -v
+if command -v node >/dev/null 2>&1; then
+  node --check ui/app.js
+  node --check ui/lab.js
+  node --test test_windows.js
+fi
 python -m PyInstaller --clean --noconfirm --windowed --onedir --name GoblinQuant \
   --osx-bundle-identifier com.goblinquant.desktop --target-architecture "$arch" \
   --add-binary 'build/gq-swap:.' --add-data 'relaunch.sh:.' --collect-data certifi --add-data 'VERSION:.' --add-data 'ui:ui' mac_app.py

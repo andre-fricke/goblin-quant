@@ -129,7 +129,7 @@ def persist_replay(path,db,settings):
     return digest
 
 
-def replay(path, hours, roi, now, item=0, deposit=0):
+def replay(path, hours, roi, now, item=0, deposit=0, *, journal=True):
     if hours not in WINDOWS or not 0 <= roi <= 100 or not 0<=deposit<=10000 or not 0<=item<2**31:
         raise ValueError("Invalid replay settings")
     rules = tr.Rules(min_roi=roi,lost_deposit=deposit)
@@ -188,7 +188,7 @@ def replay(path, hours, roi, now, item=0, deposit=0):
         gaps = sum(max(0,b//g.HOUR-a//g.HOUR-1) for a,b in zip(stamps,stamps[1:]))
         settings = dict(engine=tr.ENGINE,market=g.MARKET,hours=hours,roi=roi,deposit=deposit,
                         item=item,inputs=valid,mode="reconstructed" if item else "as received")
-        digest = persist_replay(path,db,settings)
+        digest = persist_replay(path,db,settings) if journal else None
         return dict(item=item,deposit=deposit,audit=digest,accounts=accounts,curve=curve[::-1],start=stamps[0],end=stamps[-1],
                     count=len(stamps),missing=gaps,roi=roi,
                     excluded=sum(t>cutoff for k,t,seen in rows)-len(stamps))
@@ -211,7 +211,7 @@ def automatic_study(path, now):
         journal.execute("""CREATE TABLE IF NOT EXISTS studies(
             stamp INTEGER PRIMARY KEY, summary BLOB NOT NULL)""")
         saved = journal.execute("SELECT summary FROM studies WHERE stamp=?", (stamp,)).fetchone()
-        if saved:
+        if saved and tr.V2 in history.unpack(saved[0])["accounts"]:
             return history.unpack(saved[0])
         result = replay(path, 168, tr.Rules().min_roi, now, item)
         summary = dict(stamp=stamp, item=item, count=result["count"], missing=result["missing"],
@@ -219,5 +219,5 @@ def automatic_study(path, now):
                        accounts={key:dict(capped=a["capped"], lots=a["lots"])
                                  for key,a in result["accounts"].items()})
         with journal:
-            journal.execute("INSERT OR IGNORE INTO studies VALUES(?,?)", (stamp,history.pack(summary)))
+            journal.execute("INSERT OR REPLACE INTO studies VALUES(?,?)", (stamp,history.pack(summary)))
         return summary

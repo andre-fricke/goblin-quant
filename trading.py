@@ -7,13 +7,16 @@ from collections import Counter
 from dataclasses import dataclass, asdict
 import history
 import diagnostics
+import adaptive_v2
 
 ENGINE = "0.4.7"
 
 SCENARIOS = ("conservative", "optimistic")
 HISTORY_LIMIT = 200
 # Keep the original database keys so existing portfolios continue in place.
-TRIAL = ("adaptive", "week-conservative", "week-optimistic")
+V2 = "adaptive-v2"
+ADAPTIVE = ("adaptive", V2)
+TRIAL = ("adaptive", "week-conservative", "week-optimistic", V2)
 GOLD = 10_000
 HOUR = 3_600_000
 HORIZON = 72 * HOUR
@@ -202,6 +205,12 @@ def adjusted(row, rules, available, limits):
         rate = limits["rateMilli"]
         eta = (result["quantity"]*1000+rate-1)//rate if rate else None
         probability = (limits["fillHours"]+1)*100//(limits["flowHours"]+2)
+        if "etaFactorPct" in limits:
+            result["rawEtaHours"] = eta
+            if eta:
+                eta = (eta*limits["etaFactorPct"]+99)//100
+            if limits["eventRisk"]:
+                probability = probability*3//4
         result["etaHours"] = eta
         result["hitFrequencyPct"] = probability
         if limits["contextRisk"]:
@@ -224,7 +233,7 @@ def deposit(vendor, units):
     return max(1, vendor * units * 3 // 5) if units else 0
 
 
-def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vendors=None):
+def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vendors=None, model=None):
     skipped = Counter()
     ranked = []
     for row in db.execute("""
@@ -237,6 +246,8 @@ def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vend
         limits = None
         if adaptive and isinstance(result, dict):
             limits = adaptive_limits(db, *adaptive, row, rules, known)
+            if model and isinstance(limits, dict):
+                limits = adaptive_v2.size(limits, model, row[8])
             result = limits if isinstance(limits, str) else adjusted(row, rules, available, limits)
         if isinstance(result, str):
             skipped[result] += 1
@@ -276,7 +287,7 @@ def update_listings(db, market, scenario, stamp, rules, vendors, events):
         ORDER BY p.opened,p.item
     """, (market,scenario,stamp)).fetchall()
     for item, opened, left, vendor, posted, locked, lost in rows:
-        review = scenario != "adaptive" and stamp-opened >= HORIZON
+        review = scenario not in ADAPTIVE and stamp-opened >= HORIZON
         if posted is not None:
             expires = posted+history.DAY
             # REVIEW stops relisting, but a paid listing runs to its expiry.
@@ -346,7 +357,7 @@ def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False):
             LEFT JOIN signals s USING(snapshot_id,item_id)
             WHERE h.market=? AND q.item_id=? AND h.source_ms>? AND h.source_ms<=?
             ORDER BY h.source_ms
-        """, (market, item, checked, now if scenario == "adaptive" else min(now, opened + HORIZON))):
+        """, (market, item, checked, now if scenario in ADAPTIVE else min(now, opened + HORIZON))):
             periods = (stamp-opened)//(24*HOUR) - (checked-opened)//(24*HOUR)
             if not paper and periods and rules.lost_deposit:
                 loss = periods*left*rules.lost_deposit
@@ -355,7 +366,7 @@ def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False):
             checked = stamp
             # A changed target becomes executable only at a later observation.
             standing = target
-            if scenario == "adaptive" and ask and stamp-opened >= 24*HOUR and (not paper or posted == stamp):
+            if scenario in ADAPTIVE and ask and stamp-opened >= 24*HOUR and (not paper or posted == stamp):
                 floor = (cost*100+99-fee)//(100-fee) if stamp-opened < HORIZON else 1
                 target = min(target, max(floor, ask))
             if (paper and posted == stamp) or not ask or ask < standing:
@@ -397,11 +408,11 @@ def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False):
 
 
 def action_for(scenario, age, waiting=False):
-    if waiting and (scenario == "adaptive" or age < HORIZON):
+    if waiting and (scenario in ADAPTIVE or age < HORIZON):
         return "WAIT DEPOSIT"
     if age >= HORIZON:
-        return "EXIT" if scenario == "adaptive" else "REVIEW"
-    return "REPRICE" if scenario == "adaptive" and age >= 24*HOUR else "HOLD"
+        return "EXIT" if scenario in ADAPTIVE else "REVIEW"
+    return "REPRICE" if scenario in ADAPTIVE and age >= 24*HOUR else "HOLD"
 
 
 def portfolio(db, market, scenario, now, rules):
@@ -468,18 +479,22 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None,
     account = portfolio(db, market, scenario, now, rules)
     reason = None
     picks, skipped = [], {}
+    model = None
     if not fresh:
         reason = "stale or future snapshot" if latest else "no snapshots"
     else:
         held = {p["item"] for p in account["positions"]}
         adaptive = None
-        if scenario == "adaptive":
+        if scenario in ADAPTIVE:
             adaptive = (market, stamp)
             held.update(row[0] for row in db.execute("""
                 SELECT item FROM paper_positions WHERE market=? AND scenario=?
                 AND remaining=0 AND checked>?
             """, (market, scenario, stamp-24*HOUR)))
-        picks, skipped = screen(db, latest[0], rules, account["available"], held, adaptive, now if known is None else known, vendors)
+        cutoff = now if known is None else known
+        if scenario == V2:
+            model = adaptive_v2.calibration(db,market,stamp,cutoff)
+        picks, skipped = screen(db, latest[0], rules, account["available"], held, adaptive, cutoff, vendors, model)
     preview = dict(account, listings=events, sales=sales, stamp=stamp, deals=picks, skipped=dict(skipped), reason=reason)
     if expected is not None and preview_id(preview, scenario) != expected:
         raise PreviewChanged()
@@ -497,6 +512,9 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None,
                      listings=events,locked=account["locked"],
                      lost=account["lost"],realized=account["realized"],buys=picks,events=sales,skipped=dict(skipped),
                      reason=reason,positions=account["positions"],cash=account["cash"])
+        if model:
+            audit["calibration"] = model
+            audit["strategyVersion"] = "0.5.2"
         db.execute("INSERT INTO decisions(strategy,version,stamp,decided,payload) VALUES(?,?,?,?,?)",
                    (scenario,ENGINE,stamp,now if known is None else known,history.pack(audit)))
     return dict(preview, **account)
@@ -586,13 +604,18 @@ def trial_summary(db, market, accounts):
     start, runs = db.execute("""
         SELECT min(stamp),count(*) FROM paper_cycles WHERE market=? AND scenario='adaptive'
     """, (market,)).fetchone()
-    history = [dict(stamp=t,scenario=s,buys=b,fills=f,cash=c,tied=i,realized=r,equity=e)
+    marks = [dict(stamp=t,scenario=s,buys=b,fills=f,cash=c,tied=i,realized=r,equity=e)
                for t,s,b,f,c,i,r,e in db.execute("""
                    SELECT stamp,scenario,buys,fills,cash,tied,realized,equity
                    FROM paper_marks JOIN paper_cycles USING(market,scenario,stamp)
                    WHERE market=? ORDER BY stamp DESC,scenario LIMIT ?
                """, (market,HISTORY_LIMIT*len(TRIAL)))]
-    return dict(start=start, runs=runs, history=history, accounts=accounts)
+    v2 = accounts[V2]
+    v2["start"], v2["runs"] = db.execute(
+        "SELECT min(stamp),count(*) FROM paper_cycles WHERE market=? AND scenario=?", (market,V2)).fetchone()
+    last = db.execute("SELECT payload FROM decisions WHERE strategy=? ORDER BY seq DESC LIMIT 1",(V2,)).fetchone()
+    v2["model"] = history.unpack(last[0]).get("calibration") if last else None
+    return dict(start=start, runs=runs, history=marks, accounts=accounts)
 
 
 def comparison(db, market, now):
@@ -606,6 +629,7 @@ def comparison(db, market, now):
     diagnostics.annotate(db, accounts, now)
     trial = trial_summary(db, market, {s: accounts.pop(s) for s in TRIAL})
     trial["exits"] = diagnostics.exits(db, now)
+    trial["accounts"][V2]["exits"] = diagnostics.exits(db, now, V2)
     for name, account in trial["accounts"].items():
         account["performance"] = diagnostics.performance(db, name, account, now)
     history = [dict(stamp=t, scenario=s, buys=b, fills=f, cash=c, tied=i, realized=r)

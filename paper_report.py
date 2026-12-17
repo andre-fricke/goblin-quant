@@ -7,6 +7,7 @@ from contextlib import closing
 import goblinquant as g
 import trading as tr
 import history
+import archive_sweep
 
 
 def stamp(ms):
@@ -17,14 +18,14 @@ def item_name(value):
     return " ".join((value or "Unknown").split()).replace("|", "/")[:100]
 
 
-def calibration(db, now):
+def calibration(db, now, scenario="adaptive"):
     """Compare mature Adaptive forecasts with simulated exits, including unsold inventory."""
-    latest = db.execute("SELECT max(stamp) FROM paper_cycles WHERE market=? AND scenario='adaptive' AND stamp<=?",
-                        (g.MARKET,now)).fetchone()[0]
+    latest = db.execute("SELECT max(stamp) FROM paper_cycles WHERE market=? AND scenario=? AND stamp<=?",
+                        (g.MARKET,scenario,now)).fetchone()[0]
     now = latest if latest is not None else 0
     lots = {}
     for opened,payload in db.execute("""SELECT stamp,payload FROM decisions
-            WHERE strategy='adaptive' AND stamp BETWEEN ? AND ?""",(now-720*g.HOUR,now)):
+            WHERE strategy=? AND stamp BETWEEN ? AND ?""",(scenario,now-720*g.HOUR,now)):
         for deal in history.unpack(payload)["buys"]:
             lots[opened,deal["item"]] = deal
     mature = met = unknown = 0
@@ -37,10 +38,10 @@ def calibration(db, now):
             continue
         mature += 1
         capital = db.execute("""SELECT sum(capital) FROM paper_fills
-            WHERE market=? AND scenario='adaptive' AND item=? AND opened=? AND stamp<=?""",
-            (g.MARKET,item,opened,opened+eta*g.HOUR)).fetchone()[0]
+            WHERE market=? AND scenario=? AND item=? AND opened=? AND stamp<=?""",
+            (g.MARKET,scenario,item,opened,opened+eta*g.HOUR)).fetchone()[0]
         met += (capital or 0)>=d["cost"]
-    return f"Adaptive ETA · 30d | simulated full exits by ETA {met}/{mature} mature | unknown ETA {unknown}"
+    return f"{scenario.replace('-',' ').title()} ETA · 30d | simulated full exits by ETA {met}/{mature} mature | unknown ETA {unknown}"
 
 
 def render(path, now):
@@ -65,7 +66,16 @@ def render(path, now):
                     ORDER BY attempted DESC LIMIT 8""", (now-24*g.HOUR,now)):
                 lines.append(f"Item API error #{item} | attempted {stamp(attempted)} UTC | {item_name(reason)}")
             lines.append(calibration(db,now))
+            lines.append(calibration(db,now,tr.V2))
             lines.extend(studies(path,now))
+            sweep = archive_sweep.progress(path,now,latest=True)
+            if sweep:
+                lines.append(f"Daily archive sweep · {sweep['done']}/{sweep['eligible']} items"
+                             f" | matched {sweep['valid']} | unpriced {sweep['missing']} | failed {sweep['failed']}"
+                             " | independent 100g runs, 7d, 0c deposit")
+                for name,stats in sweep["accounts"].items():
+                    mean = str(stats['meanPct'])+'%' if stats['meanPct'] is not None else 'n/a'
+                    lines.append(f"Sweep {name} | mean capped return {mean} | traded {stats['traded']} items")
             gaps = state["gaps"]
             lines.append(f"Estimated missing hours between imports: {sum(x['missing'] for x in gaps)}")
             for gap in gaps[-10:]:
@@ -82,6 +92,13 @@ def render(path, now):
         lines.append("Capped = lower of ask and target after fee, plus cash and locked deposits. Vendor exit forfeits deposits.")
         for window in trial["exits"]:
             lines.append(f"Adaptive · {window['hours']}h full exits {window['sold']}/{window['total']} mature lots (30d)")
+        v2 = trial["accounts"][tr.V2]
+        model = v2["model"]
+        lines.append(f"Adaptive V2 · independent 100g start {stamp(v2['start'])} UTC | {v2['runs']} runs")
+        if model:
+            lines.append(f"V2 ETA factor {model['etaFactorPct']}% | {model['calibrationLots']} baseline lots")
+        for window in v2["exits"]:
+            lines.append(f"Adaptive V2 · {window['hours']}h full exits {window['sold']}/{window['total']} mature lots")
         start = stamp(trial["start"])+" UTC" if trial["start"] else "pending"
         lines.extend(["", f"Strategy comparison | Start {start} | {trial['runs']} runs | paper only",
                       "Equity = cash + locked deposits + latest asks net of fees. Missing prices = n/a.",
@@ -89,7 +106,7 @@ def render(path, now):
         def money(value):
             return tr.money(value) if value is not None else "n/a"
         for scenario, saved in {**trial["accounts"], **summary["accounts"]}.items():
-            title = ("Comparison · " if scenario in tr.TRIAL else "") + scenario.removeprefix("week-").title()
+            title = ("Comparison · " if scenario in tr.TRIAL else "") + scenario.removeprefix("week-").replace("-"," ").title()
             lines.extend(["", f"[{title}]",
                           f"Cash {tr.money(saved['cash'])} | available {tr.money(max(0, saved['cash']-rules.reserve))}"
                           f" | invested {tr.money(saved['tied'])} | realized {tr.money(saved['realized'])}"
@@ -99,7 +116,7 @@ def render(path, now):
                           f"Equity {money(saved['equity'])} | unrealized {money(saved['unrealized'])}"
                           f" | open capital age {saved['age']}h | sold capital held {saved['holding']}h"
                           .replace("Noneh", "n/a")])
-            lines.extend(performance_lines(saved.get("performance"),scenario=="adaptive"))
+            lines.extend(performance_lines(saved.get("performance"),scenario in tr.ADAPTIVE))
             lines.append("Item | opened | bought/sold/left | buy/target/last ask (copper each) | net proceeds/realized (copper) | state | unrealized (copper) | deposits locked/lost (copper)")
             for d in saved["lots"]:
                 if d["flags"]:
@@ -112,12 +129,12 @@ def render(path, now):
             rate = f"{100*sold/bought:.1f}%" if bought else "n/a"
             lines.append(f"{len(saved['lots'])} lots | units bought {bought}, sold {sold}, left {bought-sold} | sell-through {rate}")
 
-        lines.append("Comparison equity in copper, UTC | Adaptive | Conservative | Optimistic")
+        lines.append("Comparison equity in copper, UTC | Adaptive | Conservative | Optimistic | Adaptive V2")
         points = {}
         for row in trial["history"]:
             points.setdefault(row["stamp"], {})[row["scenario"]] = row["equity"]
         for t, values in sorted(points.items()):
-            lines.append(stamp(t)+" | "+" | ".join(str(values[s]) if values[s] is not None else "-" for s in tr.TRIAL))
+            lines.append(stamp(t)+" | "+" | ".join(str(values[s]) if values.get(s) is not None else "-" for s in tr.TRIAL))
         lines.extend(["", f"Original portfolios, latest {tr.HISTORY_LIMIT} runs per portfolio, UTC",
                       "Snapshot | Conservative | Optimistic",
                       "Each cell: buys/fills/cash/invested/cumulative P&L (copper)"])
@@ -144,7 +161,7 @@ def performance_lines(stats, adaptive):
         state = "no fills" if lot["untouched"] else "partial"
         lines.append(f"Slow #{lot['item']} | {lot['age']}h | {state} | tied {tr.money(lot['cost'])}")
     if adaptive:
-        lines.append(f"Adaptive 30d | past ETA {stats['overdue']} open lots | tied {tr.money(stats['overdueCapital'])}")
+        lines.append(f"Forecasts 30d | past ETA {stats['overdue']} open lots | tied {tr.money(stats['overdueCapital'])}")
         if stats["closed"]:
             lines.append(f"Closed with forecast {stats['closed']} | mean ETA {stats['forecastHours']}h"
                          f" | mean simulated exit {stats['actualHours']}h | mean absolute error {stats['errorHours']}h")
@@ -169,12 +186,15 @@ def studies(path, now):
             d = history.unpack(blob)
             values = []
             for key in tr.TRIAL:
+                if key not in d["accounts"]:
+                    values.append("n/a")
+                    continue
                 a = d["accounts"][key]
                 price = "n/a" if a["capped"] is None else tr.money(int(a["capped"]))
                 values.append(f"{price} ({int(a['lots'])} lots)")
             lines.append(f"API replay #{int(d['item'])} | overview {stamp(source)} | end {stamp(int(d['end']))}"
                          f" | {int(d['count'])} snapshots | {int(d['missing'])} gaps | " + " / ".join(values))
         return (["Automatic item studies · reconstructed ≤7d · 0c deposit · capped from 100g"
-                 " · Adaptive / Conservative / Optimistic"]+lines) if lines else []
+                 " · Adaptive / Conservative / Optimistic / Adaptive V2"]+lines) if lines else []
     except (sqlite3.Error, ValueError, TypeError, KeyError, OverflowError, OSError, zlib.error):
         return ["Automatic item studies unavailable"]
