@@ -32,7 +32,7 @@ class V2Tests(unittest.TestCase):
         report = paper_report.render(self.path,T)
         self.assertIn("Adaptive V2",report)
         self.assertEqual(self.db.execute("SELECT count(*) FROM paper_positions WHERE scenario=?", (tr.V2,)).fetchone()[0],0)
-        g.ingest(self.db,snapshot(1),T+g.HOUR)
+        g.ingest(self.db,snapshot(1,price=1100),T+g.HOUR)
         tr.cycle(self.db,g.MARKET,T+g.HOUR,g.STALE_AFTER)
         self.assertEqual(before,self.db.execute("SELECT * FROM paper_marks WHERE stamp=? ORDER BY scenario",(T,)).fetchall())
         v = tr.comparison(self.db,g.MARKET,T+g.HOUR)["trial"]["accounts"][tr.V2]
@@ -40,6 +40,13 @@ class V2Tests(unittest.TestCase):
         self.assertEqual(v["cash"]+v["tied"]+v["locked"],1000000)
         self.assertGreater(v["bought"],0)
         self.assertEqual(v["model"]["etaFactorPct"],100)
+
+    def test_v2_retains_sudden_drop_guard(self):
+        g.ingest(self.db,snapshot(price=1500,sold=200),T)
+        g.ingest(self.db,snapshot(1,price=1000),T+g.HOUR)
+        for scenario in tr.ADAPTIVE:
+            plan = tr.run(self.db,g.MARKET,T+g.HOUR,g.STALE_AFTER,False,scenario)
+            self.assertEqual(plan["skipped"].get("sudden price drop"),1)
 
     def test_open_lots_and_no_lookahead(self):
         g.ingest(self.db,snapshot(count=8),T)
