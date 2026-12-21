@@ -118,6 +118,7 @@ def daily_portfolio(path, now):
         summary["schedules"].append(dict(run["schedule"],accounts={
             name:{field:a[field] for field in ("capped","realized","lost","tied","lots","reposts")}
             for name,a in run["accounts"].items()}))
+    summary["asOf"] = now
     summary["day"] = now//history.DAY
     with closing(sqlite3.connect(path_for(path))) as journal, journal:
         journal.execute("CREATE TABLE IF NOT EXISTS portfolios(day INTEGER PRIMARY KEY,end_ms INTEGER,summary BLOB)")

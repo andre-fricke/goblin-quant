@@ -103,7 +103,7 @@ class Sessions(unittest.TestCase):
             self.assertEqual(lab.session_plan(rows,[2])[1]["visits"],n)
 
     def test_invalid_settings(self):
-        for hours in [(1,1),(24,),(-1,),(1,2,3)]:
+        for hours in [(1,1),(24,),(-1,),(1,2,3,4)]:
             with self.assertRaises(ValueError):
                 self.replay(hours)
         with self.assertRaises(ValueError):

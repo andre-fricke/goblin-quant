@@ -153,51 +153,56 @@ def session_plan(rows, hours):
     return visits, dict(hours=list(hours),visits=len(used)-missed,missed=missed)
 
 
+def prepare_replay(db, path, hours, now, item=0):
+    tr.setup(db)
+    db.execute("ATTACH DATABASE ? AS archive", (source(path),))
+    db.execute("""CREATE TABLE snapshots(id INTEGER PRIMARY KEY, market TEXT, source_ms INTEGER,
+                               UNIQUE(market,source_ms))""")
+    if item:
+        rows = materialize(db,item,now,hours)
+    else:
+        db.executescript("""
+            CREATE TEMP VIEW hourly_detail AS SELECT * FROM archive.hourly_detail;
+            CREATE TEMP VIEW hourly_seed AS SELECT * FROM archive.hourly_seed;
+            CREATE TEMP VIEW candles AS SELECT * FROM archive.candles;
+            CREATE TEMP VIEW calendars AS SELECT * FROM archive.calendars;
+            CREATE TEMP VIEW quotes AS SELECT * FROM archive.quotes;
+            CREATE TEMP VIEW signals AS SELECT s.* FROM archive.signals s
+                LEFT JOIN archive.late_signals l ON l.snapshot=s.snapshot_id
+                WHERE l.learned IS NULL OR l.learned<=(SELECT imported_ms FROM archive.snapshots
+                                                     WHERE id=s.snapshot_id);
+            CREATE TEMP VIEW items AS SELECT * FROM archive.items;
+        """)
+        rows = db.execute("""
+            SELECT id,source_ms,imported_ms FROM archive.snapshots
+            WHERE market=? AND source_ms<=? AND imported_ms<=? ORDER BY imported_ms,id
+        """, (g.MARKET,now,now)).fetchall()
+    if not rows:
+        raise ValueError("No market history yet.")
+    cutoff = max(t for key,t,seen in rows)-hours*g.HOUR
+    valid = []
+    for key,t,seen in rows:
+        if valid and t <= valid[-1][1]:
+            continue  # Late backfills must not change earlier decisions.
+        if 0 <= seen-t < g.STALE_AFTER and t>cutoff-720*g.HOUR:
+            valid.append((key,t,seen))
+    stamps = [t for key,t,seen in valid if t>cutoff]
+    if len(stamps)<2:
+        raise ValueError("At least two fresh historical snapshots are needed.")
+    return rows,valid,cutoff,stamps
+
+
 def replay(path, hours, roi, now, item=0, deposit=0, *, journal=True, vendor=False, sessions=()):
-    if sessions and (not vendor or len(sessions)>2 or len(set(sessions))!=len(sessions)
+    if sessions and (not vendor or len(sessions)>3 or len(set(sessions))!=len(sessions)
                      or any(type(h) is not int or not 0<=h<24 for h in sessions)):
-        raise ValueError("Choose one or two distinct Berlin hours with historical deposits.")
+        raise ValueError("Choose one to three distinct Berlin hours with historical deposits.")
     if vendor and (item or deposit):
         raise ValueError("Historical deposits require the full market and no flat override.")
     if hours not in WINDOWS or not 0 <= roi <= 100 or not 0<=deposit<=10000 or not 0<=item<2**31:
         raise ValueError("Invalid replay settings")
     rules = tr.Rules(min_roi=roi,lost_deposit=deposit)
     with closing(sqlite3.connect(":memory:", uri=True)) as db:
-        tr.setup(db)
-        db.execute("ATTACH DATABASE ? AS archive", (source(path),))
-        db.execute("""CREATE TABLE snapshots(id INTEGER PRIMARY KEY, market TEXT, source_ms INTEGER,
-                                   UNIQUE(market,source_ms))""")
-        if item:
-            rows = materialize(db,item,now,hours)
-        else:
-            db.executescript("""
-                CREATE TEMP VIEW hourly_detail AS SELECT * FROM archive.hourly_detail;
-                CREATE TEMP VIEW hourly_seed AS SELECT * FROM archive.hourly_seed;
-                CREATE TEMP VIEW candles AS SELECT * FROM archive.candles;
-                CREATE TEMP VIEW calendars AS SELECT * FROM archive.calendars;
-                CREATE TEMP VIEW quotes AS SELECT * FROM archive.quotes;
-                CREATE TEMP VIEW signals AS SELECT s.* FROM archive.signals s
-                    LEFT JOIN archive.late_signals l ON l.snapshot=s.snapshot_id
-                    WHERE l.learned IS NULL OR l.learned<=(SELECT imported_ms FROM archive.snapshots
-                                                         WHERE id=s.snapshot_id);
-                CREATE TEMP VIEW items AS SELECT * FROM archive.items;
-            """)
-            rows = db.execute("""
-                SELECT id,source_ms,imported_ms FROM archive.snapshots
-                WHERE market=? AND source_ms<=? AND imported_ms<=? ORDER BY imported_ms,id
-            """, (g.MARKET,now,now)).fetchall()
-        if not rows:
-            raise ValueError("No market history yet.")
-        cutoff = max(t for key,t,seen in rows)-hours*g.HOUR
-        valid = []
-        for key,t,seen in rows:
-            if valid and t <= valid[-1][1]:
-                continue  # Late backfills must not change earlier decisions.
-            if 0 <= seen-t < g.STALE_AFTER and t>cutoff-720*g.HOUR:
-                valid.append((key,t,seen))
-        stamps = [t for key,t,seen in valid if t>cutoff]
-        if len(stamps)<2:
-            raise ValueError("At least two fresh historical snapshots are needed.")
+        rows,valid,cutoff,stamps = prepare_replay(db,path,hours,now,item)
         visits, schedule = session_plan([r for r in valid if r[1]>cutoff], sorted(sessions))
         accounts = {}
         curve = []

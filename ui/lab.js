@@ -172,17 +172,18 @@ async function loadItem(){
 }
 function updateVisits(){
   $('visits').hidden=!replayMode||!$('vendor').checked;
-  $('firstVisit').hidden=$('cadence').value!=='2';
+  $('firstVisit').hidden=Number($('cadence').value)<2;
+  $('middleVisit').hidden=$('cadence').value!=='3';
   $('lastVisit').hidden=$('cadence').value==='0';
 }
 async function replayHistory(){
   if(!$('roi').reportValidity()||!$('roi').value)return;
   const vendor=$('vendor').checked;
   if(!vendor&&(!$('deposit').reportValidity()||!$('deposit').value))return;
-  const inputs=vendor?['morning','evening'].slice(2-Number($('cadence').value)):[];
+  const inputs=vendor?[[],['evening'],['morning','evening'],['morning','midday','evening']][Number($('cadence').value)]:[];
   if(inputs.some(id=>!$(id).reportValidity()))return;
   const hours=inputs.map(id=>Number($(id).value));
-  if(hours.length===2&&hours[0]>=hours[1])return resetLab('Enter two different hours in ascending order.');
+  if(hours.some((h,i)=>i>0&&hours[i-1]>=h))return resetLab('Enter distinct hours in ascending order.');
   resetLab('Replaying archived observations… Longer periods may take a minute.');
   const token=requestId;
   $('run').disabled=true;
@@ -214,7 +215,7 @@ async function replayHistory(){
 }
 $('analyze').onclick=()=>openLab(false);
 $('backtest').onclick=()=>openLab(true);
-for(const id of ['vendor','cadence','morning','evening'])$(id).onchange=()=>{
+for(const id of ['vendor','cadence','morning','midday','evening'])$(id).onchange=()=>{
   $('expiry').hidden=$('vendor').checked;
   updateVisits();
   resetLab('Run backtest to update results.');

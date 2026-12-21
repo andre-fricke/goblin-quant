@@ -241,11 +241,20 @@ def affordable(available, price, vendor):
     return max(0,min((available-1)//price, (5*available+4)//(5*price+3*vendor)))
 
 
+def screen_rows(db, snapshot):
+    return db.execute("""
+        SELECT q.item_id, i.name, q.ask_copper, q.next_ask_copper, q.depth5,
+               q.median_copper, q.estimated_sold_24h, s.samples, s.reference
+        FROM quotes q JOIN items i ON i.id=q.item_id
+        LEFT JOIN signals s USING(snapshot_id,item_id) WHERE q.snapshot_id=?
+    """, (snapshot,))
+
+
 def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vendors=None, model=None,
-           scenario=None, positions=()):
+           scenario=None, positions=(), cache=None):
     experimental = scenario in (V3, CRATES)
     exposure = Counter()
-    samples = {}
+    samples = {} if cache is None else cache.setdefault("samples",{})
     if experimental:
         for pos in positions:
             exposure[risk.group(pos["name"])] += pos["cost"]
@@ -285,19 +294,24 @@ def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vend
 
     skipped = Counter()
     ranked = []
-    for row in db.execute("""
-        SELECT q.item_id, i.name, q.ask_copper, q.next_ask_copper, q.depth5,
-               q.median_copper, q.estimated_sold_24h, s.samples, s.reference
-        FROM quotes q JOIN items i ON i.id=q.item_id
-        LEFT JOIN signals s USING(snapshot_id,item_id) WHERE q.snapshot_id=?
-    """, (snapshot,)):
+    if cache is not None and "rows" not in cache:
+        # Even with a full budget, a failed basic screen cannot pass at a smaller size.
+        cache["rows"] = [row for row in screen_rows(db,snapshot)
+                         if row[0] in vendors and isinstance(candidate(row,rules,rules.item_limit),dict)]
+        cache["limits"] = {}
+    for row in (screen_rows(db,snapshot) if cache is None else cache["rows"]):
         if scenario == CRATES and risk.group(row[1]) != "Waylaid Crates":
             skipped["outside crate strategy"] += 1
             continue
         result = "already held" if row[0] in held else candidate(row, rules, available)
         limits = None
         if adaptive and isinstance(result, dict):
-            limits = adaptive_limits(db, *adaptive, row, rules, known)
+            if cache is not None and row[0] in cache["limits"]:
+                limits = cache["limits"][row[0]]
+            else:
+                limits = adaptive_limits(db, *adaptive, row, rules, known)
+                if cache is not None:
+                    cache["limits"][row[0]] = limits
             if model and isinstance(limits, dict):
                 limits = adaptive_v2.size(limits, model, row[8])
             result = limits if isinstance(limits, str) else adjusted(row, rules, available, limits)
@@ -413,7 +427,7 @@ def visit_listings(db, market, scenario, now, rules, vendors, events, snapshot):
             WHERE market=? AND scenario=? AND item=? AND opened=?""",(now,target,*key))
 
 
-def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False):
+def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False, imports=None):
     """Use only subsequent observations. Expired positions keep tying up cash."""
     sales = []
     holdings = db.execute("""
@@ -437,6 +451,11 @@ def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False):
             WHERE h.market=? AND q.item_id=? AND h.source_ms>? AND h.source_ms<=?
             ORDER BY h.source_ms
         """, (market, item, checked, now if scenario in ADAPTIVE else min(now, opened + HORIZON))):
+            if imports is not None:
+                # A batch of offline observations ends at expiry, even across a gap.
+                if stamp >= posted + history.DAY:
+                    break
+                known = imports[stamp]
             periods = (stamp-opened)//(24*HOUR) - (checked-opened)//(24*HOUR)
             if not paper and periods and rules.lost_deposit:
                 loss = periods*left*rules.lost_deposit
@@ -539,7 +558,7 @@ def run(db, market, now, stale_after, execute=False, scenario="conservative", ru
         return report
 
 
-def _step(db, market, now, stale_after, execute, scenario, rules, expected=None, known=None, vendors=None, *, phase=None):
+def _step(db, market, now, stale_after, execute, scenario, rules, expected=None, known=None, vendors=None, *, phase=None, cache=None):
     """Apply one scenario inside the caller's SQLite transaction."""
     latest = db.execute("""
         SELECT id,source_ms FROM snapshots WHERE market=? ORDER BY source_ms DESC LIMIT 1
@@ -578,7 +597,7 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None,
         cutoff = now if known is None else known
         if scenario in EXPERIMENTS:
             model = adaptive_v2.calibration(db,market,stamp,cutoff)
-        picks, skipped = screen(db, latest[0], rules, account["available"], held, adaptive, cutoff, vendors, model, scenario, account["positions"])
+        picks, skipped = screen(db, latest[0], rules, account["available"], held, adaptive, cutoff, vendors, model, scenario, account["positions"], cache)
     preview = dict(account, listings=events, sales=sales, stamp=stamp, deals=picks, skipped=dict(skipped), reason=reason)
     if expected is not None and preview_id(preview, scenario) != expected:
         raise PreviewChanged()

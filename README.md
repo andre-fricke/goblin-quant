@@ -2,13 +2,21 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.5.4** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.5.5** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+
+## Welche Uhrzeiten lohnen sich im Rückblick?
+
+**Best historical visit times · Berlin** vergleicht pro Strategie 24 Einzelstunden, 276 Paare und 2.024 Dreierkombinationen. Die Uhrzeiten gelten jeden Tag in Europe/Berlin. Bei aktiver Automatik startet die Berechnung nach dem täglichen Marktvergleich mit höchstens sieben Tagen Archiv. Das Dashboard zeigt den Fortschritt. Nach 24, 300 und 2.324 Zeitplänen stehen die jeweiligen Ergebnisse auch im nächsten eingerichteten privaten Export. Der erste Lauf kann mehrere Minuten dauern. Bei einem Neustart innerhalb desselben Tagesfensters verwendet die App die gespeicherten Zwischenergebnisse.
+
+Die Tabelle zeigt das höchste gedeckelte Endvermögen aus 100g, simulierten realisierten Gewinn, verlorene Kautionen, gebundenes Kapital, Käufe und erneute Postings. Die Zusatzzeile behält die beste bisherige Uhrzeit bzw. das beste bisherige Paar bei und zeigt, wie viel ein zusätzlicher Termin über das ganze Fenster gebracht hätte. Ein negativer Betrag ist möglich. Der frei gewählte beste Dreierplan kann ganz andere Zeiten enthalten.
+
+Vergleiche auch die Zahl der tatsächlichen und verpassten Termine. Teilweise erfasste Tage können einzelne Stunden begünstigen. Der höchste Wert aus Tausenden Tests ist ein historischer Befund. Er sagt wenig darüber aus, ob sich diese Zeiten in einer neuen Woche bewähren. Die App übernimmt keinen Gewinner in den laufenden Handel.
 
 ## Wie oft lohnt sich ein AH-Besuch?
 
 **How often to visit the AH?** vergleicht im täglichen Markt-Backtest alle frischen Marktstände mit einem Besuch um 20 Uhr und zwei Besuchen um 9 und 20 Uhr (Europe/Berlin). Jede Variante startet mit 100g pro Strategie. Die Tabelle zeigt gedeckeltes Vermögen, realisierten simulierten Gewinn, Käufe und erneute Postings. Verpasste Termine wegen fehlender frischer Daten zählen separat. Die erste Berechnung nach dem Update startet bei aktiver Automatik, frischem Markt und mindestens 24 verwertbaren Marktständen der letzten sieben Tage. Die Ergebnisse erscheinen auch im bereits eingerichteten privaten Bericht.
 
-Eigene Zeiten testest du über **Backtest strategies → Historical deposits → AH visits**. Wähle **Once daily** oder **Twice daily**, gib volle Stunden von 0 bis 23 in aufsteigender Reihenfolge ein und klicke **Run backtest**. Das ändert keine laufenden Depots. Die Auswahl gilt für den manuellen Test. Die tägliche Tabelle verwendet weiterhin die festen Vergleichszeiten.
+Eigene Zeiten testest du über **Backtest strategies → Historical deposits → AH visits**. Wähle **Once daily**, **Twice daily** oder **Three times daily**, gib volle Stunden von 0 bis 23 in aufsteigender Reihenfolge ein und klicke **Run backtest**. Das ändert keine laufenden Depots. Die Auswahl gilt für den manuellen Test. Die tägliche Tabelle verwendet weiterhin die festen Vergleichszeiten.
 
 Der Test unterstellt, dass du Käufe in derselben Sitzung abholst und direkt wieder einstellst. Aktive Auktionen können auch offline verkaufen. Abgelaufene Ware wartet auf den nächsten Besuch. Die tatsächliche Dauer, Postlaufzeit und Verfügbarkeit am AH bleiben offen. Es gibt keine automatische Spielaktion.
 

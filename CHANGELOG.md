@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.5 · 21.12.2026
+
+- Automatischer Vergleich aller 2.324 Kombinationen aus einer bis drei vollen Besuchsstunden pro Tag und Strategie mit lokaler Fortsetzung und Gegenprüfung am ausführlichen Replay.
+- Historische Bestzeiten, Gleichstände, verpasste Termine und Zusatznutzen eines weiteren Besuchs im Dashboard und im privaten Bericht.
+- Bis zu drei frei wählbare Termine für den manuellen Marktvergleich.
+
 ## v0.5.4 · 21.12.2026
 
 - Täglicher Backtest für einen und zwei AH-Besuche neben dem bisherigen Vergleich je Marktstand. Übersicht im Dashboard und im privaten Simulationsbericht.

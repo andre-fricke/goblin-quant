@@ -46,7 +46,12 @@ test('AH visit controls select the historical market route and isolate item test
   assert.equal(get('visits').hidden,false);
   await env.replayHistory();
   assert.equal(url,'/lab/portfolio/168/20/0/0/9/20');
+  get('cadence').value='3';get('midday').value='14';get('cadence').onchange();
+  assert.equal(get('middleVisit').hidden,false);
+  await env.replayHistory();
+  assert.equal(url,'/lab/portfolio/168/20/0/0/9/14/20');
   get('cadence').value='1';get('cadence').onchange();
+  assert.equal(get('middleVisit').hidden,true);
   assert.equal(get('firstVisit').hidden,true);
   await env.replayHistory();
   assert.equal(url,'/lab/portfolio/168/20/0/0/20');

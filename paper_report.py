@@ -8,6 +8,7 @@ import goblinquant as g
 import trading as tr
 import history
 import archive_sweep
+import visit_search
 
 
 def stamp(ms):
@@ -85,6 +86,7 @@ def render(path, now):
                         lines.append(f"Session {name} | capped {capped} | realized {tr.money(a['realized'])}"
                                      f" | lost {tr.money(a['lost'])} | tied {tr.money(a['tied'])}"
                                      f" | {a['lots']} lots | {a['reposts']} reposts")
+            lines.extend(visit_search.report(visit_search.latest(path,now)))
             sweep = archive_sweep.progress(path,now,latest=True)
             if sweep:
                 lines.append(f"Daily archive sweep · {sweep['done']}/{sweep['eligible']} items"

@@ -96,6 +96,7 @@ function render(){
   $('portfolio').textContent=joint?'Daily market replay · '+time(joint.start)+' → '+time(joint.end)+' · '+joint.count+' snapshots · '+joint.missing+' missing hours · Historical deposits · Capped equity from 100g per strategy · '+
     strategies.map(([key,label])=>label+' '+gold(joint.accounts[key].capped)).join(' / '):'Daily market replay · Requires 24 fresh archived snapshots and active simulation.';
   showSchedules(joint);
+  showVisitSearch(model.visitSearch,model.searchError);
   const study=model.study;
   $('study').textContent=!study?'':study.error||('API replay · #'+study.item+' · '+time(study.end)+' · '+study.count+
     ' snapshots · '+study.missing+' missing hours · 0c deposit · Capped equity from 100g · '+
@@ -179,7 +180,7 @@ async function load(confirm=false,action=null){
     if(model.applied) notice('Simulation saved · '+model.applied[0]+' buys, '+model.applied[1]+' sale fills.');
   }catch(e){
     model=null; $('chart').width=0; $('progress').textContent='';
-    for(const id of ['stats','rows','head','source','total','method','compare','exitstats','portfolio','rhythm','sweep','study','last','mode'])$(id).replaceChildren();
+    for(const id of ['stats','rows','head','source','total','method','compare','exitstats','portfolio','rhythm','bestVisits','sweep','study','last','mode'])$(id).replaceChildren();
     $('empty').hidden=false;$('empty').textContent='Waiting for a new preview…';
     $('status').textContent='Refreshing…';notice(e.message);$('sync').disabled=true;
   }
@@ -354,4 +355,36 @@ function showSchedules(joint){
       add(td,'small',gold(a.realized)+' realized · '+a.lots+' buys'+(a.reposts==null?'':' · '+a.reposts+' reposts'));
     }
   }
+}
+
+function showVisitSearch(search,error){
+  const box=$('bestVisits');
+  box.replaceChildren();
+  box.hidden=!search&&!error;
+  if(box.hidden)return;
+  add(box,'strong','Best historical visit times · Berlin');
+  if(error)add(box,'small',error,'warn');
+  if(!search)return;
+  add(box,'small',time(search.start)+' → '+time(search.end)+' · '+search.count+' snapshots · '+search.missing+' missing hours · '+search.done+' / '+search.total+' schedules');
+  add(box,'small','Highest capped equity from 100g in this window. These hours were selected on the same data. Future results may differ.');
+  const table=add(box,'table','');
+  const head=add(add(table,'thead',''),'tr','');
+  for(const label of ['Strategy','Once daily','Twice daily','Three times daily'])add(head,'th',label);
+  const body=add(table,'tbody','');
+  for(const [key,label] of strategies){
+    const row=add(body,'tr','');
+    add(row,'th',label);
+    for(const [i,b] of search.leaders[key].entries()){
+      const cell=add(row,'td','');
+      if(!b){cell.textContent=search.done<[24,300,2324][i]?'Pending':'No priced result';continue;}
+      add(cell,'strong',visitHours(b.hours));
+      add(cell,'small',gold(b.capped)+' capped · '+gold(b.realized)+' realized');
+      add(cell,'small',gold(b.tied)+' invested · '+gold(b.lost)+' deposits lost');
+      add(cell,'small',b.visits+' visits · '+b.missed+' missed · '+b.lots+' buys · '+b.reposts+' reposts');
+      if(b.ties>1)add(cell,'small',b.ties+' schedules tied for first');
+      const ext=b.extension;
+      if(ext)add(cell,'small','Keeping prior hours: '+visitHours(ext.hours)+' · '+(ext.delta>0?'+':'')+gold(ext.delta)+' across '+ext.extra+' extra visits');
+    }
+  }
+  add(box,'small','Ties favor higher realized profit, then fewer missed visits and earlier hours. Extra visits are measured against the best shorter schedule. Optimistic assumes full sales.');
 }

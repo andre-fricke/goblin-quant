@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 21.12.2026 · Ausgeliefert ist [v0.5.4](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.5.4). Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
+Stand 21.12.2026 · Ausgeliefert ist [v0.5.5](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.5.5). Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
 
 ## Ziel bis 1.0
 
@@ -26,9 +26,15 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 - [x] 140 Python-Tests und drei Node-Tests lokal bestanden, beide UI-Skripte syntaktisch geprüft. Darunter Offline-Teilverkäufe, Kaution bei verpassten Terminen, verspätete Importe, 24-Stunden-Preisänderung, Sommerzeit, Dashboard und Bericht. Kein neuer Forever-Client geprüft, bisherige Referenz 1.60.1.71427.
 - [ ] Den ersten gemeinsamen Bericht nach dem Update auf Zahl der Besuche, verpasste Termine, Vermögen, realisierten Gewinn und Postings prüfen. Laufzeit des dreifachen Vergleichs auf dem M1 messen. Die Annahme sofortiger Wiederverkäufe nach Abholung im nächsten AH-Abgleich prüfen. Tatsächlicher Aufwand und bestätigte Erlöse bleiben offen.
 
+## 0.5.5 · Uhrzeiten und zusätzlicher Besuch
+
+- [x] Vor dem AH-Abgleich 24 Einzelstunden, 276 Paare und 2.024 Dreierpläne je Strategie vergleichen. Die zusätzliche dritte Sitzung bei festem Paar getrennt ausweisen. Manuelle Dreierpläne, fortsetzbare Tagesberechnung, Dashboard und privater Bericht sind umgesetzt.
+- [x] Lokal 144 Python- und drei Node-Tests bestanden. UI-Syntax geprüft. Vollständiger Durchlauf mit synthetischen Marktdaten sowie Abgleich mit dem ausführlichen Replay für verpasste Termine, Verspätungen, Teilverkäufe und Kautionen. Kein neuer Forever-Client geprüft, Referenz 1.60.1.71427. Keine Änderung am Addon.
+- [ ] Ersten vollständigen Vergleich auf dem M1 prüfen. Laufzeit, verpasste Termine, Gleichstände und Restbestände bewerten. Eine Auswahl für spätere Wochen separat festhalten, bevor neue Daten eingehen. Bei der Suche über viele Zeitpläne besteht ein hohes Risiko der Überanpassung. Danach den Weg der Empfehlung zum tatsächlichen AH-Angebot prüfen.
+
 ## Nächste Schritte in Reihenfolge
 
-### 0.5.5 · Empfehlung und AH-Prüfung zuordnen
+### 0.5.6 · Empfehlung und AH-Prüfung zuordnen
 
 - [ ] Zuerst einen festen Testmarkt mit unterschiedlichen Vorschlägen der allgemeinen Liste und von V3 anlegen. Den vollständigen Weg über manuellen Export und automatische Referenz bis zum eingelesenen Scan prüfen.
 - [ ] Die allgemeine Liste bleibt Standard. Für einen ausdrücklich gewählten, lesenden Strategieabgleich dieselbe Entscheidung mit Markt, Zeitpunkt, Regelversion, Item, Ziel, Höchstpreis, Menge und Budgetbasis festhalten. Simulierten Bestand nicht als Spielerbestand einsetzen.
@@ -36,7 +42,7 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 - [ ] Abnahme im Test mit unverändertem Angebot, Preissprung, Teilmenge, Eigenangebot, kleinerem Budget, falschem Markt, veralteter Referenz und doppeltem Import. Kein Ergebnis darf die geplante Menge, Preisgrenze oder das verfügbare Budget überschreiten. Bei fehlendem Nachweis bleibt die Zeile ungeprüft. Keine Käufe auslösen.
 - [ ] Am aktuellen Forever-Client Build und Markt erfassen. Bei mindestens drei verschiedenen frischen Marktständen Plan und Ergebnis manuell gegenprüfen. Jede Abweichung erklären. Das ist eine Funktionsprüfung, kein Rentabilitätsnachweis.
 
-### 0.5.6 · Bestehende Strategien unabhängig prüfen
+### 0.5.7 · Bestehende Strategien unabhängig prüfen
 
 - [ ] Die Beobachtung beginnt bereits mit dem ersten gemeinsamen frischen Stand nach Einführung von V3. V2 und V3 mit denselben Regeln wie in 0.5.3 und identischen 100g Startkapital neu und isoliert abspielen. Fortlaufende Depots mit unterschiedlicher Vorgeschichte bleiben unangetastet. Nur zum Entscheidungszeitpunkt bekannte Daten zulassen.
 - [ ] Für die erste Auswertung zwei aufeinanderfolgende, nicht überlappende Sieben-Tage-Fenster und je Strategie mindestens 30 Käufe mit abgelaufener 72-Stunden-Frist anstreben. Fehlende Stunden je Fenster zählen. Bei weniger als 90 % Stundenabdeckung oder zu wenigen Fällen bleibt das Ergebnis vorläufig. Späte Käufe separat als offen zeigen. Laufende Tagesberichte mit überlappenden Tagen nicht als unabhängige Wiederholungen zählen.
@@ -57,7 +63,7 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 
 ### Nach 1.0
 
-Berufe, Verarbeitung, Produktionsketten, Benachrichtigungen und optionaler Cloud-Betrieb bleiben im Konzept. Ihre Priorität richtet sich nach dem gemessenen Aufwand und Ertrag des direkten Wiederverkaufs. Die zeitliche Validierung aus der früher für 1.5 vorgesehenen Arbeit ist bereits für 0.5.6 eingeplant.
+Berufe, Verarbeitung, Produktionsketten, Benachrichtigungen und optionaler Cloud-Betrieb bleiben im Konzept. Ihre Priorität richtet sich nach dem gemessenen Aufwand und Ertrag des direkten Wiederverkaufs. Die zeitliche Validierung aus der früher für 1.5 vorgesehenen Arbeit ist bereits für 0.5.7 eingeplant.
 
 - [ ] **v1.1.0 – Berufe.** Charaktere, Rang, exakter Skill, Aktivschalter und Rezeptkenntnis speichern. Unbekannte Werte und manuelle Korrekturen erhalten.
 - [ ] **v1.2.0 – Verarbeitung.** Alchemy, Disenchanting und Tailoring mit direktem Verkauf vergleichen. Fehlendes Rezept und unsichere Ausbeute testen.

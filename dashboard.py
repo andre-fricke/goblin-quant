@@ -14,6 +14,7 @@ import trading
 import paper_report
 import market_lab
 import archive_sweep
+import visit_search
 import bridge
 import history
 
@@ -61,6 +62,8 @@ class Dashboard:
         self.study = None
         self.sweep_after = 0
         self.portfolio_stamp = None
+        self.pause_search = threading.Event()
+        self.search_error = None
         self.portfolio_worker = None
         self.next_check = 0
         with closing(g.open_db(path)) as db:
@@ -128,6 +131,11 @@ class Dashboard:
     def automate(self, enabled=None):
         with self.lock, closing(g.open_db(self.path)) as db:
             changed = trading.cycle(db, g.MARKET, self.now(), g.STALE_AFTER, enabled)
+            if enabled is False:
+                self.pause_search.set()
+            elif enabled is True:
+                self.pause_search.clear()
+                self.portfolio_stamp = None
             self.paper_error = None
             return changed
 
@@ -196,8 +204,12 @@ class Dashboard:
     def portfolio_study(self, now):
         # Independent read-only connection so imports and UI replays can proceed.
         try:
-            archive_sweep.daily_portfolio(self.path,now)
+            self.search_error = None
+            baseline = archive_sweep.daily_portfolio(self.path,now)
+            visit_search.search(self.path,now,baseline,
+                                lambda:self.stopped.is_set() or self.pause_search.is_set())
         except Exception:
+            self.search_error = "Visit comparison deferred. See market.log."
             logging.exception("Portfolio study deferred until next snapshot")
 
     def poll(self):
@@ -245,6 +257,7 @@ class Dashboard:
                 result = trading.run(db, g.MARKET, now, g.STALE_AFTER, False, scenario)
                 version = trading.preview_id(result, scenario)
             return dict(market=g.status(db, now), preview=result, version=version,
+                        visitSearch=visit_search.latest(self.path,now),searchError=self.search_error,
                         study=self.study, portfolio=archive_sweep.portfolio_result(self.path,now),
                         sweep=archive_sweep.progress(self.path,now), working=self.busy, error=self.paper_error or self.error, nextCheck=self.next_check,
                         automation=trading.comparison(db, g.MARKET, now),
@@ -313,7 +326,7 @@ class Handler(BaseHTTPRequestHandler):
                             ON CONFLICT(stamp,item) DO UPDATE SET priority=-1""",(row[0],item))
                     return self.reply(200,"Requested · cached histories refresh at most every 6 hours.")
                 if post and ((len(parts) in (5,7) and parts[2] in ("replay","portfolio"))
-                             or (len(parts) in (8,9) and parts[2]=="portfolio")):
+                             or (len(parts) in (8,9,10) and parts[2]=="portfolio")):
                     if not app.replay_lock.acquire(blocking=False):
                         return self.reply(409, "A backtest is already running.")
                     try:

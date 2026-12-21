@@ -76,3 +76,9 @@ dialog{max-width:min(440px,93%);padding:25px}dialog::backdrop{background:#0009}h
 #rhythm table{width:100%;margin-top:10px;min-width:720px}
 #rhythm th,#rhythm td{padding:8px;text-align:left;white-space:nowrap;position:static}
 #rhythm small{display:block;font-weight:400;line-height:1.6;text-transform:none;letter-spacing:normal}
+#bestVisits{overflow-x:auto;margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+#bestVisits table{min-width:860px;margin:12px 0}
+#bestVisits th,#bestVisits td{padding:9px;text-align:left;white-space:normal;vertical-align:top;position:static}
+#bestVisits td{width:29%}
+#bestVisits td strong{color:var(--up)}
+#bestVisits small{display:block;line-height:1.55}
