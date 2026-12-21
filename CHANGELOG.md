@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.8 · 21.12.2026
+
+- Trading, Simulation, Research und Settings getrennt. Depot und Positionen erscheinen vor den Detailanalysen.
+- Kompakte Vergleichstabelle und aufklappbare Auswertungen ergänzt. Die allgemeine AH-Prüfliste ist unabhängig von der Depotwahl gekennzeichnet.
+- Keine Änderung an Strategien, Datenformaten oder Addon.
+
 ## v0.5.7 · 21.12.2026
 
 - Conservative-Ergebnisse nach Item und Tag mit Kaufentscheidungen von Adaptive, V2 und V3 bei gleichen Besuchszeiten verglichen.

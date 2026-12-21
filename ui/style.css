@@ -90,3 +90,23 @@ dialog{max-width:min(440px,93%);padding:25px}dialog::backdrop{background:#0009}h
 #visitAudit table{margin:10px 0;min-width:660px}
 #visitAudit th,#visitAudit td{white-space:normal;position:static;text-align:right;padding:8px;font-size:13px}
 #visitAudit th:first-child,#visitAudit td:first-child{text-align:left}
+
+/* Task navigation */
+.topnav{padding:10px 0;border-bottom:1px solid var(--line)}
+.topnav nav,.checkbar .tools,#research .tools{display:flex;flex-wrap:wrap;gap:6px}
+.topnav button{background:transparent;border:0;color:var(--dim)}
+.topnav button[aria-pressed=true]{background:#203834;color:var(--up)}
+main .heading{margin:18px 0}
+.heading label{color:var(--dim)}
+.heading select{color:white}
+.checkbar,.setting{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.checkbar button{color:var(--gold)}
+#trading .nav{margin-top:18px}
+.fold{border:1px solid var(--line);border-radius:12px;padding:15px 18px;background:var(--card);margin:14px 0}
+.fold>summary{cursor:pointer;font-weight:600}
+.fold[open]>summary{color:var(--up)}
+.fold.pending[open]::after{content:"No results yet. Waiting for simulation data.";display:block;color:var(--dim);margin-top:10px}
+#simulation #progress{margin-top:2px}
+#simulation #chart{height:185px}
+#results td{padding:10px}
+@media(max-width:600px){.topnav nav{gap:0;width:100%;justify-content:space-between}.topnav button{padding:8px 4px;font-size:13px}.heading select{max-width:100%}.stats strong{overflow-wrap:anywhere}}

@@ -2,7 +2,14 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.5.7** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+## Dashboard ab 0.5.8
+
+- **Trading** öffnet das ausgewählte Simulationsdepot. Bei laufender Automatik sind keine manuellen Buchungen nötig. „In-game check“ und „Copy AH list“ verwenden die allgemeine Prüfliste unabhängig vom Depot.
+- **Simulation** vergleicht sechs Strategien mit unterschiedlichen Startzeiten. „Copy Report“ exportiert weiterhin alle Depots. Detailwerte sind aufklappbar.
+- **Research** enthält Besuchszeiten, Ursachenanalyse und Backtests. Die offenen Bereiche bleiben bei der automatischen Aktualisierung erhalten.
+- **Settings** steuert die Automatik für alle Depots und den manuellen Marktimport. Die festen Regeln sind zur Information sichtbar. Updates bleiben im GQ-Menü des Mac.
+
+**v0.5.8** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
 
 ## Warum hat Conservative so abgeschnitten?
 

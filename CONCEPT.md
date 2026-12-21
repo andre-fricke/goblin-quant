@@ -1,5 +1,9 @@
 # GoblinQuant · Gesamtkonzept
 
+## Dashboard ab 0.5.8
+
+Die Startansicht trennt das ausgewählte Papierdepot von der optionalen allgemeinen Preisprüfung im Spiel. Der Strategievergleich, die historischen Untersuchungen und die globalen Einstellungen haben eigene Ansichten. Die Navigation verändert weder die Simulation noch die Datenbank. Eine persönliche Aufgabenliste für bestätigte Transaktionen bleibt ein späterer Schritt.
+
 ## Entscheidungsgrundlage für den Wiederverkauf · 21.12.2026
 
 Die erste vollständige Version soll einen spielerbestätigten Wiederverkauf in kurzen Sitzungen ermöglichen. Die [Roadmap](ROADMAP.md) beschreibt den Prüfweg. Für die Bewertung trennen wir drei Arten von Ergebnissen.

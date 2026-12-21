@@ -43,7 +43,19 @@ function chart(history,c=$('chart')){
     }
   }
 }
-window.addEventListener('resize',()=>{if(model)chart(model.automation.trial.history);});
+function drawSimulation(){
+  if(model && !$('simulation').hidden)chart(model.automation.trial.history);
+}
+const pages=document.querySelectorAll('nav [data-page]');
+for(const button of pages)button.onclick=()=>{
+  for(const entry of pages){
+    const active=entry===button;
+    entry.setAttribute('aria-pressed',String(active));
+    $(entry.dataset.page).hidden=!active;
+  }
+  drawSimulation();
+};
+window.addEventListener('resize',drawSimulation);
 function render(){
   if(!model) return;
   const {preview:p,market:m,automation:a}=model;
@@ -58,9 +70,16 @@ function render(){
   $('toggle').disabled=busy;
   $('progress').textContent=trial.start?'Strategy comparison · Since '+time(trial.start)+' · '+trial.runs+' runs':
     'Strategy comparison · Waiting for the first automatic snapshot';
+  const expanded=new Set(Array.from($('compare').querySelectorAll('details[open]'),el=>el.dataset.strategy));
   $('compare').replaceChildren();
-  for(const [id,title] of strategies){
+  $('results').replaceChildren();
+  for(const [id,title,color] of strategies){
     const d=trial.accounts[id], card=add($('compare'),'div','');
+    const row=add($('results'),'tr','');
+    add(row,'td',title).style.color=color;
+    const start=d.start || (!d.exits && trial.start);
+    add(row,'td',start?time(start):'Pending');
+    for(const amount of [d.realized,d.unrealized,d.capped])add(row,'td',gold(amount));
     add(card,'strong',title);
     add(card,'span',gold(d.capped));
     if(d.exits){
@@ -84,7 +103,7 @@ function render(){
       }
     }
     add(card,'small',(d.age==null?'—':d.age+'h')+' avg. open age'+(id==='week-optimistic'?' · ¹ Full fills at target':''));
-    showCohorts(card,d.cohorts);
+    showCohorts(card,d.cohorts,id,expanded.has(id));
   }
   const exits=trial.exits.map(w=>w.hours+'h '+(w.total?w.percent+'% ('+w.sold+'/'+w.total+')':'pending')+
     (w.medianHours==null?'':' · median '+w.medianHours+'h'));
@@ -98,15 +117,24 @@ function render(){
   showSchedules(joint);
   showVisitSearch(model.visitSearch,model.searchError);
   showAudit(model.visitAudit,model.auditError);
+  for(const id of ['rhythm','bestVisits','visitAudit']){
+    const box=$(id);
+    box.parentElement.classList.toggle('pending',box.hidden);
+  }
   const study=model.study;
   $('study').textContent=!study?'':study.error||('API replay · #'+study.item+' · '+time(study.end)+' · '+study.count+
     ' snapshots · '+study.missing+' missing hours · 0c deposit · Capped equity from 100g · '+
     strategies.filter(([key])=>study.accounts[key]).map(([key,label])=>label+' '+gold(study.accounts[key].capped)+' ('+study.accounts[key].lots+' lots)').join(' / '));
-  chart(trial.history);
+  drawSimulation();
   if(!selectedTab && auto && p.positions.length) tab='held';
   for(const id of ['watch','held','lots','skip','cycles']) $(id).classList.toggle('active',tab===id);
   $('filter').hidden=tab==='cycles';
   const fresh=m.state==='fresh', sales=p.sales.length, n=p.deals.length;
+  $('activity').textContent=auto
+    ? 'Automatic simulation · '+(fresh?'No manual trades needed.':'Waiting for fresh prices.')
+    : 'Simulation paused · '+(test?'Restart all portfolios in Settings.':'Review paper trades manually.');
+  $('market-error').textContent=model.error||'';
+  $('market-error').hidden=!model.error;
   $('status').replaceChildren();
   add($('status'),'span',model.working?'● Importing':fresh?'● Fresh':m.state==='empty'?'● Waiting for data':'● Stale',fresh?'up':'warn');
   add($('status'),'span',m.snapshot_utc?'   ·   '+time(m.snapshot_utc)+'   ·   '+m.age_minutes+' min old':'');
@@ -162,7 +190,7 @@ function render(){
     $('total').textContent=tab==='cycles'?list.length+' recent automatic runs · Selected portfolio':p.positions.length+' open positions · '+gold(current.tied)+' invested';
     add($('total'),'small','Saved equity '+gold(current.equity)+' · Open P&L '+gold(current.unrealized)+' · '+current.review+' to review');
   }
-  $('source').textContent=(model.error||'')+' '+(m.items?m.items.toLocaleString()+' items · '+m.listings.toLocaleString()+' auctions · '+m.gaps.reduce((s,g)=>s+g.missing,0)+' missing hours. ':'')+(m.history?'API histories '+m.history.items+' · Last request '+m.history.last+' · ':'')+'Hourly overview. Times are local.';
+  $('source').textContent=(m.items?m.items.toLocaleString()+' items · '+m.listings.toLocaleString()+' auctions · '+m.gaps.reduce((s,g)=>s+g.missing,0)+' missing hours. ':'')+(m.history?'API histories '+m.history.items+' · Last request '+m.history.last+' · ':'')+'Hourly overview. Times are local.';
   $('method').textContent=(key==='adaptive-v3'||key==='waylaid-crates'?'Experimental · V2 sizing, positive expected 24h net, 20g per recognized group. ':key==='adaptive-v2'?'Experimental V2 · 24h sizing, prior Adaptive outcomes and event exposure. ':key==='adaptive'?'Adaptive uses API and archived prices. Reprice after 24h, allow losses after 72h. ':'')+'5% fee. Unsold units lose their 24h deposit. '+(key.endsWith('optimistic')?'Full simulated sale at target.':'Fills capped at 10% of estimated hourly sales at target.')+' No guaranteed returns.';
 }
 async function load(confirm=false,action=null){
@@ -181,7 +209,7 @@ async function load(confirm=false,action=null){
     if(model.applied) notice('Simulation saved · '+model.applied[0]+' buys, '+model.applied[1]+' sale fills.');
   }catch(e){
     model=null; $('chart').width=0; $('progress').textContent='';
-    for(const id of ['stats','rows','head','source','total','method','compare','exitstats','portfolio','rhythm','bestVisits','visitAudit','sweep','study','last','mode'])$(id).replaceChildren();
+    for(const id of ['results','activity','market-error','stats','rows','head','source','total','method','compare','exitstats','portfolio','rhythm','bestVisits','visitAudit','sweep','study','last','mode'])$(id).replaceChildren();
     $('empty').hidden=false;$('empty').textContent='Waiting for a new preview…';
     $('status').textContent='Refreshing…';notice(e.message);$('sync').disabled=true;
   }
@@ -314,9 +342,10 @@ $('copy-list').onclick=async()=>{
   }finally{button.disabled=false;}
 };
 
-function showCohorts(card,cohorts){
+function showCohorts(card,cohorts,id,open){
   if(!cohorts||!Object.keys(cohorts.group).length)return;
   const panel=add(card,'details','');
+  panel.dataset.strategy=id;panel.open=open;
   add(panel,'summary','P&L by group and purchase time');
   add(panel,'small','Berlin time · Realized includes lost deposits. Open inventory capped at target.');
   for(const [key,title] of [['group','Item group'],['weekday','Weekday'],['hour','Hour']]){

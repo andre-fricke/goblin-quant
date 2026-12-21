@@ -5,27 +5,55 @@
 <header><div class="wrap row"><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="#f3bf63" d="M1 4L13 9H23L35 4L29 21L18 33L7 21Z"/><path fill="#101819" d="M7 12L16 16L15 21L11 19ZM29 12L20 16L21 21L25 19Z"/></svg>Goblin<span>Quant</span></div>
 <div class="market">WoW Forever <b>·</b> EU PvP <b>·</b> Horde</div><div class="flag">Paper trading</div></div></header>
 <main class="wrap">
-<div class="row heading"><div><div id="status">Connecting…</div><h1>Trading desk</h1></div>
-<div class="tools"><select id="scenario" aria-label="Simulation scenario"><optgroup label="Strategy comparison"><option value="adaptive">Adaptive</option><option value="adaptive-v2">Adaptive V2</option><option value="adaptive-v3">Adaptive V3</option><option value="waylaid-crates">Waylaid Crates</option><option value="week-conservative">Conservative</option><option value="week-optimistic">Optimistic</option></optgroup><optgroup label="Original portfolios"><option value="conservative">Original · Conservative</option><option value="optimistic">Original · Optimistic</option></optgroup></select><button id="sync">Sync now</button></div></div>
-<div class="labbar"><button id="analyze">Market analysis</button><button id="backtest">Backtest strategies</button><button id="game">In-game check</button><button id="copy-list">Copy AH list</button><small>Paper trading only</small></div>
+<div class="row topnav">
+<nav aria-label="Dashboard"><button data-page="trading" aria-pressed="true">Trading</button><button data-page="simulation" aria-pressed="false">Simulation</button><button data-page="research" aria-pressed="false">Research</button><button data-page="settings" aria-pressed="false">Settings</button></nav>
+<div id="status">Connecting…</div></div>
 <p id="notice" role="status" hidden></p>
-<section class="panel automation">
-<div class="row"><div><strong id="mode">Automatic simulation</strong><small id="last"></small></div>
-<div class="tools report-tools"><button id="copy" title="Copy saved trades and history for all portfolios">Copy Report</button>
-<button id="toggle" disabled>Loading…</button></div></div>
-<div id="progress"></div><div class="compare" id="compare"></div>
-<canvas id="chart" role="img" aria-label="Estimated equity in gold over recent runs"></canvas>
-<small>Chart at latest asks · Cards cap asks at exit targets. Both include cash and locked deposits after selling fees on stock. Vendor exit forfeits deposits. All sales simulated.</small>
-<div id="portfolio" class="quality"></div><div id="rhythm" hidden></div>
-<section id="bestVisits" hidden></section>
-<section id="visitAudit" hidden></section><div id="exitstats" class="quality"></div><div class="quality" id="sweep"></div><div id="study" class="quality"></div>
-</section>
+<p id="market-error" class="warn" role="alert" hidden></p>
+<section id="trading">
+<div class="row heading"><div><h1>Trading desk</h1><small id="activity">Loading simulation…</small></div>
+<label>Paper portfolio &nbsp; <select id="scenario" aria-label="Simulation scenario"><optgroup label="Strategy comparison"><option value="adaptive">Adaptive</option><option value="adaptive-v2">Adaptive V2</option><option value="adaptive-v3">Adaptive V3</option><option value="waylaid-crates">Waylaid Crates</option><option value="week-conservative">Conservative</option><option value="week-optimistic">Optimistic</option></optgroup><optgroup label="Original portfolios"><option value="conservative">Original · Conservative</option><option value="optimistic">Original · Optimistic</option></optgroup></select></label></div>
 <section class="stats" id="stats"></section>
+<div class="row checkbar"><div><strong>Optional AH price check</strong><small>General list, independent of this portfolio. No purchases.</small></div>
+<div class="tools"><button id="game">In-game check</button><button id="copy-list">Copy AH list</button></div></div>
 <div class="row nav"><div class="tabs"><button class="active" id="watch">Watchlist</button><button id="held">Positions</button><button id="lots">Item P&amp;L</button><button id="cycles">History</button><button id="skip">Excluded</button></div>
 <input id="filter" type="search" placeholder="Search items or ID" aria-label="Filter table"></div>
 <section class="panel"><div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div><p id="empty">Loading your local portfolio…</p>
 <div class="row summary"><div id="total"></div><button id="apply" disabled>Review simulation →</button></div></section>
+<details class="fold"><summary>Market data &amp; portfolio rules</summary>
 <div class="notes"><p id="source"></p><p id="method"></p></div>
+</details></section>
+<section id="simulation" hidden>
+<div class="row heading"><div><h1>Simulation</h1><div id="progress"></div></div>
+<button id="copy" title="Copy saved trades and history for all portfolios">Copy Report</button>
+</div>
+<section class="panel automation">
+<div class="scroll"><table><thead><tr><th>Strategy</th><th>Started</th><th>Realized P&amp;L</th><th>Open P&amp;L at ask</th><th>Capped equity</th></tr></thead><tbody id="results"></tbody></table></div>
+<p><small>Each strategy starts with 100g. Start dates vary. Optimistic assumes full sales at target.</small></p>
+<strong>Estimated equity at market asks</strong>
+<canvas id="chart" role="img" aria-label="Estimated equity in gold over recent runs"></canvas>
+<small>Chart at latest asks · Capped equity limits asks at exit targets. Both include cash and locked deposits after selling fees on stock. Vendor exit forfeits deposits. All sales simulated.</small>
+
+</section>
+<details class="fold"><summary>Strategy metrics &amp; sales forecasts</summary><div class="compare" id="compare"></div><div id="exitstats" class="quality"></div></details>
+</section>
+<section id="research" hidden>
+<div class="row heading"><h1>Research</h1><div class="tools"><button id="analyze">Market analysis</button><button id="backtest">Backtest strategies</button></div></div>
+<details class="fold"><summary>AH visits · Fixed schedules</summary><div id="rhythm" hidden></div></details>
+<details class="fold"><summary>Best historical visit times · Berlin</summary><section id="bestVisits" hidden></section></details>
+<details class="fold"><summary>Conservative · What drove the result?</summary><section id="visitAudit" hidden></section></details>
+<details class="fold"><summary>Daily market replay &amp; item backtests</summary><div id="portfolio" class="quality"></div><div class="quality" id="sweep"></div><div id="study" class="quality"></div></details>
+</section>
+<section id="settings" hidden>
+<div class="heading"><h1>Settings</h1></div>
+<section class="panel automation">
+<div class="row"><div><strong id="mode">Automatic simulation</strong><small id="last"></small></div>
+<div class="tools report-tools"><button id="toggle" disabled>Loading…</button></div></div>
+
+<div class="row setting"><div><strong>Market sync</strong><small>Automatic imports continue while the app is open, even when trading is paused.</small></div><button id="sync">Sync now</button></div>
+<div class="setting"><strong>Paper trading rules</strong><small>Fixed per portfolio · 100g starting cash · 20g reserve · 5% auction fee. Set separate price check limits in the add-on.</small></div>
+<div class="setting"><strong>App updates</strong><small>On Mac, choose GQ → Check for Updates in the menu bar.</small></div>
+</section></section>
 <footer>GoblinQuant __VERSION__ &nbsp; · &nbsp; Local simulation only &nbsp; · &nbsp; Market data from <a href="https://auctionhouse.tk.gg/data/" target="_blank" rel="noreferrer">auctionhouse.tk.gg</a></footer>
 </main>
 <dialog id="dialog"><form method="dialog"><h2>Confirm paper trades</h2><p id="review"></p><p>No in-game transactions will be made.</p><div class="tools"><button value="cancel" autofocus>Cancel</button><button class="gold" value="save">Save simulation</button></div></form></dialog>
