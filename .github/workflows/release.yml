@@ -8,13 +8,63 @@ permissions:
   contents: read
 concurrency: goblinquant-release
 jobs:
-  build:
+  configured:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.identity.outputs.ready }}
+    steps:
+      - id: identity
+        env:
+          CONFIGURED: ${{ secrets.GQ_MAC_IDENTITY != '' }}
+        run: |
+          echo "ready=$CONFIGURED" >> "$GITHUB_OUTPUT"
+          if [[ "$CONFIGURED" != true ]]; then
+            echo "::warning::Release paused. Run signing-identity.sh once to configure signing."
+          fi
+  build:
+    needs: configured
+    if: needs.configured.outputs.ready == 'true'
     uses: ./.github/workflows/mac.yml
     with:
       native: false
-  publish:
+  sign:
     needs: build
+    runs-on: macos-15-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: GoblinQuant-macOS
+          path: dist
+      - name: Sign release with persistent identity
+        env:
+          GQ_MAC_IDENTITY: ${{ secrets.GQ_MAC_IDENTITY }}
+        run: |
+          set -euo pipefail
+          ditto -x -k dist/GoblinQuant-arm64.zip dist
+          bash sign-mac.sh release dist/GoblinQuant.app
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Exercise signed package
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          cp "$(find dist/GoblinQuant.app/Contents -type f -name gq-swap -print -quit)" build/gq-swap
+          rm dist/GoblinQuant-arm64.zip
+          ditto -c -k --keepParent dist/GoblinQuant.app dist/GoblinQuant-arm64.zip
+          python3 verify_mac_update.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoblinQuant-signed
+          path: dist/GoblinQuant-arm64.zip
+          if-no-files-found: error
+  publish:
+    needs: sign
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -23,7 +73,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: GoblinQuant-macOS
+          name: GoblinQuant-signed
       - name: Verify the tested app and publish a new version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,4 +93,4 @@ jobs:
           sha256sum GoblinQuant-arm64.zip > SHA256SUMS.txt
           gh release create "v$version" GoblinQuant-arm64.zip SHA256SUMS.txt \
             --target "$GITHUB_SHA" --title "GoblinQuant v$version · Apple Silicon" \
-            --notes "Extract GoblinQuant-arm64.zip and move GoblinQuant.app to Applications. Ad-hoc signed, not notarized. [Changelog](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md) · [Build](https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID)"
+            --notes "Extract GoblinQuant-arm64.zip and move GoblinQuant.app to Applications. Self-signed, not notarized. [Changelog](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md) · [Build](https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID)"

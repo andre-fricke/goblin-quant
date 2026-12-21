@@ -2,7 +2,7 @@ name: GoblinQuant for Apple Silicon
 on:
   push:
     branches: [main]
-    paths: ['**.py', 'ui/**', 'build-mac.sh', '.github/workflows/mac.yml']
+    paths: ['**.py', 'ui/**', 'build-mac.sh', 'sign-mac.sh', 'signing-identity.sh', '.github/workflows/mac.yml']
   workflow_dispatch:
   workflow_call:
     inputs:

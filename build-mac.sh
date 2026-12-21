@@ -45,3 +45,7 @@ trap 'rm -f "$marker"' EXIT
 grep -q ok "$marker"
 ditto -c -k --keepParent "$app" dist/GoblinQuant-arm64.zip
 python verify_mac_update.py
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+  # Test with a disposable identity only after packaging the ad-hoc release input.
+  bash sign-mac.sh test "$app"
+fi
