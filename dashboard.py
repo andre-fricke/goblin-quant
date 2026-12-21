@@ -312,11 +312,13 @@ class Handler(BaseHTTPRequestHandler):
                         db.execute("""INSERT INTO history_queue VALUES(?,?,-1,NULL,'pending')
                             ON CONFLICT(stamp,item) DO UPDATE SET priority=-1""",(row[0],item))
                     return self.reply(200,"Requested · cached histories refresh at most every 6 hours.")
-                if len(parts) in (5,7) and post and parts[2] in ("replay","portfolio"):
+                if post and ((len(parts) in (5,7) and parts[2] in ("replay","portfolio"))
+                             or (len(parts) in (8,9) and parts[2]=="portfolio")):
                     if not app.replay_lock.acquire(blocking=False):
                         return self.reply(409, "A backtest is already running.")
                     try:
-                        result = market_lab.replay(app.path,int(parts[3]),int(parts[4]),app.now(),*map(int,parts[5:]),vendor=parts[2]=="portfolio")
+                        result = market_lab.replay(app.path,int(parts[3]),int(parts[4]),app.now(),
+                            *map(int,parts[5:7]),vendor=parts[2]=="portfolio",sessions=tuple(map(int,parts[7:])))
                     finally:
                         app.replay_lock.release()
                     return self.reply(200,result)

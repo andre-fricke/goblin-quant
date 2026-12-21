@@ -29,6 +29,7 @@ async function openLab(replay,item=null,qty=1,target=null){
   $('historical').hidden=!replay||!!item;
   $('vendor').checked=!item;
   $('expiry').hidden=!replay||!item;
+  updateVisits();
   resetLab(replay?(item?'Reconstruct one selected commodity from cached hourly API data. Selection bias applies.':'Replay the archived market as received. Each strategy starts with 100g.'):'Loading API and archived prices…');
   if(!lab.open)lab.showModal();
   if(replay)return;
@@ -169,17 +170,30 @@ async function loadItem(){
     add(output,'small','Local hours · Asking prices are not confirmed sales. Estimated fills use 10% of volume at qualifying asks, with half weight for inferred sales when split. Known trade highs below target block fills. Historical exits use separate complete windows at a fixed target. Estimates assume unchanged conditions.');
   }catch(e){if(token===requestId)resetLab(e.message);}
 }
+function updateVisits(){
+  $('visits').hidden=!replayMode||!$('vendor').checked;
+  $('firstVisit').hidden=$('cadence').value!=='2';
+  $('lastVisit').hidden=$('cadence').value==='0';
+}
 async function replayHistory(){
   if(!$('roi').reportValidity()||!$('roi').value)return;
   const vendor=$('vendor').checked;
   if(!vendor&&(!$('deposit').reportValidity()||!$('deposit').value))return;
+  const inputs=vendor?['morning','evening'].slice(2-Number($('cadence').value)):[];
+  if(inputs.some(id=>!$(id).reportValidity()))return;
+  const hours=inputs.map(id=>Number($(id).value));
+  if(hours.length===2&&hours[0]>=hours[1])return resetLab('Enter two different hours in ascending order.');
   resetLab('Replaying archived observations… Longer periods may take a minute.');
   const token=requestId;
   $('run').disabled=true;
   try{
-    const d=await readLab((vendor?'portfolio/':'replay/')+$('range').value+'/'+$('roi').value+'/'+(focusItem.item||0)+'/'+(vendor?0:$('deposit').value),true);
+    const d=await readLab((vendor?'portfolio/':'replay/')+$('range').value+'/'+$('roi').value+'/'+(focusItem.item||0)+'/'+(vendor?0:$('deposit').value)+hours.map(h=>'/'+h).join(''),true);
     if(token!==requestId)return;
     statusLine.textContent=(d.item?'Selected item #'+d.item+' · Reconstructed · ':'Market as received · ')+time(d.start)+' → '+time(d.end)+' · '+d.count+' snapshots · '+d.missing+' missing hours · '+d.excluded+' excluded · Min ROI '+d.roi+'%';
+    if(hours.length){
+      statusLine.textContent+=' · '+visitHours(d.schedule.hours)+' Berlin · '+d.schedule.visits+' visits · '+d.schedule.missed+' missed';
+      add(output,'small',d.schedule.visits?'Buy and list during visits only. Active auctions can sell offline. Expired stock waits for the next visit.':'No fresh quotes at scheduled visits. Unchanged balances are not evidence of performance.');
+    }
     const cards=add(output,'section','','compare');
     for(const [key,label] of strategies){
       const a=d.accounts[key],card=add(cards,'div','');
@@ -187,6 +201,7 @@ async function replayHistory(){
       add(card,'small','Capped equity · At ask '+gold(a.equity));
       add(card,'small','Realized '+gold(a.realized)+' · Open '+gold(a.unrealized));
       add(card,'small','Invested '+gold(a.tied)+' · Cash '+gold(a.cash));
+      if(hours.length)add(card,'small',a.lots+' buys · '+a.reposts+' reposts');
       if(d.vendor)add(card,'small','Deposits · '+gold(a.locked)+' locked / '+gold(a.lost)+' lost');
       showCohorts(card,a.cohorts);
       add(card,'small',a.sold+' / '+a.bought+' units sold · '+a.slow+' slow lots');
@@ -199,7 +214,11 @@ async function replayHistory(){
 }
 $('analyze').onclick=()=>openLab(false);
 $('backtest').onclick=()=>openLab(true);
-$('vendor').onchange=()=>{$('expiry').hidden=$('vendor').checked;};
+for(const id of ['vendor','cadence','morning','evening'])$(id).onchange=()=>{
+  $('expiry').hidden=$('vendor').checked;
+  updateVisits();
+  resetLab('Run backtest to update results.');
+};
 $('run').onclick=replayHistory;
 $('itemReplay').onclick=()=>{const id=Number($('matches').value); if(id)openLab(true,id);};
 $('enrich').onclick=async()=>{

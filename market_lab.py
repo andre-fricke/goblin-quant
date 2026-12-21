@@ -130,7 +130,33 @@ def persist_replay(path,db,settings):
     return digest
 
 
-def replay(path, hours, roi, now, item=0, deposit=0, *, journal=True, vendor=False):
+def session_plan(rows, hours):
+    """Match Berlin wall-clock visits to the last fresh observation already imported."""
+    zone = ZoneInfo("Europe/Berlin")
+    start, end = rows[0][1], rows[-1][1]
+    used = set()
+    visits = defaultdict(list)
+    missed = 0
+    index = -1
+    for tick in range((start+g.HOUR-1)//g.HOUR*g.HOUR,end+1,g.HOUR):
+        wall = datetime.fromtimestamp(tick//1000,zone)
+        slot = (wall.date(),wall.hour)
+        if wall.hour not in hours or slot in used:
+            continue
+        used.add(slot)
+        while index+1<len(rows) and rows[index+1][2]<=tick:
+            index += 1
+        if index < 0 or tick-rows[index][1] >= g.STALE_AFTER:
+            missed += 1
+        else:
+            visits[rows[index][0]].append(tick)
+    return visits, dict(hours=list(hours),visits=len(used)-missed,missed=missed)
+
+
+def replay(path, hours, roi, now, item=0, deposit=0, *, journal=True, vendor=False, sessions=()):
+    if sessions and (not vendor or len(sessions)>2 or len(set(sessions))!=len(sessions)
+                     or any(type(h) is not int or not 0<=h<24 for h in sessions)):
+        raise ValueError("Choose one or two distinct Berlin hours with historical deposits.")
     if vendor and (item or deposit):
         raise ValueError("Historical deposits require the full market and no flat override.")
     if hours not in WINDOWS or not 0 <= roi <= 100 or not 0<=deposit<=10000 or not 0<=item<2**31:
@@ -172,28 +198,42 @@ def replay(path, hours, roi, now, item=0, deposit=0, *, journal=True, vendor=Fal
         stamps = [t for key,t,seen in valid if t>cutoff]
         if len(stamps)<2:
             raise ValueError("At least two fresh historical snapshots are needed.")
+        visits, schedule = session_plan([r for r in valid if r[1]>cutoff], sorted(sessions))
         accounts = {}
         curve = []
+        reposts = defaultdict(int)
         for key,t,seen in valid:
             with db:
                 db.execute("INSERT INTO snapshots VALUES(?,?,?)",(key,g.MARKET,t))
                 if t<=cutoff:
                     continue
-                vendors = tr.vendor_prices(db,key) if vendor else None
-                for scenario in tr.TRIAL:
-                    p = tr._step(db,g.MARKET,t,g.STALE_AFTER,True,scenario,rules,known=seen,vendors=vendors)
-                    mark = tr.valuation(db,g.MARKET,scenario,t,p["cash"])
-                    curve.append(dict(stamp=t,scenario=scenario,equity=mark["equity"]))
-                    if t == stamps[-1]:
-                        lots = mark.pop("lots")
-                        slow = sum(d["remaining"]>0 and t-d["opened"]>=24*g.HOUR for d in lots)
-                        accounts[scenario] = dict(mark,locked=p["locked"],lost=p["lost"],cohorts=risk.cohorts(lots),realized=p["realized"],tied=p["tied"],
-                                                   slow=slow,lots=len(lots),cash=p["cash"])
+                events = [(t,seen,"observe" if sessions else None)]
+                events.extend((tick,tick,"visit") for tick in visits.get(key,()))
+                for at,known,phase in events:
+                    # Keep delayed imports in arrival order on the session chart.
+                    chart_time = known if sessions else at
+                    if curve and curve[-1]["stamp"]==chart_time:
+                        del curve[-len(tr.TRIAL):]
+                    vendors = None
+                    if vendor:
+                        vendors = {} if phase=="observe" else tr.vendor_prices(db,key)
+                    for scenario in tr.TRIAL:
+                        p = tr._step(db,g.MARKET,at,g.STALE_AFTER,True,scenario,rules,
+                                     known=known,vendors=vendors,phase=phase)
+                        reposts[scenario] += sum(e["kind"]=="post" for e in p["listings"])
+                        mark = tr.valuation(db,g.MARKET,scenario,at,p["cash"])
+                        curve.append(dict(stamp=chart_time,scenario=scenario,equity=mark["equity"]))
+                        if at == stamps[-1]:
+                            lots = mark.pop("lots")
+                            slow = sum(d["remaining"]>0 and at-d["opened"]>=24*g.HOUR for d in lots)
+                            accounts[scenario] = dict(mark,locked=p["locked"],lost=p["lost"],
+                                cohorts=risk.cohorts(lots),realized=p["realized"],tied=p["tied"],
+                                slow=slow,lots=len(lots),cash=p["cash"],reposts=reposts[scenario])
         gaps = sum(max(0,b//g.HOUR-a//g.HOUR-1) for a,b in zip(stamps,stamps[1:]))
-        settings = dict(engine=tr.ENGINE,vendor=vendor,market=g.MARKET,hours=hours,roi=roi,deposit=deposit,
+        settings = dict(engine=tr.ENGINE,vendor=vendor,schedule=schedule,market=g.MARKET,hours=hours,roi=roi,deposit=deposit,
                         item=item,inputs=valid,mode="reconstructed" if item else "as received")
         digest = persist_replay(path,db,settings) if journal else None
-        return dict(item=item,vendor=vendor,deposit=deposit,audit=digest,accounts=accounts,curve=curve[::-1],start=stamps[0],end=stamps[-1],
+        return dict(item=item,vendor=vendor,schedule=schedule,deposit=deposit,audit=digest,accounts=accounts,curve=curve[::-1],start=stamps[0],end=stamps[-1],
                     count=len(stamps),missing=gaps,roi=roi,
                     excluded=sum(t>cutoff for k,t,seen in rows)-len(stamps))
 

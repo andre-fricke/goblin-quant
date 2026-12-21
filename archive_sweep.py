@@ -100,7 +100,7 @@ def portfolio_result(path, now):
 def daily_portfolio(path, now):
     """Each strategy gets one budget across all observed quotes. Never invent absent hours."""
     previous = portfolio_result(path,now)
-    if previous and previous["day"] >= now//history.DAY:
+    if previous and "schedules" in previous and previous["day"] >= now//history.DAY:
         return previous
     with closing(sqlite3.connect(market_lab.source(path),uri=True)) as db:
         count = db.execute("""SELECT count(*) FROM snapshots WHERE market=? AND imported_ms<=?
@@ -110,9 +110,17 @@ def daily_portfolio(path, now):
         return previous
     result = market_lab.replay(path,168,tr.Rules().min_roi,now,vendor=True,journal=False)
     summary = {k:result[k] for k in ("start","end","count","missing","excluded","accounts")}
+    summary["schedules"] = []
+    for hours in ((20,), (9,20)):
+        run = market_lab.replay(path,168,tr.Rules().min_roi,now,vendor=True,journal=False,sessions=hours)
+        if any(run[key]!=result[key] for key in ("start","end","count","missing","excluded")):
+            raise ValueError("Market window changed during session comparison")
+        summary["schedules"].append(dict(run["schedule"],accounts={
+            name:{field:a[field] for field in ("capped","realized","lost","tied","lots","reposts")}
+            for name,a in run["accounts"].items()}))
     summary["day"] = now//history.DAY
     with closing(sqlite3.connect(path_for(path))) as journal, journal:
         journal.execute("CREATE TABLE IF NOT EXISTS portfolios(day INTEGER PRIMARY KEY,end_ms INTEGER,summary BLOB)")
-        journal.execute("INSERT OR IGNORE INTO portfolios VALUES(?,?,?)",
+        journal.execute("INSERT OR REPLACE INTO portfolios VALUES(?,?,?)",
                         (summary["day"],summary["end"],history.pack(summary)))
     return summary

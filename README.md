@@ -2,7 +2,15 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.5.3** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.5.4** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+
+## Wie oft lohnt sich ein AH-Besuch?
+
+**How often to visit the AH?** vergleicht im täglichen Markt-Backtest alle frischen Marktstände mit einem Besuch um 20 Uhr und zwei Besuchen um 9 und 20 Uhr (Europe/Berlin). Jede Variante startet mit 100g pro Strategie. Die Tabelle zeigt gedeckeltes Vermögen, realisierten simulierten Gewinn, Käufe und erneute Postings. Verpasste Termine wegen fehlender frischer Daten zählen separat. Die erste Berechnung nach dem Update startet bei aktiver Automatik, frischem Markt und mindestens 24 verwertbaren Marktständen der letzten sieben Tage. Die Ergebnisse erscheinen auch im bereits eingerichteten privaten Bericht.
+
+Eigene Zeiten testest du über **Backtest strategies → Historical deposits → AH visits**. Wähle **Once daily** oder **Twice daily**, gib volle Stunden von 0 bis 23 in aufsteigender Reihenfolge ein und klicke **Run backtest**. Das ändert keine laufenden Depots. Die Auswahl gilt für den manuellen Test. Die tägliche Tabelle verwendet weiterhin die festen Vergleichszeiten.
+
+Der Test unterstellt, dass du Käufe in derselben Sitzung abholst und direkt wieder einstellst. Aktive Auktionen können auch offline verkaufen. Abgelaufene Ware wartet auf den nächsten Besuch. Die tatsächliche Dauer, Postlaufzeit und Verfügbarkeit am AH bleiben offen. Es gibt keine automatische Spielaktion.
 
 ## Kautionsrisiko und Marktvergleich ab 0.5.3
 

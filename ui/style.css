@@ -70,3 +70,9 @@ dialog{max-width:min(440px,93%);padding:25px}dialog::backdrop{background:#0009}h
 .compare div:nth-child(6) strong{color:#ffab88}
 @media(min-width:741px) and (max-width:1279px){.compare div:nth-child(5){border-left:0;padding-left:0}}
 @media(min-width:1280px){.compare{grid-template-columns:repeat(3,minmax(0,1fr))}.compare div:nth-child(4){border-left:0;padding-left:0}}
+#visits{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#visits input{width:64px}
+#rhythm{margin-top:16px;overflow-x:auto;border-top:1px solid var(--line);padding-top:14px}
+#rhythm table{width:100%;margin-top:10px;min-width:720px}
+#rhythm th,#rhythm td{padding:8px;text-align:left;white-space:nowrap;position:static}
+#rhythm small{display:block;font-weight:400;line-height:1.6;text-transform:none;letter-spacing:normal}

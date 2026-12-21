@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 21.12.2026 · Ausgeliefert ist [v0.5.3](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.5.3). Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
+Stand 21.12.2026 · Ausgeliefert ist [v0.5.4](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.5.4). Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
 
 ## Ziel bis 1.0
 
@@ -20,9 +20,15 @@ Wir messen den bestätigten Nettogewinn je aktiver Minute über abgeschlossene H
 
 Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die Strategie in trading.py. Die automatische Liste in exchange.references und der manuelle Export im Dashboard verwenden bridge.recommendations. Dort werden bis zu 24 Kandidaten nach Bruttochance vorausgewählt. Das Addon prüft danach unter anderem Gebühren und Budget. Eine im Dashboard gewählte Vergleichsstrategie steuert diese Vorauswahl derzeit nicht. Ein Listeneintrag belegt weder einen Kauf noch einen Verkauf.
 
+## 0.5.4 · Zeitaufwand im Marktvergleich
+
+- [x] Vor dem AH-Abgleich die Auswirkung von einem oder zwei täglichen Besuchen im Vergleich zu jedem Marktstand messen. Standardzeiten sind 20 Uhr und 9 plus 20 Uhr in Europe/Berlin. Manuelle Zeiten sind wählbar. Laufende Papierdepots und Addon bleiben unverändert.
+- [x] 140 Python-Tests und drei Node-Tests lokal bestanden, beide UI-Skripte syntaktisch geprüft. Darunter Offline-Teilverkäufe, Kaution bei verpassten Terminen, verspätete Importe, 24-Stunden-Preisänderung, Sommerzeit, Dashboard und Bericht. Kein neuer Forever-Client geprüft, bisherige Referenz 1.60.1.71427.
+- [ ] Den ersten gemeinsamen Bericht nach dem Update auf Zahl der Besuche, verpasste Termine, Vermögen, realisierten Gewinn und Postings prüfen. Laufzeit des dreifachen Vergleichs auf dem M1 messen. Die Annahme sofortiger Wiederverkäufe nach Abholung im nächsten AH-Abgleich prüfen. Tatsächlicher Aufwand und bestätigte Erlöse bleiben offen.
+
 ## Nächste Schritte in Reihenfolge
 
-### 0.5.4 · Empfehlung und AH-Prüfung zuordnen
+### 0.5.5 · Empfehlung und AH-Prüfung zuordnen
 
 - [ ] Zuerst einen festen Testmarkt mit unterschiedlichen Vorschlägen der allgemeinen Liste und von V3 anlegen. Den vollständigen Weg über manuellen Export und automatische Referenz bis zum eingelesenen Scan prüfen.
 - [ ] Die allgemeine Liste bleibt Standard. Für einen ausdrücklich gewählten, lesenden Strategieabgleich dieselbe Entscheidung mit Markt, Zeitpunkt, Regelversion, Item, Ziel, Höchstpreis, Menge und Budgetbasis festhalten. Simulierten Bestand nicht als Spielerbestand einsetzen.
@@ -30,7 +36,7 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 - [ ] Abnahme im Test mit unverändertem Angebot, Preissprung, Teilmenge, Eigenangebot, kleinerem Budget, falschem Markt, veralteter Referenz und doppeltem Import. Kein Ergebnis darf die geplante Menge, Preisgrenze oder das verfügbare Budget überschreiten. Bei fehlendem Nachweis bleibt die Zeile ungeprüft. Keine Käufe auslösen.
 - [ ] Am aktuellen Forever-Client Build und Markt erfassen. Bei mindestens drei verschiedenen frischen Marktständen Plan und Ergebnis manuell gegenprüfen. Jede Abweichung erklären. Das ist eine Funktionsprüfung, kein Rentabilitätsnachweis.
 
-### 0.5.5 · Bestehende Strategien unabhängig prüfen
+### 0.5.6 · Bestehende Strategien unabhängig prüfen
 
 - [ ] Die Beobachtung beginnt bereits mit dem ersten gemeinsamen frischen Stand nach Einführung von V3. V2 und V3 mit denselben Regeln wie in 0.5.3 und identischen 100g Startkapital neu und isoliert abspielen. Fortlaufende Depots mit unterschiedlicher Vorgeschichte bleiben unangetastet. Nur zum Entscheidungszeitpunkt bekannte Daten zulassen.
 - [ ] Für die erste Auswertung zwei aufeinanderfolgende, nicht überlappende Sieben-Tage-Fenster und je Strategie mindestens 30 Käufe mit abgelaufener 72-Stunden-Frist anstreben. Fehlende Stunden je Fenster zählen. Bei weniger als 90 % Stundenabdeckung oder zu wenigen Fällen bleibt das Ergebnis vorläufig. Späte Käufe separat als offen zeigen. Laufende Tagesberichte mit überlappenden Tagen nicht als unabhängige Wiederholungen zählen.
@@ -51,7 +57,7 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 
 ### Nach 1.0
 
-Berufe, Verarbeitung, Produktionsketten, Benachrichtigungen und optionaler Cloud-Betrieb bleiben im Konzept. Ihre Priorität richtet sich nach dem gemessenen Aufwand und Ertrag des direkten Wiederverkaufs. Die zeitliche Validierung aus der früher für 1.5 vorgesehenen Arbeit ist bereits für 0.5.5 eingeplant.
+Berufe, Verarbeitung, Produktionsketten, Benachrichtigungen und optionaler Cloud-Betrieb bleiben im Konzept. Ihre Priorität richtet sich nach dem gemessenen Aufwand und Ertrag des direkten Wiederverkaufs. Die zeitliche Validierung aus der früher für 1.5 vorgesehenen Arbeit ist bereits für 0.5.6 eingeplant.
 
 - [ ] **v1.1.0 – Berufe.** Charaktere, Rang, exakter Skill, Aktivschalter und Rezeptkenntnis speichern. Unbekannte Werte und manuelle Korrekturen erhalten.
 - [ ] **v1.2.0 – Verarbeitung.** Alchemy, Disenchanting und Tailoring mit direktem Verkauf vergleichen. Fehlendes Rezept und unsichere Ausbeute testen.

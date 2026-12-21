@@ -332,7 +332,7 @@ def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vend
     return picks, skipped
 
 
-def update_listings(db, market, scenario, stamp, rules, vendors, events):
+def update_listings(db, market, scenario, stamp, rules, vendors, events, *, online=True):
     """Expire outstanding collateral. Repost only when a snapshot is available."""
     free = portfolio(db, market, scenario, stamp, rules)["available"]
     rows = db.execute("""
@@ -354,7 +354,7 @@ def update_listings(db, market, scenario, stamp, rules, vendors, events):
             posted, locked = None, 0
         if vendor is None:
             vendor = vendors.get(item)
-        if not review and vendor is not None:
+        if online and not review and vendor is not None:
             amount = deposit(vendor, left)
             if amount <= free:
                 posted, locked = stamp, amount
@@ -363,12 +363,12 @@ def update_listings(db, market, scenario, stamp, rules, vendors, events):
                                    remaining=left, vendor=vendor, locked=locked))
         if not review and posted is None:
             events.append(dict(kind="waiting",item=item,opened=opened,stamp=stamp,
-                               reason="vendor unknown" if vendor is None else "reserve"))
+                               reason="offline" if not online else "vendor unknown" if vendor is None else "reserve"))
         db.execute("INSERT OR REPLACE INTO paper_deposits VALUES(?,?,?,?,?,?,?,?)",
                    (market,scenario,item,opened,vendor,posted,locked or 0,lost))
 
 
-def settle_paper(db, market, scenario, stamp, rules, vendors, events, known):
+def settle_paper(db, market, scenario, stamp, rules, vendors, events, known, *, online=True):
     sales = []
     # Walk observed snapshots in order even when manual settlement spans several.
     first = db.execute("""SELECT min(checked) FROM paper_positions
@@ -381,12 +381,36 @@ def settle_paper(db, market, scenario, stamp, rules, vendors, events, known):
     for (t,) in times:
         # Never charge legacy lots for intervals before the first upgraded run.
         prices = vendors if t == stamp else {}
-        update_listings(db, market, scenario, t, rules, prices, events)
+        update_listings(db, market, scenario, t, rules, prices, events, online=online)
         sales.extend(settle(db, market, scenario, t, rules, known, paper=True))
         db.execute("""UPDATE paper_positions SET checked=?
             WHERE market=? AND scenario=? AND remaining>0 AND checked<?""",
             (t,market,scenario,t))
     return sales
+
+
+def reprice(target, cost, fee, age, ask):
+    floor = (cost*100+99-fee)//(100-fee) if age < HORIZON else 1
+    return min(target, max(floor, ask))
+
+
+def visit_listings(db, market, scenario, now, rules, vendors, events, snapshot):
+    """Expire and repost at the visit, without reselling against an earlier quote."""
+    update_listings(db, market, scenario, now, rules, vendors, events)
+    for event in events:
+        if event["kind"] != "post":
+            continue
+        key = market,scenario,event["item"],event["opened"]
+        target,cost,fee,ask = db.execute("""
+            SELECT p.target,p.cost_each,p.fee,q.ask_copper FROM paper_positions p
+            LEFT JOIN quotes q ON q.item_id=p.item AND q.snapshot_id=?
+            WHERE p.market=? AND p.scenario=? AND p.item=? AND p.opened=?
+        """,(snapshot,*key)).fetchone()
+        age = now-event["opened"]
+        if scenario in ADAPTIVE and ask and age >= history.DAY:
+            target = reprice(target,cost,fee,age,ask)
+        db.execute("""UPDATE paper_positions SET checked=?,target=?
+            WHERE market=? AND scenario=? AND item=? AND opened=?""",(now,target,*key))
 
 
 def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False):
@@ -422,8 +446,7 @@ def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False):
             # A changed target becomes executable only at a later observation.
             standing = target
             if scenario in ADAPTIVE and ask and stamp-opened >= 24*HOUR and (not paper or posted == stamp):
-                floor = (cost*100+99-fee)//(100-fee) if stamp-opened < HORIZON else 1
-                target = min(target, max(floor, ask))
+                target = reprice(target,cost,fee,stamp-opened,ask)
             if (paper and posted == stamp) or not ask or ask < standing:
                 continue
             if scenario in ("optimistic","week-optimistic"):
@@ -516,7 +539,7 @@ def run(db, market, now, stale_after, execute=False, scenario="conservative", ru
         return report
 
 
-def _step(db, market, now, stale_after, execute, scenario, rules, expected=None, known=None, vendors=None):
+def _step(db, market, now, stale_after, execute, scenario, rules, expected=None, known=None, vendors=None, *, phase=None):
     """Apply one scenario inside the caller's SQLite transaction."""
     latest = db.execute("""
         SELECT id,source_ms FROM snapshots WHERE market=? ORDER BY source_ms DESC LIMIT 1
@@ -527,21 +550,27 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None,
     fresh = latest and 0 <= now-stamp < stale_after
     if fresh and not replay and vendors is None:
         vendors = vendor_prices(db, latest[0])
-    if replay:
+    if phase == "visit" and fresh:
+        visit_listings(db,market,scenario,now,rules,vendors,events,latest[0])
+        stamp = now
+    elif replay:
         sales = settle(db,market,scenario,now,rules,known)
     elif fresh and (execute or scenario not in TRIAL):
-        sales = settle_paper(db,market,scenario,stamp,rules,vendors,events,now if known is None else known)
+        sales = settle_paper(db,market,scenario,stamp,rules,vendors,events,now if known is None else known,
+                             online=phase != "observe")
     account = portfolio(db, market, scenario, now, rules)
     reason = None
     picks, skipped = [], {}
     model = None
     if not fresh:
         reason = "stale or future snapshot" if latest else "no snapshots"
+    elif phase == "observe":
+        reason = "outside session"
     else:
         held = {p["item"] for p in account["positions"]}
         adaptive = None
         if scenario in ADAPTIVE:
-            adaptive = (market, stamp)
+            adaptive = (market, latest[1])
             held.update(row[0] for row in db.execute("""
                 SELECT item FROM paper_positions WHERE market=? AND scenario=?
                 AND remaining=0 AND checked>?
@@ -567,6 +596,8 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None,
                      listings=events,locked=account["locked"],
                      lost=account["lost"],realized=account["realized"],buys=picks,events=sales,skipped=dict(skipped),
                      reason=reason,positions=account["positions"],cash=account["cash"])
+        if phase:
+            audit.update(phase=phase,source=latest[1])
         if model:
             audit["calibration"] = model
             audit["strategyVersion"] = "0.5.2" if scenario == V2 else "0.5.3"

@@ -10,6 +10,14 @@ Die erste vollständige Version soll einen spielerbestätigten Wiederverkauf in 
 
 Ein Modellvorteil allein löst keine Spielaktion aus. Auch bei einer besseren Strategie bleiben Preisprüfung und Bestätigung beim Spieler. Die folgenden Funktionsbeschreibungen enthalten sowohl implementierte Teile als auch das Zielbild. Den jeweiligen Stand nennt die Roadmap.
 
+## Handel zu festen Uhrzeiten ab 0.5.4
+
+Für den Sitzungsvergleich laufen drei unabhängige Marktsimulationen mit identischem Zeitraum, Startkapital, Gebühren und historischen Kautionen. Die bisherige Variante handelt bei jedem frischen Marktstand. Die anderen Varianten erlauben Einkäufe, erstmalige Postings, erneute Postings und Preisanpassungen nur um 20 Uhr beziehungsweise um 9 und 20 Uhr Berliner Zeit. Diese Zeiten sind Vergleichswerte. Manuell sind eine oder zwei volle Stunden wählbar.
+
+Vom ersten bis zum letzten verwendeten Marktzeitpunkt gilt je Termin der zuletzt bereits importierte Marktstand mit einem Alter unter 90 Minuten. Ein späterer Import ersetzt keinen verpassten Termin. Bei der Zeitumstellung entfällt eine nicht vorhandene Stunde, eine doppelte Stunde zählt einmal. Käufe und neue Postings tragen die tatsächliche simulierte Besuchszeit. Nur spätere Marktbeobachtungen können diese Angebote füllen. Aktive Angebote verlieren nach 24 Stunden die Kaution für die Restmenge. Während der Abwesenheit bleiben abgelaufene Bestände unangeboten. Verkaufserlöse fließen in die simulierte Bilanz, sind aber erst beim nächsten Besuch für neue Käufe nutzbar.
+
+Die unmittelbare Abholung und das Posting zum Zielpreis sind Modellannahmen. Ein gezieltes Warten vor dem ersten Posting, Verzögerungen der Post, Dauer eines Besuchs und Preisänderungen innerhalb der Sitzung sind nicht modelliert. Die Zahl der Käufe und erneuten Postings misst Vorgänge, keine Klicks oder Minuten. Die Depotwerte bleiben Schätzungen. Ein Zeitplan ohne nutzbare Termine liefert keinen Leistungsvergleich.
+
 ## Modell für die erste Auktion ab 0.5.3
 
 Adaptive V3 übernimmt die Mengenbegrenzung von V2 und betrachtet bis zu 30 zurückliegende, getrennte 24-Stunden-Fenster am gleichen UTC-Stundenraster. Die 23 Stunden nach dem gedachten Posting zählen, wenn mindestens zwölf Stunden mit Umsatzangabe vorliegen. Fehlende Stunden tragen keinen Absatz bei. Für Stunden ab Zielpreis gilt die konservative Volumengrenze mit halbem Gewicht für abgeleitete Umsätze bei bekannter Aufteilung. Ein bekanntes Handelshoch unter dem Ziel schließt Umsatz aus. Ein zusätzliches Fenster ohne Verkauf dämpft kleine Stichproben.

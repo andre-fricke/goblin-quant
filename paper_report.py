@@ -76,6 +76,15 @@ def render(path, now):
                     capped = tr.money(a["capped"]) if a["capped"] is not None else "n/a"
                     lines.append(f"Portfolio {name} | capped {capped} | realized {tr.money(a['realized'])}"
                                  f" | lost {tr.money(a['lost'])} | locked {tr.money(a['locked'])} | {a['lots']} lots")
+                for plan in study.get("schedules",[]):
+                    hours = " + ".join(f"{h:02d}:00" for h in plan["hours"])
+                    lines.append(f"Session replay {hours} Berlin | {plan['visits']} visits | {plan['missed']} missed"
+                                 " | same market and capital | sales continue offline")
+                    for name,a in plan["accounts"].items():
+                        capped = tr.money(a["capped"]) if a["capped"] is not None else "n/a"
+                        lines.append(f"Session {name} | capped {capped} | realized {tr.money(a['realized'])}"
+                                     f" | lost {tr.money(a['lost'])} | tied {tr.money(a['tied'])}"
+                                     f" | {a['lots']} lots | {a['reposts']} reposts")
             sweep = archive_sweep.progress(path,now,latest=True)
             if sweep:
                 lines.append(f"Daily archive sweep · {sweep['done']}/{sweep['eligible']} items"

@@ -95,6 +95,7 @@ function render(){
   const joint=model.portfolio;
   $('portfolio').textContent=joint?'Daily market replay · '+time(joint.start)+' → '+time(joint.end)+' · '+joint.count+' snapshots · '+joint.missing+' missing hours · Historical deposits · Capped equity from 100g per strategy · '+
     strategies.map(([key,label])=>label+' '+gold(joint.accounts[key].capped)).join(' / '):'Daily market replay · Requires 24 fresh archived snapshots and active simulation.';
+  showSchedules(joint);
   const study=model.study;
   $('study').textContent=!study?'':study.error||('API replay · #'+study.item+' · '+time(study.end)+' · '+study.count+
     ' snapshots · '+study.missing+' missing hours · 0c deposit · Capped equity from 100g · '+
@@ -178,7 +179,7 @@ async function load(confirm=false,action=null){
     if(model.applied) notice('Simulation saved · '+model.applied[0]+' buys, '+model.applied[1]+' sale fills.');
   }catch(e){
     model=null; $('chart').width=0; $('progress').textContent='';
-    for(const id of ['stats','rows','head','source','total','method','compare','exitstats','portfolio','sweep','study','last','mode'])$(id).replaceChildren();
+    for(const id of ['stats','rows','head','source','total','method','compare','exitstats','portfolio','rhythm','sweep','study','last','mode'])$(id).replaceChildren();
     $('empty').hidden=false;$('empty').textContent='Waiting for a new preview…';
     $('status').textContent='Refreshing…';notice(e.message);$('sync').disabled=true;
   }
@@ -320,5 +321,37 @@ function showCohorts(card,cohorts){
     add(panel,'b',title);
     for(const [label,b] of Object.entries(cohorts[key]).sort())
       add(panel,'small',label+' · '+b.lots+' lots · '+gold(b.realized)+' realized · '+gold(b.lost)+' lost · '+gold(b.cost)+' tied · '+gold(b.capped)+' capped P&L');
+  }
+}
+
+function visitHours(hours){
+  return hours.map(h=>String(h).padStart(2,'0')+':00').join(' + ');
+}
+
+function showSchedules(joint){
+  const box=$('rhythm');
+  box.replaceChildren();
+  box.hidden=!joint?.schedules?.length;
+  if(box.hidden)return;
+  add(box,'strong','How often to visit the AH?');
+  add(box,'small','Same market and 100g per strategy · Berlin time · Capped equity and realized profit · Sales continue offline.');
+  const table=add(box,'table','');
+  const head=add(add(table,'thead',''),'tr','');
+  add(head,'th','Strategy');
+  add(head,'th','Every snapshot');
+  for(const plan of joint.schedules){
+    const cell=add(head,'th',visitHours(plan.hours));
+    add(cell,'small',plan.visits+' visits · '+plan.missed+' missed');
+  }
+  const body=add(table,'tbody','');
+  for(const [key,label] of strategies){
+    const row=add(body,'tr','');
+    add(row,'th',label);
+    for(const run of [joint,...joint.schedules]){
+      const a=run.accounts[key];
+      const td=add(row,'td',run.visits===0?'No visits':gold(a.capped));
+      if(run.visits===0)continue;
+      add(td,'small',gold(a.realized)+' realized · '+a.lots+' buys'+(a.reposts==null?'':' · '+a.reposts+' reposts'));
+    }
   }
 }

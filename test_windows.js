@@ -30,3 +30,28 @@ test('Missing hour invalidates the block even if enough units sold',()=>{
   assert.equal(w.total,1);
   assert.equal(w.median,2);
 });
+
+test('AH visit controls select the historical market route and isolate item tests',async()=>{
+  const elements={};
+  const get=id=>elements[id]??={value:'',replaceChildren(){},reportValidity(){return true;},open:true};
+  let url;
+  const env={window:{addEventListener(){}},$:get,fetch:async path=>{
+    url=path;
+    return {ok:false,json:async()=>'No market history yet.'};
+  }};
+  vm.runInNewContext(fs.readFileSync(__dirname+'/ui/lab.js','utf8'),env);
+  get('cadence').value='2';get('morning').value='9';get('evening').value='20';
+  get('range').value='168';get('roi').value='20';get('deposit').value='0';
+  await env.openLab(true);
+  assert.equal(get('visits').hidden,false);
+  await env.replayHistory();
+  assert.equal(url,'/lab/portfolio/168/20/0/0/9/20');
+  get('cadence').value='1';get('cadence').onchange();
+  assert.equal(get('firstVisit').hidden,true);
+  await env.replayHistory();
+  assert.equal(url,'/lab/portfolio/168/20/0/0/20');
+  await env.openLab(true,123);
+  assert.equal(get('visits').hidden,true);
+  await env.replayHistory();
+  assert.equal(url,'/lab/replay/168/20/123/0');
+});
