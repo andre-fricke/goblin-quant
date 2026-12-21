@@ -230,6 +230,12 @@ local function location(rebind)
 end
 local function watch()
     local t,now=G.referenceStamp,clock()
+    if t and now and t<=now and G.referenceState then
+        if now>=t+5400 then return nil,"Watchlist expired. Reload after the next Mac import." end
+        if G.referenceState=="pending" then return nil,"Waiting for a V3 decision. Reload after Mac sync." end
+        if G.referenceState=="emptyV3" then return nil,"Adaptive V3: No new purchases. No price check needed." end
+        if G.referenceState=="empty" then return nil,"No candidates on the general list. No price check needed." end
+    end
     if not t or not now or t>now or not G.referenceCode or not G.referenceCode:find("^GQ[34]:eu%-2%-113:"..t..":") then return nil,"Waiting for a watchlist. Log in again after a Mac import." end
     local data,err=G.list(G.referenceCode,t)
     if not data then return nil,err end

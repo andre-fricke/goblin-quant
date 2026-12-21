@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.11 · 21.12.2026
+
+- AH-Status in Menüleiste und Trading ergänzt. Das Addon erkennt leere und ausstehende Listen getrennt.
+- Unabhängige V2- und V3-Vergleiche mit zwei festen Wochen, täglichen Zwischenständen und separatem Test ohne die größte Warengruppe ergänzt.
+- Handelsregeln und laufende Depots bleiben unverändert.
+
 ## v0.5.10 · 21.12.2026
 
 - Dauerhafte Signaturidentität für den Schlüsselbund vorbereitet. Ohne eingerichtetes Signatur-Secret pausiert die Veröffentlichung. Beim ersten Wechsel kann eine neue Freigabe nötig sein.

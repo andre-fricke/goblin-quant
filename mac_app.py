@@ -19,6 +19,7 @@ import objc
 import updater
 import exchange
 import credentials
+import bridge
 
 import goblinquant as g
 from dashboard import Dashboard, DEFAULT_PORT, parse_port, saved_port
@@ -49,6 +50,8 @@ class GoblinQuantMenu(Foundation.NSObject):
         self.available = None
         self.next_update = 0
         self.exchange = exchange.Exchange()
+        self.badge = "…"
+        self.badge_results = queue.SimpleQueue()
         self.sync_results = queue.SimpleQueue()
         self.sync_busy = self.configuring = False
         menu = kit.NSMenu.alloc().init()
@@ -94,17 +97,18 @@ class GoblinQuantMenu(Foundation.NSObject):
             return
         root = self.preferences.stringForKey_("ForeverRoot")
         secret = credentials.token if self.preferences.boolForKey_("PrivateSync") else None
-        if not root and not secret:
-            self.wow_entry.setTitle_("Connect WoW Forever… · Off")
-            self.github_entry.setTitle_("GitHub Sync… · Off")
-            return
         self.sync_busy = True
         self.wow_entry.setEnabled_(False)
         self.github_entry.setEnabled_(False)
 
         def background():
             try:
-                result = self.exchange.run(self.dashboard.path, root, secret)
+                status = bridge.price_status(self.dashboard.path,self.dashboard.now())
+                self.badge_results.put((status["badge"],status["title"]))
+            except Exception:
+                self.badge_results.put(("…","Price check unavailable"))
+            try:
+                result = self.exchange.run(self.dashboard.path, root, secret) if root or secret else ("Off","Off")
             except Exception:
                 result = ("Check market database", "Waiting")
             self.sync_results.put(result)
@@ -275,7 +279,7 @@ class GoblinQuantMenu(Foundation.NSObject):
             self.alert("Could not copy report", "Open the dashboard and try Copy Report again.")
 
     def resetTitle_(self, sender):
-        self.item.button().setTitle_("GQ ↑" if self.available else "GQ")
+        self.item.button().setTitle_("GQ "+self.badge+(" ↑" if self.available else ""))
 
     def login_(self, sender):
         service = sm.SMAppService.mainAppService()
@@ -338,6 +342,10 @@ class GoblinQuantMenu(Foundation.NSObject):
             self.worker("install", lambda: updater.prepare(release, updater.install_location(sys.executable)))
 
     def checkResults_(self, sender):
+        if not self.badge_results.empty():
+            self.badge, label = self.badge_results.get_nowait()
+            self.item.button().setToolTip_(label)
+            self.resetTitle_(None)
         if not self.sync_results.empty():
             local, remote = self.sync_results.get_nowait()
             self.sync_busy = False
@@ -383,7 +391,7 @@ class GoblinQuantMenu(Foundation.NSObject):
                 self.update_entry.setEnabled_(True)
                 self.update_entry.setTitle_(f"Install v{self.available.version}…" if self.available
                                             else "Check for Updates…")
-                self.item.button().setTitle_("GQ ↑" if self.available else "GQ")
+                self.item.button().setTitle_("GQ "+self.badge+(" ↑" if self.available else ""))
 
     def quit_(self, sender):
         self.timer.invalidate()

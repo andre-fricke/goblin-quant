@@ -34,3 +34,18 @@ test('Trading opens alone and switching views redraws the visible chart without 
   assert.equal(elements.filter.value,'Dreamfoil');
   assert.equal(draws,1);
 });
+
+test('Weekly results keep unknown values and both cohorts visible',()=>{
+  const texts=[];
+  function element(){return {dataset:{},replaceChildren(){texts.length=0;},append(el){texts.push(el.textContent);}};}
+  const box=element();
+  const context={document:{createElement:element,getElementById:()=>box}};
+  const src=read('app.js');
+  vm.runInNewContext(src.slice(0,src.indexOf('const strategies='))+src.slice(src.indexOf('function showValidation(')),context);
+  const a={capped:null,exits:{24:[1,3],48:[1,2],72:[0,1]}};
+  const week={start:123,hours:168,missing:1,accounts:{'adaptive-v2':a,'adaptive-v3':a}};
+  context.showValidation({start:123,hours:336,weeks:[week,week],verdict:'Provisional'});
+  assert.ok(texts.includes('n/a'));
+  assert.equal(texts.filter(v=>v==='Adaptive V3').length,2);
+  assert.ok(texts.includes('0 / 1'));
+});

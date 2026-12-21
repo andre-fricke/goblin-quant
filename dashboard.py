@@ -16,6 +16,7 @@ import market_lab
 import archive_sweep
 import visit_search
 import visit_audit
+import validation
 import bridge
 import history
 
@@ -66,6 +67,7 @@ class Dashboard:
         self.pause_search = threading.Event()
         self.search_error = None
         self.audit_error = None
+        self.validation_error = None
         self.portfolio_worker = None
         self.next_check = 0
         with closing(g.open_db(path)) as db:
@@ -216,6 +218,12 @@ class Dashboard:
                 self.audit_error = "Schedule audit deferred. See market.log."
                 logging.exception("Schedule audit deferred until next snapshot")
 
+        try:
+            validation.update(self.path,now,stopped)
+            self.validation_error = None
+        except Exception:
+            self.validation_error = "Weekly comparison deferred until the next import."
+            logging.exception("Weekly comparison deferred")
         # Capture a completed 0.5.6 search before a new daily ranking starts.
         audit()
         try:
@@ -273,8 +281,14 @@ class Dashboard:
                 result = trading.run(db, g.MARKET, now, g.STALE_AFTER, False, scenario)
                 version = trading.preview_id(result, scenario)
             latest = db.execute("SELECT latest FROM ah_checks WHERE market=?",(g.MARKET,)).fetchone()
-            return dict(market=g.status(db, now), preview=result, version=version,
+            try:
+                price_status = bridge.price_status(self.path,now)
+            except Exception:
+                logging.exception("Cannot read price check status")
+                price_status = None
+            return dict(market=g.status(db, now), preview=result, version=version,ahStatus=price_status,
                         ahSource=bridge.source(db),ahLatest=json.loads(latest[0]) if latest and latest[0] else None,
+                        validation=validation.latest(self.path,now),validationError=self.validation_error,
                         visitSearch=visit_search.latest(self.path,now),searchError=self.search_error,
                         visitAudit=visit_audit.latest(self.path,now),auditError=self.audit_error,
                         study=self.study, portfolio=archive_sweep.portfolio_result(self.path,now),

@@ -61,6 +61,11 @@ function render(){
   const {preview:p,market:m,automation:a}=model;
   const auto=a.enabled;
   showChecks(model.ahSource,model.ahLatest);
+  const ah=model.ahStatus;
+  $('ah-action').textContent=ah?.title||'Price check unavailable';
+  $('ah-action').className=ah?.state==='ready'?'up':'';
+  if(ah?.state==='ready' && ah.source==='adaptive-v3')$('ah-label').textContent='Adaptive V3 · Check prices only. No purchase required.';
+  showValidation(model.validation,model.validationError);
   const trial=a.trial, key=$('scenario').value, test=!!trial.accounts[key];
   const current=test?trial.accounts[key]:a.accounts[key];
   $('mode').textContent=auto?'● Auto paper trading · All portfolios':'Auto paused · Manual trades in original portfolios only';
@@ -209,6 +214,7 @@ async function load(confirm=false,action=null){
     model=await r.json();
     if(model.applied) notice('Simulation saved · '+model.applied[0]+' buys, '+model.applied[1]+' sale fills.');
   }catch(e){
+    $('ah-action').textContent='Price check unavailable';
     model=null; $('chart').width=0; $('progress').textContent='';
     for(const id of ['results','activity','market-error','stats','rows','head','source','total','method','compare','exitstats','portfolio','rhythm','bestVisits','visitAudit','sweep','study','last','mode'])$(id).replaceChildren();
     $('empty').hidden=false;$('empty').textContent='Waiting for a new preview…';
@@ -289,7 +295,8 @@ $('ah-source').onchange=async()=>{
     const r=await fetch('/ah-source/'+selector.value,{method:'POST',headers:{'X-GQ':'paper'}});
     if(!r.ok)throw Error();
     const data=await r.json();
-    if(model)model.ahSource=data.source;
+    if(model){model.ahSource=data.source;model.ahStatus={title:'Updating AH list…'};}
+    load();
     notice('AH list saved. Wait for Mac sync, then reload WoW for automatic checks.');
   }catch{notice('Could not save the AH list. Check the local app.');}
   finally{changingSource=false;selector.disabled=false;render();}
@@ -513,4 +520,38 @@ function showAudit(study,error){
   add(box,'small',f.hours+'h checkpoint · '+f.count+' fresh snapshots · 100g each · Includes 20:00 and 09:00 + 20:00 as references.');
   const forward=table(box,['Berlin visits','Visits / missed','Capped equity','Realized','Open cost']);
   for(const p of f.plans)line(forward,[visitHours(p.hours),p.visits+' / '+p.missed,p.visits?gold(p.capped):'No visits',gold(p.realized),gold(p.tied)]);
+}
+
+function showValidation(data,error){
+  const box=$('validation');
+  if(!box)return;
+  const key=JSON.stringify([data,error]);
+  if(box.dataset.key===key)return;
+  box.dataset.key=key;
+  box.replaceChildren();
+  if(error)add(box,'small',error,'warn');
+  if(!data){add(box,'small','Waiting for a shared V2 and V3 market snapshot.');return;}
+  add(box,'p',data.verdict+' · '+data.hours+' of 336 hours evaluated · Daily checkpoints from '+time(data.start));
+  add(box,'small','Each week starts with 100g per strategy. Both weeks need 90% coverage and each strategy needs 30 lots aged 72h across both weeks.');
+  if(!data.hours)add(box,'p','First results after a fresh import from '+time(data.start+86400000)+'.');
+  for(const [i,w] of data.weeks.entries()){
+    add(box,'h3','Week '+(i+1)+' · '+time(w.start)+' · '+w.hours+'h · '+w.missing+' missing');
+    const a=w.accounts['adaptive-v2'], b=w.accounts['adaptive-v3'];
+    if(!a||!b){add(box,'small','No usable observations.');continue;}
+    const table=add(box,'table','');
+    const header=add(table,'tr','');
+    for(const label of ['Paper trading','Adaptive V2','Adaptive V3'])add(header,'th',label);
+    function row(label,fmt){
+      const tr=add(table,'tr','');
+      for(const value of [label,fmt(a),fmt(b)])add(tr,'td',value);
+    }
+    for(const [label,k] of [['Capped equity','capped'],['Realized P&L','realized'],['Largest drawdown','drawdown'],['Open cost at 72h','residual'],['Deposits lost','lost'],['Deposits locked','locked']])row(label,x=>gold(x[k]));
+    row('Purchases',x=>x.buys);
+    for(const h of [24,48,72])row('Full exits by '+h+'h',x=>x.exits[h].join(' / '));
+    row('Younger than 72h / still open',x=>x.late+' / '+x.openLate);
+    row('Missed / due forecasts',x=>x.missed+' / '+x.due);
+    row('Unknown sale time estimates',x=>x.unknown);
+    row('Mean absolute error · closed lots',x=>x.errorHours==null?'—':x.errorHours+'h ('+x.matched+')');
+    if(w.largest)row('Equity without '+w.largest,x=>gold(x.without));
+  }
 }

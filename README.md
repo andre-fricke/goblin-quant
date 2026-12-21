@@ -2,6 +2,17 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
+## Lohnt sich der Gang zum Auktionshaus? · 0.5.11
+
+- **GQ 🟢 3** bedeutet, dass es drei Artikel zum Preisabgleich gibt. Die Zahl bezieht sich auf die in Settings gewählte Liste, maximal 24 Artikel. Eine grüne Anzeige ist keine Kaufempfehlung.
+- **GQ ⚪** bedeutet, dass die Liste leer ist. Kein Besuch nötig.
+- **GQ …** bedeutet, dass noch keine verwertbare Liste vorliegt. Unter Trading steht der Grund.
+- **GQ ✓** erscheint bei vollständig geprüftem V3-Plan. Beim Kopieren des Berichts erscheint das Häkchen auch kurz als Bestätigung. Der Pfeil ↑ kündigt separat ein App-Update an.
+
+Die Anzeige aktualisiert sich im Hintergrund. Nach einem Update mit verbundenem Forever-Ordner die Mac-Synchronisierung abwarten und in WoW einmal `/reload` ausführen. Die leere V3-Liste meldet jetzt „No new purchases“. Das Addon sieht immer die zuletzt geladene Referenz. Nach einem neuen Mac-Import lädt `/reload` die aktualisierte Liste.
+
+**Research → Adaptive V2 vs V3** zeigt tägliche Zwischenstände zweier fester Wochen. Jeder Durchlauf startet bei 100g. Die erste Auswertung erscheint nach dem ersten vollen Tag mit dem nächsten frischen Import. Details und Bewertungskriterien stehen im [Konzept](CONCEPT.md). Alle Ergebnisse sind simuliert.
+
 ## Adaptive V3 im Auktionshaus prüfen · 0.5.9
 
 1. Im GQ-Menü **Connect WoW Forever…** prüfen. Bei verbundenem Ordner schreibt die Mac-App das Addon und die Referenz. Bei manueller Installation das Addon über **Trading → In-game check** aktualisieren. Für den Rückimport ist der verbundene Ordner erforderlich.
@@ -18,7 +29,7 @@ Der Test ist rein lesend. „Full“ oder „Partial“ bedeutet, dass verfügba
 - **Research** enthält Besuchszeiten, Ursachenanalyse und Backtests. Die offenen Bereiche bleiben bei der automatischen Aktualisierung erhalten.
 - **Settings** steuert die Automatik für alle Depots und den manuellen Marktimport. Die festen Regeln sind zur Information sichtbar. Updates bleiben im GQ-Menü des Mac.
 
-**v0.5.9** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.5.11** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
 
 ## Warum hat Conservative so abgeschnitten?
 
@@ -74,7 +85,7 @@ Die Vergleichskarten zeigen den gedeckelten Depotwert. At ask bleibt mit der bis
 
 Unter Market analysis einen Artikel wählen und für die Mengenanalyse möglichst 30 Tage einstellen. Die Anzeige nennt vollständig verkaufte Testmengen je beobachtetem Zeitfenster. Bei aktiver Simulation erscheint im Hauptfenster automatisch der letzte geeignete Einzelartikel-Backtest. Er verwendet lokale API-Daten und keine Kaution. Die öffentliche API wird dafür nicht zusätzlich abgefragt.
 
-Lokale Prüfung mit `python3 -m unittest` und `node --test test_windows.js`. Node wird nur für den separaten JavaScript-Test benötigt.
+Lokale Prüfung mit `python3 -m unittest` und `node --test test_windows.js test_navigation.js`. Node wird nur für den separaten JavaScript-Test benötigt.
 
 
 ## Schlüsselbund und Updates ab 0.5.10

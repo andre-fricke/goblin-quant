@@ -38,6 +38,13 @@ def open_db(path):
             listings INTEGER NOT NULL, UNIQUE(market, source_ms));
         CREATE TABLE IF NOT EXISTS items(
             id INTEGER PRIMARY KEY, name TEXT);
+        CREATE TABLE IF NOT EXISTS name_changes(
+            item INTEGER,learned INTEGER,original TEXT,name TEXT,PRIMARY KEY(item,learned));
+        CREATE TRIGGER IF NOT EXISTS remember_name BEFORE UPDATE OF name ON items
+        WHEN OLD.name IS NOT NEW.name BEGIN
+            INSERT OR REPLACE INTO name_changes VALUES(OLD.id,
+                (SELECT imported_ms FROM snapshots ORDER BY id DESC LIMIT 1),OLD.name,NEW.name);
+        END;
         CREATE TABLE IF NOT EXISTS quotes(
             snapshot_id INTEGER NOT NULL REFERENCES snapshots,
             item_id INTEGER NOT NULL REFERENCES items,

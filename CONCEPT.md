@@ -1,5 +1,13 @@
 # GoblinQuant · Gesamtkonzept
 
+## V2 und V3 über zwei Wochen · 0.5.11
+
+Der erste gemeinsame frische automatische Marktstand definiert die erste UTC-Stunde. Zwei direkt aufeinanderfolgende Fenster umfassen jeweils 168 Stunden. Die Zwischenstände verwenden volle 24-Stunden-Blöcke. Der Test läuft bei aktiver Simulation automatisch. V2, V3 und die Adaptive-Basis zur Kalibrierung erhalten in jeder Woche jeweils 100g. Historische Marktpreise dürfen aus der Zeit vor dem Fenster stammen. Die Handelspositionen starten leer. Die Auswertung nutzt die archivierten Händlerwerte und die bis zur jeweiligen Einlesezeit verfügbaren Signale. Umbenennungen werden ab 0.5.11 protokolliert. Für frühere Daten gilt der beim Upgrade bekannte Name als Annahme.
+
+Für die Vergleichsentscheidung müssen in beiden Wochen jeweils mindestens 90 % der Stunden vorliegen. Jede Strategie braucht über beide Wochen mindestens 30 Käufe mit abgeschlossener 72-Stunden-Frist. Die Verkaufsquoten zählen vollständige Ausstiege unter den jeweils fälligen Käufen. Die verbleibenden Kosten nach 72 Stunden berücksichtigen anteilige Verkäufe. Für den mittleren absoluten Prognosefehler zählen geschlossene fällige Fälle. Fehlende Prognosen und verfehlte Fristen werden gesondert ausgewiesen. Fehlt der Schlusskurs oder ist ein Portfoliowert unbekannt, bleibt das Urteil vorläufig.
+
+V3 erfüllt die Papierkriterien nur bei höherem gedeckeltem Endvermögen in beiden Wochen, mindestens gleichem realisiertem Gesamtergebnis, höchstens gleich großem maximalen Rückgang in Kupfer und höchstens gleichen gesamten Restkosten nach 72 Stunden. Je Woche wird der Vergleich ohne die nach gemeinsamen Einkaufskosten größte Warengruppe wiederholt. Dieser Zusatztest ist eine Sensitivitätsanalyse. Keine Regel ändert selbstständig die AH-Liste oder löst Käufe aus.
+
 ## Lesender Strategieabgleich ab 0.5.9
 
 Die Quelle „Adaptive V3“ nutzt die gespeicherten Käufe des letzten automatischen Marktstands. Die Vorschau nach dem simulierten Kauf kann bereits andere Artikel zeigen. Die Entscheidungsnummer verbindet GQ4 und AH2 mit dem lokalen Entscheidungsprotokoll. Markt, Zeitpunkt, Regelversion, Ziel, Limit und Menge stammen aus dieser Entscheidung. Das Papierbudget vor den Käufen ergibt sich aus dem verbliebenen Bargeld zuzüglich Kaufkosten und Kautionen abzüglich Reserve. Das Addon verwendet zusätzlich sein eigenes Budget und seine Filter. Es erhält keinen simulierten Spielerbestand.

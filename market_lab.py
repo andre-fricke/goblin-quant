@@ -153,7 +153,7 @@ def session_plan(rows, hours):
     return visits, dict(hours=list(hours),visits=len(used)-missed,missed=missed)
 
 
-def prepare_replay(db, path, hours, now, item=0, *, since=None):
+def prepare_replay(db, path, hours, now, item=0, *, since=None, min_count=2):
     tr.setup(db)
     db.execute("ATTACH DATABASE ? AS archive", (source(path),))
     db.execute("""CREATE TABLE snapshots(id INTEGER PRIMARY KEY, market TEXT, source_ms INTEGER,
@@ -187,7 +187,7 @@ def prepare_replay(db, path, hours, now, item=0, *, since=None):
         if 0 <= seen-t < g.STALE_AFTER and t>cutoff-720*g.HOUR:
             valid.append((key,t,seen))
     stamps = [t for key,t,seen in valid if t>cutoff]
-    if len(stamps)<2:
+    if len(stamps)<min_count:
         raise ValueError("At least two fresh historical snapshots are needed.")
     return rows,valid,cutoff,stamps
 

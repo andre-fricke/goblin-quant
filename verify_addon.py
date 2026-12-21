@@ -328,6 +328,22 @@ now=startTime+5400
 event("SHOW")
 update(1)
 expiredScan=GoblinQuantScans[#GoblinQuantScans]
+event("CLOSED")
+local count=requests
+G.referenceStamp=now
+G.referenceCode=nil
+G.referenceState="emptyV3"
+event("SHOW")
+check("No new purchases")
+event("CLOSED")
+G.referenceState="pending"
+event("SHOW")
+check("Waiting for a V3 decision")
+event("CLOSED")
+now=now+5400
+event("SHOW")
+check("Watchlist expired")
+assert(count==requests)
 """)
 print("Packaged Lua 5.1 list, budget and price-check tests passed")
 

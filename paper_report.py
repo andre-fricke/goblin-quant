@@ -10,6 +10,7 @@ import history
 import archive_sweep
 import visit_search
 import visit_audit
+import validation
 
 
 def stamp(ms):
@@ -88,6 +89,7 @@ def render(path, now):
                                      f" | lost {tr.money(a['lost'])} | tied {tr.money(a['tied'])}"
                                      f" | {a['lots']} lots | {a['reposts']} reposts")
             lines.extend(visit_search.report(visit_search.latest(path,now)))
+            lines.extend(validation.report(validation.latest(path,now)))
             lines.extend(visit_audit.report(visit_audit.latest(path,now)))
             sweep = archive_sweep.progress(path,now,latest=True)
             if sweep:

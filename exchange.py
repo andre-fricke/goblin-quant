@@ -19,6 +19,7 @@ import paper_report
 import archive_sweep
 import visit_search
 import visit_audit
+import validation
 
 REPO = "andre-fricke/goblin-quant-data"
 REPO_ID = 1498128339
@@ -80,7 +81,10 @@ def references(db, target, stamp, selected="general"):
     plan = bridge.checks(db, stamp, selected)
     code = plan["batch"]
     if not code:
-        atomic(target/"References.lua", b"-- GoblinQuant watchlist\n")
+        state = "pending" if plan.get("pending") else "emptyV3" if selected==bridge.tr.V3 else "empty"
+        data = (f'-- GoblinQuant watchlist\nlocal _,G=...\nG.referenceStamp={plan["stamp"]//1000}\n'
+                f'G.referenceState="{state}"\n')
+        atomic(target/"References.lua", data.encode("ascii"))
         return False
     if not re.fullmatch(r"GQ[34]:eu-2-113:[0-9:,]+", code):
         raise Blocked("Invalid watchlist")
@@ -329,7 +333,8 @@ class Exchange:
                 stage = search and (search["end"],sum(search["done"]>=n for n in (24,300,2324)))
                 audit = visit_audit.latest(db,stamp)
                 milestone = audit and (audit["frozen"],(audit["forward"] or {}).get("hours"))
-                key = (stamp,stage,milestone,checkpoint,failure,revision,complete,portfolio and portfolio["end"],
+                weekly = validation.latest(db,stamp)
+                key = (stamp,weekly and weekly["hours"],stage,milestone,checkpoint,failure,revision,complete,portfolio and portfolio["end"],
                        bool(portfolio and portfolio.get("schedules")))
                 if not self.simulation or self.simulation[0]!=key:
                     body = ("As of market snapshot (not current time)\n"+paper_report.render(db,stamp)).encode()

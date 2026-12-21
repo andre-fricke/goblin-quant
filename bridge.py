@@ -1,6 +1,8 @@
 """One-way, expiring commodity price checks for WoW Forever."""
 
 import io
+import json
+from functools import lru_cache
 import sqlite3
 import zipfile
 from contextlib import closing
@@ -189,3 +191,41 @@ def checks(path, now, selected=None):
             d["expires"] = min(now//1000+600,(stamp+g.STALE_AFTER)//1000)
         plan["batch"] = plan_code(deals,stamp,now,plan["decision"]) if deals else None
         return plan
+
+
+@lru_cache(maxsize=4)
+def general_count(path, stamp, learned):
+    # Avoid a market-wide rescan on every menu tick. Refresh on new evidence.
+    return len(recommendations(path,stamp)["deals"])
+
+
+def price_status(path, now):
+    """Short read-only summary for the menu and the trading desk."""
+    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True)) as db:
+        db.execute("BEGIN")
+        selected = source(db)
+        stamp = db.execute("SELECT max(source_ms) FROM snapshots WHERE market=?",(g.MARKET,)).fetchone()[0]
+        v3 = selected==tr.V3
+        def status(state,title,count=None):
+            badge = {"ready":f"🟢 {count}", "empty":"⚪", "checked":"✓"}.get(state,"…")
+            return dict(state=state,title=title,count=count,badge=badge,stamp=stamp,source=selected)
+        if not stamp or now<stamp or now//1000 >= (stamp+g.STALE_AFTER)//1000:
+            return status("stale","Wait for fresh market data")
+        if v3:
+            plan = decision_plan(db,stamp)
+            if not plan:
+                if not tr.automatic(db,g.MARKET):
+                    return status("paused","V3 paused · Resume in Settings")
+                return status("pending","Waiting for the V3 decision")
+            latest = db.execute("SELECT latest FROM ah_checks WHERE market=?",(g.MARKET,)).fetchone()
+            if latest and latest[0]:
+                last = json.loads(latest[0])
+                if (last["stamp"]==stamp and last["decision"]==plan["decision"]
+                        and last["counts"]["unchecked"]==0 and last["deals"]):
+                    return status("checked","V3 price check complete · See results",0)
+            n = min(24,len(plan["deals"]))
+        else:
+            n = general_count(path,stamp,db.execute("SELECT max(learned) FROM detail_fetch").fetchone()[0])
+        if not n:
+            return status("empty","No AH visit needed",0)
+        return status("ready",f"{n} item{'s' if n!=1 else ''} to price-check at the AH",n)

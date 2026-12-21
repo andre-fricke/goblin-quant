@@ -110,3 +110,7 @@ main .heading{margin:18px 0}
 #simulation #chart{height:185px}
 #results td{padding:10px}
 @media(max-width:600px){.topnav nav{gap:0;width:100%;justify-content:space-between}.topnav button{padding:8px 4px;font-size:13px}.heading select{max-width:100%}.stats strong{overflow-wrap:anywhere}}
+
+#validation td,#validation th{padding:7px 10px}
+#validation h3{margin:18px 0 6px;font-size:14px}
+#ah-result summary{cursor:pointer;color:var(--up)}

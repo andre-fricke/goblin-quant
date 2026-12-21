@@ -14,7 +14,7 @@
 <div class="row heading"><div><h1>Trading desk</h1><small id="activity">Loading simulation…</small></div>
 <label>Paper portfolio &nbsp; <select id="scenario" aria-label="Simulation scenario"><optgroup label="Strategy comparison"><option value="adaptive">Adaptive</option><option value="adaptive-v2">Adaptive V2</option><option value="adaptive-v3">Adaptive V3</option><option value="waylaid-crates">Waylaid Crates</option><option value="week-conservative">Conservative</option><option value="week-optimistic">Optimistic</option></optgroup><optgroup label="Original portfolios"><option value="conservative">Original · Conservative</option><option value="optimistic">Original · Optimistic</option></optgroup></select></label></div>
 <section class="stats" id="stats"></section>
-<div class="row checkbar"><div><strong>Optional AH price check</strong><small id="ah-label">General list, independent of this portfolio. No purchases.</small></div>
+<div class="row checkbar"><div><strong id="ah-action">Checking AH list…</strong><small id="ah-label">General list, independent of this portfolio. No purchases.</small></div>
 <div class="tools"><button id="game">In-game check</button><button id="copy-list">Copy AH list</button></div></div>
 <div class="row nav"><div class="tabs"><button class="active" id="watch">Watchlist</button><button id="held">Positions</button><button id="lots">Item P&amp;L</button><button id="cycles">History</button><button id="skip">Excluded</button></div>
 <input id="filter" type="search" placeholder="Search items or ID" aria-label="Filter table"></div>
@@ -39,6 +39,7 @@
 </section>
 <section id="research" hidden>
 <div class="row heading"><h1>Research</h1><div class="tools"><button id="analyze">Market analysis</button><button id="backtest">Backtest strategies</button></div></div>
+<details class="fold"><summary>Adaptive V2 vs V3 · Two independent weeks</summary><div id="validation" class="scroll"></div></details>
 <details class="fold"><summary>AH visits · Fixed schedules</summary><div id="rhythm" hidden></div></details>
 <details class="fold"><summary>Best historical visit times · Berlin</summary><section id="bestVisits" hidden></section></details>
 <details class="fold"><summary>Conservative · What drove the result?</summary><section id="visitAudit" hidden></section></details>
