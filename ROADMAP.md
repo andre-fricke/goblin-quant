@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 21.12.2026 · Ausgeliefert ist [v0.5.8](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.5.8). Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
+Stand 21.12.2026 · Ausgeliefert ist [v0.5.9](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.5.9). Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
 
 ## Ziel bis 1.0
 
@@ -49,15 +49,14 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 - [x] 147 Python- und vier Node-Tests lokal bestanden. Skripte und Rendering mit synthetischen API-Daten und simulierten DOM-Elementen geprüft. Kein neuer Forever-Client geprüft, Referenz 1.60.1.71427. Addon unverändert.
 - [ ] Darstellung und Bedienung auf dem Mac prüfen. Danach den Strategieabgleich mit der allgemeinen AH-Liste testen.
 
-## Nächste Schritte in Reihenfolge
+## 0.5.9 · Empfehlung und AH-Prüfung zuordnen
 
-### 0.5.9 · Empfehlung und AH-Prüfung zuordnen
-
-- [ ] Zuerst einen festen Testmarkt mit unterschiedlichen Vorschlägen der allgemeinen Liste und von V3 anlegen. Den vollständigen Weg über manuellen Export und automatische Referenz bis zum eingelesenen Scan prüfen.
-- [ ] Die allgemeine Liste bleibt Standard. Für einen ausdrücklich gewählten, lesenden Strategieabgleich dieselbe Entscheidung mit Markt, Zeitpunkt, Regelversion, Item, Ziel, Höchstpreis, Menge und Budgetbasis festhalten. Simulierten Bestand nicht als Spielerbestand einsetzen.
-- [ ] Jeden Vorschlag genau einmal je Prüflauf als vollständig, teilweise, nicht ausführbar oder ungeprüft zählen. Zeitüberschreitung, fehlende Stufen, Verfall und abgeschnittene Listen getrennt ausweisen. Wiederholte Imports bleiben folgenlos. Alte Scans ohne Strategiekennung nur als allgemeine Prüfungen auswerten.
-- [ ] Abnahme im Test mit unverändertem Angebot, Preissprung, Teilmenge, Eigenangebot, kleinerem Budget, falschem Markt, veralteter Referenz und doppeltem Import. Kein Ergebnis darf die geplante Menge, Preisgrenze oder das verfügbare Budget überschreiten. Bei fehlendem Nachweis bleibt die Zeile ungeprüft. Keine Käufe auslösen.
+- [x] Fester Testmarkt mit zwei allgemeinen Vorschlägen und einem V3-Kauf. Manueller Export und automatische Referenz verwenden dieselbe gespeicherte Entscheidung. Allgemeine Liste bleibt Standard. Keine Käufe.
+- [x] Ein Ergebnis je Vorschlag und Prüflauf. Teilmengen, Eigenangebote, Preissprung, Budget, falscher Markt, Verfall, fehlende Stufen, Zeitüberschreitung, Listenlimit und Wiederholungen geprüft. AH1 bleibt allgemein.
+- [x] 152 Python- und vier Node-Tests lokal bestanden. Beide Skripte syntaktisch geprüft. Lua-Test mit texlua und simuliertem Forever 1.60.1.71427, vollständiger Rückweg für 20, 7 und ungeprüfte Einheiten. Keine Liveprüfung am Mac oder im Spiel. Der Mac-Build prüft zusätzlich mit Lua 5.1.
 - [ ] Am aktuellen Forever-Client Build und Markt erfassen. Bei mindestens drei verschiedenen frischen Marktständen Plan und Ergebnis manuell gegenprüfen. Jede Abweichung erklären. Das ist eine Funktionsprüfung, kein Rentabilitätsnachweis.
+
+## Nächste Schritte in Reihenfolge
 
 ### 0.5.10 · Bestehende Strategien unabhängig prüfen
 

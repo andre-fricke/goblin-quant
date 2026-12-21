@@ -230,7 +230,7 @@ local function location(rebind)
 end
 local function watch()
     local t,now=G.referenceStamp,clock()
-    if not t or not now or t>now or not G.referenceCode or not G.referenceCode:find("^GQ3:eu%-2%-113:"..t..":") then return nil,"Waiting for a watchlist. Log in again after a Mac import." end
+    if not t or not now or t>now or not G.referenceCode or not G.referenceCode:find("^GQ[34]:eu%-2%-113:"..t..":") then return nil,"Waiting for a watchlist. Log in again after a Mac import." end
     local data,err=G.list(G.referenceCode,t)
     if not data then return nil,err end
     for _,d in ipairs(data) do
@@ -243,15 +243,19 @@ local function watch()
     return data
 end
 local function record(budget)
-    if not scan or not scan.done or not scan.source or clock()>=scan.untilTime then return end
-    local rows={table.concat({"AH1","eu-2-113",scan.source,scan.completed,mode,budget,
+    if not scan or not scan.done or not scan.source or (not scan.expired and clock()>=scan.untilTime) then return end
+    local rows={table.concat({scan.decision and "AH2" or "AH1","eu-2-113",scan.source,scan.completed,mode,budget,
         settings.reserve,settings.limit,settings.risky,settings.roi,settings.fee,#list},":")}
+    if scan.decision then
+        rows[1]=table.concat({rows[1],scan.decision,tonumber(build) or 0,scan.expiry,scan.started},":")
+    end
     for _,d in ipairs(list) do
         local q=d.quote or {}
         local state=d.excluded and 1 or d.error=="Timeout" and 2 or not d.book and 3
             or not d.live and 4 or d.liveOnly and 5 or q.n and 6 or 7
         rows[#rows+1]=table.concat({d.item,d.at or 0,d.ask or 0,d.live or 0,d.target or 0,
             q.n or 0,q.cost or 0,q.profit or 0,q.hours or 0,state},":")
+        if scan.decision then rows[#rows]=rows[#rows]..":"..(q.top or 0) end
     end
     if type(GoblinQuantScans)~="table" then GoblinQuantScans={} end
     local log=GoblinQuantScans
@@ -322,7 +326,7 @@ local function changed()
     for _,d in ipairs(list) do
         if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID,d.item) end
     end
-    reset(data and (#list.." items. Confirm the market to check prices.") or err)
+    reset(data and ((list[1].decision and "Adaptive V3 · " or "")..#list.." items. Confirm the market to check prices.") or err)
     recalculate()
 end
 edit:SetScript("OnTextChanged",changed)
@@ -336,6 +340,13 @@ local function valid()
     if not market() or (automatic and (not GoblinQuantAuto or location()~=GoblinQuantAuto)) then reset("Open the AH and confirm EU PvP Horde.") return false end
     if mode==0 and balance()~=scan.gold then reset("Character gold changed. Check again.") return false end
     if clock()>=list[1].expires or clock()>=scan.untilTime then
+        if scan.decision and not scan.done then
+            scan.done,scan.expired,scan.completed=true,true,clock()
+            for _,d in ipairs(list) do
+                d.quote,d.book,d.ask,d.target,d.live=nil,nil,nil,nil,nil
+            end
+            record(mode==0 and scan.gold or mode*10000)
+        end
         if automatic and clock()>=list[1].expires then list={} end
         reset("Check expired. Check again.") return false end
     return true
@@ -415,9 +426,12 @@ local function start()
     list,page=data,1
     reset("Checking live prices…")
     scan={gold=balance(),spent=0,profit=0,index=1,nextAt=0,deadline=GetTime()+12,untilTime=data[1].expires}
-    scan.source=automatic and G.referenceStamp or tonumber(edit:GetText():match("^%s*GQ3:eu%-2%-113:(%d+)") or "")
+    scan.started=clock()
+    scan.decision=data[1].decision
+    scan.expiry=automatic and G.referenceStamp+5400 or data[1].expires
+    scan.source=automatic and G.referenceStamp or tonumber(edit:GetText():match("^%s*GQ[34]:eu%-2%-113:(%d+)") or "")
     if automatic then
-        client:SetText("Watchlist age "..math.floor((clock()-G.referenceStamp)/60).." min   /   "..
+        client:SetText((scan.decision and "Adaptive V3 · " or "").."Watchlist age "..math.floor((clock()-G.referenceStamp)/60).." min   /   "..
             (data[1].liveOnly and "Live prices only. Log in again for new targets." or "Auto check enabled"))
     end
     button:SetText("Stop")

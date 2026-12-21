@@ -62,6 +62,15 @@ lua.globals().plan=bridge.plan_code([
     dict(item=6889,quantity=133,price=749,target=1100,ask=720,risk=0,rate=5000),
     dict(item=3712,quantity=10,price=300,target=500,ask=200,risk=1,rate=0)],
     1800000000000,1800000000000)
+from test_ah import PriceCheckTests,T
+import exchange
+fixture = PriceCheckTests()
+fixture.setUp()
+bridge.set_source(fixture.path,"adaptive-v3")
+lua.globals().v3 = bridge.checks(fixture.path,T)["batch"]
+exchange.references(fixture.path,fixture.root,T,"adaptive-v3")
+lua.globals().ref = (fixture.root/"References.lua").read_text().split('"')[1]
+lua.globals().startTime = T//1000
 lua.globals().G = ns
 lua.execute("""
 assert(G.parse(code,now))
@@ -294,6 +303,31 @@ input:SetText("")
 input.scripts.OnTextChanged(input,true)
 check("Paste a GoblinQuant")
 assert(not confirm:GetChecked())
+now=startTime+10
+input:SetText(v3)
+input.scripts.OnTextChanged(input,true)
+confirm:SetChecked(true)
+buttons["100g"].scripts.OnClick()
+click()
+assert(last==1)
+rows={{quantity=30,unitPrice=1100}}
+update(1)
+manual=GoblinQuantScans[#GoblinQuantScans]
+event("CLOSED")
+G.referenceStamp=startTime
+G.referenceCode=ref
+now=startTime+700
+realm="PvP"
+SlashCmdList.GOBLINQUANT("auto")
+assert(last==1)
+rows={{quantity=20,unitPrice=1100,numOwnerItems=13},{quantity=40,unitPrice=1101}}
+update(1)
+automaticScan=GoblinQuantScans[#GoblinQuantScans]
+event("CLOSED")
+now=startTime+5400
+event("SHOW")
+update(1)
+expiredScan=GoblinQuantScans[#GoblinQuantScans]
 """)
 print("Packaged Lua 5.1 list, budget and price-check tests passed")
 
@@ -304,3 +338,12 @@ with patch("exchange.time.time",return_value=1800005500):
     fresh, stale = [parse_scan(lua.globals().GoblinQuantScans[i]) for i in (1,2)]
     assert fresh["modeGold"]==100 and fresh["items"][0]["estimatedProfit"]>0
     assert stale["items"][0]["live"] and not stale["items"][0]["target"]
+
+for line,expected in [(lua.globals().manual,20),(lua.globals().automaticScan,7),
+                      (lua.globals().expiredScan,None)]:
+    with patch("exchange.time.time",return_value=T//1000+6000):
+        scan = parse_scan(line)
+    exchange.reconcile(fixture.db,scan)
+    assert scan["comparison"]["deals"][0]["matched"]==expected
+fixture.doCleanups()
+print("Adaptive V3 manual, automatic, owner exclusions and expired reference passed")

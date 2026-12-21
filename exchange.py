@@ -76,13 +76,13 @@ def install(target):
             atomic(path, z.read(name))
 
 
-def references(db, target, stamp):
-    plan = bridge.recommendations(db, stamp)
+def references(db, target, stamp, selected="general"):
+    plan = bridge.checks(db, stamp, selected)
     code = plan["batch"]
     if not code:
         atomic(target/"References.lua", b"-- GoblinQuant watchlist\n")
         return False
-    if not re.fullmatch(r"GQ3:eu-2-113:[0-9:,]+", code):
+    if not re.fullmatch(r"GQ[34]:eu-2-113:[0-9:,]+", code):
         raise Blocked("Invalid watchlist")
     data = ('-- GoblinQuant watchlist\nlocal _,G=...\n'
             f'G.referenceStamp={plan["stamp"]//1000}\nG.referenceCode="{code}"\n')
@@ -92,10 +92,19 @@ def references(db, target, stamp):
 
 def parse_scan(line):
     parts = line.split(",")
-    prefix = "AH1:"+g.MARKET+":"
+    linked = line.startswith("AH2:")
+    prefix = ("AH2:" if linked else "AH1:")+g.MARKET+":"
     if not line.startswith(prefix) or not re.fullmatch(r"[0-9:,]+", line[len(prefix):]):
         raise ValueError
     values = list(map(int, parts[0][len(prefix):].split(":")))
+    extra = {}
+    if linked:
+        seq, build, expires, started = values[10:]
+        values = values[:10]
+        if not (0 < seq <= 2**53 and 0 <= build < 10**9 and
+                values[0] <= started <= values[1] and 0 < expires <= values[0]+5400):
+            raise ValueError
+        extra = dict(decision=seq,build=build,expires=expires,started=started)
     source, checked, mode, budget, reserve, limit, risk, roi, fee, count = values
     if not (0 < source <= checked <= time.time()+300 and mode in (0,10,50,100,500)
             and (not mode or budget == mode*10000) and budget <= 2**53
@@ -105,6 +114,9 @@ def parse_scan(line):
     rows, seen = [], set()
     for part in parts[1:]:
         numbers = list(map(int, part.split(":")))
+        top = numbers.pop() if linked else 0
+        if top > 5000000:
+            raise ValueError
         item, observed, ask, live, target, qty, cost, profit, hours, state = numbers
         if not (0 < item <= 2147483647 and item not in seen and 1 <= state < len(STATES)
                 and (not observed or source <= observed <= checked) and max(numbers) <= 2**53
@@ -115,9 +127,11 @@ def parse_scan(line):
             raise ValueError
         seen.add(item)
         rows.append(dict(zip(FIELDS,numbers),state=STATES[state],roiPct=profit*100//cost if cost else None))
+        if linked:
+            rows[-1]["highest"] = top
     if sum(r["cost"] for r in rows) > budget-budget*reserve//100:
         raise ValueError
-    return dict(zip(HEADER, values), items=rows)
+    return dict(zip(HEADER, values), items=rows,**extra)
 
 
 def scans(root):
@@ -143,10 +157,60 @@ def scans(root):
         if not match:
             raise ValueError
         line = match[1]
-        result[line] = parse_scan(line)
+        scan = parse_scan(line)
+        key = (scan["decision"],scan["source"],scan["started"],scan["checked"]) if "decision" in scan else line
+        result[key] = scan
     if len(result)>30:
         raise ValueError
     return sorted(result.values(),key=lambda x:x["checked"])
+
+
+def reconcile(db, scan):
+    """Classify each original purchase once, never infer an order from a missing row."""
+    if "decision" not in scan:
+        return
+    row = db.execute("SELECT stamp FROM decisions WHERE seq=? AND strategy=?",
+                     (scan["decision"],bridge.tr.V3)).fetchone()
+    if not row or row[0]//1000 != scan["source"]:
+        scan["unverified"] = "unknown decision"
+        return
+    plan = bridge.decision_plan(db,row[0],scan["decision"])
+    if not plan:
+        scan["unverified"] = "missing decision"
+        return
+    observed = {r["item"]:r for r in scan["items"]}
+    counts = dict(full=0,partial=0,unavailable=0,unchecked=0)
+    totals = sum(d["quantity"]*d["price"]+d["deposit"] for d in plan["deals"])
+    for index,d in enumerate(plan["deals"]):
+        r = observed.get(d["item"])
+        status,reason = "unchecked",None
+        if index>=24:
+            reason = "list limit"
+        elif scan["checked"]>=scan["expires"]:
+            reason = "expired"
+        elif scan["started"]<plan["decided"]//1000 or totals>plan["paperAvailable"]:
+            reason = "invalid decision time or budget"
+        elif not r:
+            reason = "missing row"
+        elif r["state"] in ("timeout","incomplete","excluded","liveOnly"):
+            reason = r["state"]
+        elif (not scan["started"]<=r["observed"]<=scan["checked"] or
+              (r["snapshot"],r["target"])!=(d["ask"],d["target"])):
+            reason = "missing or mismatched evidence"
+        elif not r["quantity"]:
+            status = "unavailable"
+            reason = "above limit" if r["live"]>d["price"] else r["state"]
+        elif (r["quantity"]>d["quantity"] or not r["live"]<=r["highest"]<=d["price"]
+              or r["cost"]>r["quantity"]*r["highest"]
+              or r["cost"]>scan["budget"]*scan["riskPct" if d["risk"] else "itemPct"]//100
+              or r["estimatedProfit"]*100<scan["minROI"]*r["cost"]):
+            reason = "inconsistent allocation"
+        else:
+            status = "full" if r["quantity"]==d["quantity"] else "partial"
+        d.update(result=status,reason=reason,matched=None if status=="unchecked" else r["quantity"])
+        counts[status]+=1
+    mode = f'Virtual {scan["modeGold"]}g' if scan["modeGold"] else "Character budget"
+    scan["comparison"] = dict(plan,counts=counts,mode=mode)
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -201,6 +265,7 @@ class Exchange:
         local = "Off"
         with closing(sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True)) as conn:
             stamp = conn.execute("SELECT max(source_ms) FROM snapshots WHERE market=?", (g.MARKET,)).fetchone()[0]
+            selected = bridge.source(conn)
             checkpoint = conn.execute("SELECT max(seq) FROM decisions").fetchone()[0]
             failure = conn.execute("""SELECT max(attempted) FROM history_queue
                 WHERE status NOT IN ('ok','fetching','pending')""").fetchone()[0]
@@ -211,9 +276,10 @@ class Exchange:
                     install(target)
                     self.installed = target
                     self.stamp = None
-                if stamp and self.stamp != stamp:
-                    self.ready = references(db,target,stamp)
-                    self.stamp = stamp
+                key = (stamp,selected,checkpoint if selected==bridge.tr.V3 else None)
+                if stamp and self.stamp != key:
+                    self.ready = references(db,target,stamp,selected)
+                    self.stamp = key
                 local = "Watchlist ready" if stamp and self.ready else "Waiting for items"
                 history = scans(target.parents[2])
                 local += f" · {len(history)} scans"
@@ -222,6 +288,16 @@ class Exchange:
                     with closing(sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True)) as conn:
                         names = dict(conn.execute("SELECT id,name FROM items WHERE id IN ("+
                                                   ",".join("?"*len(ids))+")",tuple(ids)))
+                    with closing(sqlite3.connect(db)) as conn, conn:
+                        for scan in history:
+                            reconcile(conn,scan)
+                        latest = next((s for s in reversed(history) if "comparison" in s),None)
+                        if latest:
+                            value = json.dumps(dict(checked=latest["checked"],build=latest["build"],
+                                                    **latest["comparison"]))
+                            conn.execute("""INSERT INTO ah_checks(market,latest) VALUES(?,?)
+                                ON CONFLICT(market) DO UPDATE SET latest=excluded.latest
+                                WHERE latest IS NOT excluded.latest""",(g.MARKET,value))
                     for scan in history:
                         for x in scan["items"]:
                             x["name"] = names.get(x["item"])

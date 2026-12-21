@@ -2,14 +2,23 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
+## Adaptive V3 im Auktionshaus prüfen · 0.5.9
+
+1. Im GQ-Menü **Connect WoW Forever…** prüfen. Bei verbundenem Ordner schreibt die Mac-App das Addon und die Referenz. Bei manueller Installation das Addon über **Trading → In-game check** aktualisieren. Für den Rückimport ist der verbundene Ordner erforderlich.
+2. Unter **Settings → AH price check source** ausdrücklich **Adaptive V3** wählen. Das gilt für die automatische Liste und beide Kopierfunktionen unabhängig von der Depotansicht. Die allgemeine Liste bleibt die Voreinstellung. Bei fehlender V3-Entscheidung oder null Käufen gibt es keine Ersatzliste.
+3. Für die automatische Prüfung die Synchronisierung abwarten, WoW neu starten und am normalen Horde-AH auf EU PvP mit `/gq auto` prüfen. Bei neuem Marktstand die Referenz nach dem Schreiben mit `/reload` neu einlesen. Alternativ einen frischen Code über **Copy AH list** in `/gq` einfügen, den Markt bestätigen und **Check list** drücken.
+4. Zum Vergleich mit einem festen Budget **100g** im Addon wählen. Nach der Prüfung ausloggen oder `/reload` ausführen. Die Mac-App liest die gespeicherten Scans. Unter **Trading → In-game check → Last V3 scan** stehen Zeit, Build, Budgetmodus und Stückzahlen. Beim eingerichteten privaten Sync enthält auch auction-house.json den Abgleich.
+
+Der Test ist rein lesend. „Full“ oder „Partial“ bedeutet, dass verfügbare fremde Angebote innerhalb von Preis, Menge und Addon-Limits lagen. „Unavailable“ bedeutet, dass unter diesen Bedingungen keine Zuteilung möglich war. „Unchecked“ kennzeichnet fehlende Nachweise einschließlich Zeitüberschreitungen und abgelaufener Referenzen. Das ist keine Kauf- oder Verkaufsbestätigung. Bei alter Referenz können noch reine Livepreise erscheinen.
+
 ## Dashboard ab 0.5.8
 
-- **Trading** öffnet das ausgewählte Simulationsdepot. Bei laufender Automatik sind keine manuellen Buchungen nötig. „In-game check“ und „Copy AH list“ verwenden die allgemeine Prüfliste unabhängig vom Depot.
+- **Trading** öffnet das ausgewählte Simulationsdepot. Bei laufender Automatik sind keine manuellen Buchungen nötig. „In-game check“ und „Copy AH list“ verwenden die in Settings gewählte Prüfliste unabhängig vom Depot.
 - **Simulation** vergleicht sechs Strategien mit unterschiedlichen Startzeiten. „Copy Report“ exportiert weiterhin alle Depots. Detailwerte sind aufklappbar.
 - **Research** enthält Besuchszeiten, Ursachenanalyse und Backtests. Die offenen Bereiche bleiben bei der automatischen Aktualisierung erhalten.
 - **Settings** steuert die Automatik für alle Depots und den manuellen Marktimport. Die festen Regeln sind zur Information sichtbar. Updates bleiben im GQ-Menü des Mac.
 
-**v0.5.8** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.5.9** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
 
 ## Warum hat Conservative so abgeschnitten?
 

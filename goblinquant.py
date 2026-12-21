@@ -28,6 +28,8 @@ def open_db(path):
     db = sqlite3.connect(path)
     db.execute("PRAGMA foreign_keys=ON")
     db.executescript("""
+        CREATE TABLE IF NOT EXISTS ah_checks(
+            market TEXT PRIMARY KEY, source TEXT NOT NULL DEFAULT 'general', latest TEXT);
         CREATE TABLE IF NOT EXISTS polls(
             market TEXT PRIMARY KEY, attempted_ms INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS snapshots(

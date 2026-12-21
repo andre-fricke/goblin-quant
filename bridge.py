@@ -78,7 +78,7 @@ def metrics(db, d, stamp):
     return dict(ask=rows[0][0],risk=int(risky),rate=rate)
 
 
-def plan_code(deals, stamp, now):
+def plan_code(deals, stamp, now, decision=None):
     created = now//1000
     expires = min(created+600,(stamp+g.STALE_AFTER)//1000)
     if not 1 <= len(deals) <= 24 or stamp > now or expires <= created:
@@ -95,6 +95,8 @@ def plan_code(deals, stamp, now):
             raise ValueError("Invalid allocation candidate")
         seen.add(item)
         rows.append(":".join(map(str,values)))
+    if decision:
+        return checksum(f"GQ4:{g.MARKET}:{stamp//1000}:{created}:{expires}:{decision}:"+",".join(rows))
     return checksum(f"GQ3:{g.MARKET}:{stamp//1000}:{created}:{expires}:"+",".join(rows))
 
 
@@ -128,3 +130,62 @@ def recommendations(path, now):
             if len(result)==24:
                 break
         return dict(stamp=stamp, deals=result, batch=plan_code(result,stamp,now) if result else None)
+
+
+def source(db):
+    row = db.execute("SELECT source FROM ah_checks WHERE market=?", (g.MARKET,)).fetchone()
+    return row[0] if row else "general"
+
+
+def set_source(path, value):
+    if value not in ("general",tr.V3):
+        raise ValueError("Invalid AH list")
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("""INSERT INTO ah_checks(market,source) VALUES(?,?)
+                      ON CONFLICT(market) DO UPDATE SET source=excluded.source""",(g.MARKET,value))
+
+
+def decision_plan(db, stamp, seq=None):
+    # Reuse the committed decision, never a new preview after those purchases.
+    row = db.execute("""SELECT d.seq,d.decided,d.version,d.payload,s.id FROM decisions d
+        JOIN paper_cycles c ON c.stamp=d.stamp AND c.scenario=d.strategy AND c.processed=d.decided
+        JOIN snapshots s ON s.source_ms=c.stamp AND s.market=c.market
+        WHERE c.market=? AND d.strategy=? AND d.stamp=? ORDER BY d.seq DESC LIMIT 1""",
+        (g.MARKET,tr.V3,stamp)).fetchone()
+    if not row or (seq is not None and row[0]!=seq):
+        return None
+    key,decided,engine,blob,snapshot = row
+    audit = history.unpack(blob)
+    rules = audit["params"]
+    deals = []
+    for d in audit["buys"]:
+        ask = db.execute("SELECT ask_copper FROM quotes WHERE snapshot_id=? AND item_id=?",
+                         (snapshot,d["item"])).fetchone()
+        deals.append(dict(item=d["item"],name=d["name"],price=d["price"],quantity=d["quantity"],
+                          target=d["target"],deposit=d["deposit"],ask=ask[0] if ask else None,
+                          risk=int(d["limit"]<rules["item_limit"]),rate=min(d["rateMilli"] or 0,10**9)))
+    available = audit["cash"] + sum(d["cost"]+d["deposit"] for d in audit["buys"]) - rules["reserve"]
+    return dict(strategy=tr.V3,market=g.MARKET,stamp=stamp,decision=key,decided=decided,
+                engine=engine,ruleVersion=audit["strategyVersion"],paperAvailable=max(0,available),
+                reserve=rules["reserve"],deals=deals)
+
+
+def checks(path, now, selected=None):
+    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True)) as db:
+        db.execute("BEGIN")
+        selected = selected or source(db)
+        if selected=="general":
+            return dict(recommendations(path,now),strategy=selected)
+        stamp = db.execute("SELECT max(source_ms) FROM snapshots WHERE market=?",(g.MARKET,)).fetchone()[0]
+        if not stamp or stamp>now or now//1000 >= (stamp+g.STALE_AFTER)//1000:
+            raise ValueError("Wait for a fresh market snapshot.")
+        plan = decision_plan(db,stamp)
+        if not plan:
+            return dict(strategy=tr.V3,stamp=stamp,deals=[],batch=None,pending=True)
+        deals = plan["deals"]
+        plan["omitted"] = max(0,len(deals)-24)
+        del deals[24:]
+        for d in deals:
+            d["expires"] = min(now//1000+600,(stamp+g.STALE_AFTER)//1000)
+        plan["batch"] = plan_code(deals,stamp,now,plan["decision"]) if deals else None
+        return plan

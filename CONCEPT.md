@@ -1,5 +1,11 @@
 # GoblinQuant · Gesamtkonzept
 
+## Lesender Strategieabgleich ab 0.5.9
+
+Die Quelle „Adaptive V3“ nutzt die gespeicherten Käufe des letzten automatischen Marktstands. Die Vorschau nach dem simulierten Kauf kann bereits andere Artikel zeigen. Die Entscheidungsnummer verbindet GQ4 und AH2 mit dem lokalen Entscheidungsprotokoll. Markt, Zeitpunkt, Regelversion, Ziel, Limit und Menge stammen aus dieser Entscheidung. Das Papierbudget vor den Käufen ergibt sich aus dem verbliebenen Bargeld zuzüglich Kaufkosten und Kautionen abzüglich Reserve. Das Addon verwendet zusätzlich sein eigenes Budget und seine Filter. Es erhält keinen simulierten Spielerbestand.
+
+Der vollständige Plan bleibt lokal nachvollziehbar. Höchstens 24 Positionen werden übertragen. Jeder verknüpfte Scan bewertet jede Position einmal, auch wenn sie außerhalb dieser Grenze lag. Geänderte Budgetansichten desselben Scans ersetzen einander. Das Addon behält die letzten 30 Scans. Alte AH1-Scans bleiben allgemein. Eine unbekannte Entscheidungsnummer liefert keinen V3-Nachweis. Die Marktbindung beruht auf dem konfigurierten Markt und der Bestätigung im Spiel, die reale Zuordnung ist vor Ort zu prüfen.
+
 ## Dashboard ab 0.5.8
 
 Die Startansicht trennt das ausgewählte Papierdepot von der optionalen allgemeinen Preisprüfung im Spiel. Der Strategievergleich, die historischen Untersuchungen und die globalen Einstellungen haben eigene Ansichten. Die Navigation verändert weder die Simulation noch die Datenbank. Eine persönliche Aufgabenliste für bestätigte Transaktionen bleibt ein späterer Schritt.

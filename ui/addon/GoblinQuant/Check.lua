@@ -27,19 +27,24 @@ function G.list(text,now)
         if not d then return nil,err end
         return {d}
     end
-    local body,hash=text:match("^%s*(GQ[23]:eu%-2%-113:[%d:,]+):(%d+)%s*$")
+    local body,hash=text:match("^%s*(GQ[234]:eu%-2%-113:[%d:,]+):(%d+)%s*$")
     if not body then return nil,"Paste a GoblinQuant EU PvP Horde code." end
     local sum=0
     for i=1,#body do sum=(31*sum+body:byte(i))%65521 end
     if sum~=tonumber(hash) then return nil,"Incomplete code. Copy again." end
-    local s,c,e,entries=body:match("^GQ[23]:eu%-2%-113:(%d+):(%d+):(%d+):(.+)$")
+    local s,c,e,entries=body:match("^GQ[234]:eu%-2%-113:(%d+):(%d+):(%d+):(.+)$")
     s,c,e=tonumber(s),tonumber(c),tonumber(e)
     if not now or not s or s>c or c>now or e<=c or e>c+600 or e>s+5400 or now>=e then
         return nil,"Expired or invalid time. Copy a fresh code."
     end
+    local decision
+    if body:sub(1,3)=="GQ4" then
+        decision,entries=entries:match("^(%d+):(.+)$")
+        if not integer(tonumber(decision),1,9007199254740991) then return nil,"Invalid decision." end
+    end
     local list,seen={},{}
     for row in (entries..","):gmatch("([^,]*),") do
-        local modern=body:sub(1,3)=="GQ3"
+        local modern=body:sub(1,3)~="GQ2"
         local i,q,p,t,a,r,v
         if modern then
             i,q,p,t,a,r,v=row:match("^(%d+):(%d+):(%d+):(%d+):(%d+):(%d+):(%d+)$")
@@ -56,7 +61,7 @@ function G.list(text,now)
             return nil,"Invalid list entry."
         end
         seen[i]=true
-        list[#list+1]={item=i,qty=q,cap=p,target=t,ask=a,risk=r,rate=v,expires=e}
+        list[#list+1]={decision=decision,item=i,qty=q,cap=p,target=t,ask=a,risk=r,rate=v,expires=e}
     end
     return list
 end

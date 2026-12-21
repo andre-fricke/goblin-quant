@@ -272,7 +272,9 @@ class Dashboard:
                                       expected=version)
                 result = trading.run(db, g.MARKET, now, g.STALE_AFTER, False, scenario)
                 version = trading.preview_id(result, scenario)
+            latest = db.execute("SELECT latest FROM ah_checks WHERE market=?",(g.MARKET,)).fetchone()
             return dict(market=g.status(db, now), preview=result, version=version,
+                        ahSource=bridge.source(db),ahLatest=json.loads(latest[0]) if latest and latest[0] else None,
                         visitSearch=visit_search.latest(self.path,now),searchError=self.search_error,
                         visitAudit=visit_audit.latest(self.path,now),auditError=self.audit_error,
                         study=self.study, portfolio=archive_sweep.portfolio_result(self.path,now),
@@ -315,9 +317,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, body, mime)
         if self.path == "/GoblinQuant.zip" and not post:
             return self.reply(200, bridge.archive(), "application/zip")
+        if post and self.path in ("/ah-source/general","/ah-source/adaptive-v3"):
+            selected = self.path.rsplit("/",1)[1]
+            bridge.set_source(app.path,selected)
+            return self.reply(200,dict(source=selected))
         if self.path == "/check-code" and not post:
             try:
-                return self.reply(200,bridge.recommendations(app.path,app.now()))
+                return self.reply(200,bridge.checks(app.path,app.now()))
             except ValueError as exc:
                 return self.reply(400,str(exc))
             except Exception:

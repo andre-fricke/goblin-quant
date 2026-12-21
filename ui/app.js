@@ -60,6 +60,7 @@ function render(){
   if(!model) return;
   const {preview:p,market:m,automation:a}=model;
   const auto=a.enabled;
+  showChecks(model.ahSource,model.ahLatest);
   const trial=a.trial, key=$('scenario').value, test=!!trial.accounts[key];
   const current=test?trial.accounts[key]:a.accounts[key];
   $('mode').textContent=auto?'● Auto paper trading · All portfolios':'Auto paused · Manual trades in original portfolios only';
@@ -267,6 +268,32 @@ $('copy').onclick=async()=>{
 };
 $('report-dialog').onclose=()=>{$('report-text').value='';};
 
+let changingSource=false;
+function showChecks(source,last){
+  const v3=source==='adaptive-v3';
+  const selector=$('ah-source');
+  if(!changingSource){selector.value=source||'general';selector.disabled=false;}
+  $('ah-label').textContent=v3?'Adaptive V3 · Saved paper purchases only. No real orders.':'General list, independent of this portfolio. No purchases.';
+  $('ah-result').hidden=!last;
+  if(!last)return;
+  const c=last.counts;
+  $('ah-summary').textContent='Last V3 scan · '+time(last.checked*1000)+' · '+c.full+' full, '+c.partial+' partial, '+c.unavailable+' unavailable, '+c.unchecked+' unchecked';
+  $('ah-info').textContent='Build '+(last.build||'unknown')+' · '+last.market+' · '+last.ruleVersion+' · Paper budget '+gold(last.paperAvailable)+' · '+last.mode;
+  $('ah-rows').replaceChildren();
+  for(const d of last.deals)add($('ah-rows'),'small',d.name+' · '+(d.matched??'—')+' / '+d.quantity+' up to '+gold(d.price)+' · '+d.result+(d.reason?' ('+d.reason+')':''));
+}
+$('ah-source').onchange=async()=>{
+  const selector=$('ah-source');
+  selector.disabled=changingSource=true;
+  try{
+    const r=await fetch('/ah-source/'+selector.value,{method:'POST',headers:{'X-GQ':'paper'}});
+    if(!r.ok)throw Error();
+    const data=await r.json();
+    if(model)model.ahSource=data.source;
+    notice('AH list saved. Wait for Mac sync, then reload WoW for automatic checks.');
+  }catch{notice('Could not save the AH list. Check the local app.');}
+  finally{changingSource=false;selector.disabled=false;render();}
+};
 let checks=[], checkTimer, batchCode;
 function chooseCheck(){
   const all=$('game-item').selectedIndex===0;
@@ -294,10 +321,15 @@ async function loadChecks(){
     if(!$('game-dialog').open)return;
     if(!r.ok)throw Error(data);
     checks=data.deals;batchCode=data.batch;
+    const v3=data.strategy==='adaptive-v3';
+    $('ah-title').textContent=v3?'Adaptive V3 · Saved decision':'General list · Full list or one commodity';
+    $('ah-help').textContent=v3?'Requires addon 0.5.9+. Only the full batch is checked. '+(data.omitted?data.omitted+' beyond the 24-item limit.':''):'Requires addon 0.4.2+. Up to 24 candidates ranked by gross opportunity.';
+    $('game-item').hidden=v3;
     $('game-note').textContent='Snapshot '+time(data.stamp)+(checks.length?'':' · No qualifying commodities. Try after the next import.');
+    if(v3&&!checks.length)$('game-note').textContent=data.pending?'Waiting for the automatic V3 run.':'No V3 purchases at '+time(data.stamp)+'. No check needed.';
     $('game-item').replaceChildren();
     add($('game-item'),'option','Full list · '+checks.length+' items');
-    for(const d of checks)add($('game-item'),'option',d.name+' #'+d.item);
+    if(!v3)for(const d of checks)add($('game-item'),'option',d.name+' #'+d.item);
     $('game-fields').hidden=!checks.length;
     if(checks.length)chooseCheck();
   }catch(e){$('game-note').textContent=e.message;}
@@ -320,6 +352,7 @@ $('copy-list').onclick=async()=>{
   const request=fetch('/check-code',{cache:'no-store'}).then(async response=>{
     const data=await response.json();
     if(!response.ok)throw Error(data);
+    if(!data.batch&&data.strategy==='adaptive-v3')throw Error(data.pending?'Waiting for the automatic V3 run.':'No V3 purchases in the latest run.');
     if(!data.batch)throw Error('No qualifying commodities. Try after the next import.');
     return data;
   });
@@ -332,7 +365,7 @@ $('copy-list').onclick=async()=>{
       await navigator.clipboard.writeText(data.batch);
     }
     const data=await request;
-    notice('Copied '+data.deals.length+' items · Paste into /gq (addon 0.4.2+) · Expires '+time(data.deals[0].expires*1000));
+    notice('Copied '+data.deals.length+(data.strategy==='adaptive-v3'?' V3 items · /gq (addon 0.5.9+)':' items · /gq (addon 0.4.2+)')+' · Expires '+time(data.deals[0].expires*1000));
   }catch{
     try{
       await request;

@@ -14,10 +14,13 @@ python -m pip install 'pyinstaller==6.22.3' 'pyobjc-framework-Cocoa==12.2.1' 'py
 mkdir -p build
 clang -Wall -Werror -mmacosx-version-min=13.0 -arch x86_64 -arch arm64 swap.c -o build/gq-swap
 python -m unittest -v
+# Test the packaged addon against Lua 5.1 without bundling the test runtime.
+python -m pip install --target build/lua-test --upgrade "lupa==2.6"
+PYTHONPATH=build/lua-test python verify_addon.py
 if command -v node >/dev/null 2>&1; then
   node --check ui/app.js
   node --check ui/lab.js
-  node --test test_windows.js
+  node --test test_windows.js test_navigation.js
 fi
 python -m PyInstaller --clean --noconfirm --windowed --onedir --name GoblinQuant \
   --osx-bundle-identifier com.goblinquant.desktop --target-architecture "$arch" \

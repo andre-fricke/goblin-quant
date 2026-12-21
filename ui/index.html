@@ -14,7 +14,7 @@
 <div class="row heading"><div><h1>Trading desk</h1><small id="activity">Loading simulation…</small></div>
 <label>Paper portfolio &nbsp; <select id="scenario" aria-label="Simulation scenario"><optgroup label="Strategy comparison"><option value="adaptive">Adaptive</option><option value="adaptive-v2">Adaptive V2</option><option value="adaptive-v3">Adaptive V3</option><option value="waylaid-crates">Waylaid Crates</option><option value="week-conservative">Conservative</option><option value="week-optimistic">Optimistic</option></optgroup><optgroup label="Original portfolios"><option value="conservative">Original · Conservative</option><option value="optimistic">Original · Optimistic</option></optgroup></select></label></div>
 <section class="stats" id="stats"></section>
-<div class="row checkbar"><div><strong>Optional AH price check</strong><small>General list, independent of this portfolio. No purchases.</small></div>
+<div class="row checkbar"><div><strong>Optional AH price check</strong><small id="ah-label">General list, independent of this portfolio. No purchases.</small></div>
 <div class="tools"><button id="game">In-game check</button><button id="copy-list">Copy AH list</button></div></div>
 <div class="row nav"><div class="tabs"><button class="active" id="watch">Watchlist</button><button id="held">Positions</button><button id="lots">Item P&amp;L</button><button id="cycles">History</button><button id="skip">Excluded</button></div>
 <input id="filter" type="search" placeholder="Search items or ID" aria-label="Filter table"></div>
@@ -51,6 +51,10 @@
 <div class="tools report-tools"><button id="toggle" disabled>Loading…</button></div></div>
 
 <div class="row setting"><div><strong>Market sync</strong><small>Automatic imports continue while the app is open, even when trading is paused.</small></div><button id="sync">Sync now</button></div>
+<div class="row setting"><div><strong>AH price check source</strong>
+<small>Applies to copied codes and the automatic watchlist. Independent of the portfolio selector.</small>
+<small>Adaptive V3 uses only the latest simulated purchases. Requires addon 0.5.9+. Reload WoW after the Mac writes the list.</small></div>
+<select id="ah-source" aria-label="AH price check source" disabled><option value="general">General list</option><option value="adaptive-v3">Adaptive V3</option></select></div>
 <div class="setting"><strong>Paper trading rules</strong><small>Fixed per portfolio · 100g starting cash · 20g reserve · 5% auction fee. Set separate price check limits in the add-on.</small></div>
 <div class="setting"><strong>App updates</strong><small>On Mac, choose GQ → Check for Updates in the menu bar.</small></div>
 </section></section>
@@ -85,8 +89,9 @@
 <a href="/GoblinQuant.zip" download="GoblinQuant.zip">Download GoblinQuant addon · v__VERSION__</a>
 <small>Extract GoblinQuant into _forever_/Interface/AddOns/ and restart WoW. The addon is separate from the Mac app.</small>
 <hr>
-<strong>Check the full list or one commodity</strong>
-<small>Requires addon 0.4.2 or later. Up to 24 candidates ranked by gross opportunity. Compare character gold and virtual budgets in /gq without spending gold.</small>
+<strong id="ah-title">Check the full list or one commodity</strong>
+<small id="ah-help">Requires addon 0.4.2 or later. Up to 24 candidates ranked by gross opportunity. Compare character gold and virtual budgets in /gq without spending gold.</small>
+<details id="ah-result" hidden><summary id="ah-summary"></summary><small id="ah-info"></small><div id="ah-rows"></div></details>
 <p id="game-note" role="status"></p>
 <div id="game-fields" hidden>
 <select id="game-item" aria-label="Commodity"></select>

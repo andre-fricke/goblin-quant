@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.9 · 21.12.2026
+
+- Optionalen AH-Abgleich für gespeicherte Adaptive-V3-Käufe hinzugefügt. Die allgemeine Liste bleibt voreingestellt.
+- Addon und Mac-App verbinden die manuelle oder automatische Prüfung über die Entscheidungsnummer. Der letzte V3-Scan ist mit Build, Budgetmodus und Ergebnis je Artikel im Dashboard einsehbar.
+- Keine Kaufaktionen oder Änderungen der Handelsregeln. Für V3 wird das aktualisierte Addon benötigt.
+
 ## v0.5.8 · 21.12.2026
 
 - Trading, Simulation, Research und Settings getrennt. Depot und Positionen erscheinen vor den Detailanalysen.
