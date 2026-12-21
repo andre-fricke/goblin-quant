@@ -2,7 +2,17 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.5.6** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.5.7** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+
+## Warum hat Conservative so abgeschnitten?
+
+**Conservative · What drove the result?** prüft die besten Zeitpläne für einen, zwei und drei Besuche aus der ersten verfügbaren abgeschlossenen Suche. Bei aktiver Automatik und frischem Markt verwendet 0.5.7 auch ein gespeichertes Ergebnis aus 0.5.6. Es ist kein Reset erforderlich. Der Zeitplan bleibt in dieser Auswertung fest, während die tägliche Suche weiterhin andere Zeiten finden kann.
+
+Klappe einen Zeitplan auf. Du siehst pro Item das realisierte Ergebnis, den Beitrag inklusive gedeckeltem Restbestand, verlorene Kautionen und offene Einkaufskosten. Die Tageszahlen ordnen Gewinne dem simulierten Verkauf und Kautionsverluste dem Ablauf zu. Pro Kauf zeigt die Tabelle, welche Menge Adaptive, V2 und V3 zur selben Uhrzeit gekauft hätten oder welcher Filter den Kauf verhinderte.
+
+**Without top 3** wiederholt den Handel mit neu verteiltem Budget ohne die bis zu drei stärksten positiven Items. **5% sales cap** halbiert separat die Obergrenze für den simulierten Absatz von 10 auf 5 Prozent des anrechenbaren Stundenvolumens. Beide zeigen Endvermögen aus je 100g. Die Zahl vollständig verkaufter Positionen nach 24, 48 und 72 Stunden ist eine Modellmessung. Echte Verkäufe sind damit nicht bestätigt.
+
+**Later data** vergleicht dieselben Zeiten mit 20 Uhr und 9 plus 20 Uhr in Europe/Berlin. Die Auswertung beginnt mit der Festlegung auf dem Mac und verwendet danach neu beobachtete Marktstände. Nach 24, 48, 72 und 168 Stunden erscheint jeweils der zuletzt verfügbare Zwischenstand. Die Details stehen bei eingerichtetem privatem Sync auch in simulation.txt.
 
 ## Welche Uhrzeiten lohnen sich im Rückblick?
 

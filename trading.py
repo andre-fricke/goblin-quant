@@ -251,7 +251,7 @@ def screen_rows(db, snapshot):
 
 
 def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vendors=None, model=None,
-           scenario=None, positions=(), cache=None):
+           scenario=None, positions=(), cache=None, reasons=None):
     experimental = scenario in (V3, CRATES)
     exposure = Counter()
     samples = {} if cache is None else cache.setdefault("samples",{})
@@ -318,6 +318,8 @@ def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vend
         if experimental and isinstance(result,dict):
             result = evaluate(row,limits,available)
         if isinstance(result, str):
+            if reasons is not None:
+                reasons[row[0]] = result
             skipped[result] += 1
         else:
             ranked.append((-result.get("score",result["profit"]), -result["roi"], row[0], row, limits))
@@ -337,6 +339,8 @@ def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vend
                 deal.update(vendor=vendor, deposit=deposit(vendor, deal["quantity"]))
                 available -= deal["deposit"]
         if isinstance(deal, str):
+            if reasons is not None:
+                reasons[row[0]] = deal
             skipped[deal] += 1
         else:
             available -= deal["cost"]
@@ -427,7 +431,7 @@ def visit_listings(db, market, scenario, now, rules, vendors, events, snapshot):
             WHERE market=? AND scenario=? AND item=? AND opened=?""",(now,target,*key))
 
 
-def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False, imports=None):
+def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False, imports=None, fill_divisor=10, ledger=None):
     """Use only subsequent observations. Expired positions keep tying up cash."""
     sales = []
     holdings = db.execute("""
@@ -468,6 +472,7 @@ def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False, im
                 target = reprice(target,cost,fee,stamp-opened,ask)
             if (paper and posted == stamp) or not ask or ask < standing:
                 continue
+            detail = None
             if scenario in ("optimistic","week-optimistic"):
                 filled = left
             else:
@@ -478,12 +483,14 @@ def settle(db, market, scenario, now, rules=Rules(), known=None, paper=False, im
                 flow = sold or 0
                 if detail and detail[0] is not None:
                     flow = (flow+min(flow,detail[0]))//2
-                filled = min(left,flow//10)
+                filled = min(left,flow//fill_divisor)
             if not filled:
                 continue
             net = filled * (standing * (100-fee)//100)
             sales.append(dict(item=item, stamp=stamp, quantity=filled, proceeds=net,
                               ask=ask,target=standing,sold=sold,fee=fee))
+            if ledger is not None:
+                ledger.sale(stamp,opened,item,filled,net-filled*cost,detail)
             if scenario in TRIAL:
                 db.execute("INSERT INTO paper_fills VALUES(?,?,?,?,?,?)",
                            (market,scenario,item,opened,stamp,filled*cost))
@@ -558,7 +565,7 @@ def run(db, market, now, stale_after, execute=False, scenario="conservative", ru
         return report
 
 
-def _step(db, market, now, stale_after, execute, scenario, rules, expected=None, known=None, vendors=None, *, phase=None, cache=None):
+def _step(db, market, now, stale_after, execute, scenario, rules, expected=None, known=None, vendors=None, *, phase=None, cache=None, reasons=None):
     """Apply one scenario inside the caller's SQLite transaction."""
     latest = db.execute("""
         SELECT id,source_ms FROM snapshots WHERE market=? ORDER BY source_ms DESC LIMIT 1
@@ -590,14 +597,19 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None,
         adaptive = None
         if scenario in ADAPTIVE:
             adaptive = (market, latest[1])
-            held.update(row[0] for row in db.execute("""
+            cooldown = {row[0] for row in db.execute("""
                 SELECT item FROM paper_positions WHERE market=? AND scenario=?
                 AND remaining=0 AND checked>?
-            """, (market, scenario, stamp-24*HOUR)))
+            """, (market, scenario, stamp-24*HOUR))}
+            held.update(cooldown)
         cutoff = now if known is None else known
         if scenario in EXPERIMENTS:
             model = adaptive_v2.calibration(db,market,stamp,cutoff)
-        picks, skipped = screen(db, latest[0], rules, account["available"], held, adaptive, cutoff, vendors, model, scenario, account["positions"], cache)
+        picks, skipped = screen(db, latest[0], rules, account["available"], held, adaptive, cutoff, vendors, model, scenario, account["positions"], cache, reasons)
+        if reasons is not None and adaptive:
+            for item in cooldown:
+                if reasons.get(item) == "already held":
+                    reasons[item] = "24h cooldown"
     preview = dict(account, listings=events, sales=sales, stamp=stamp, deals=picks, skipped=dict(skipped), reason=reason)
     if expected is not None and preview_id(preview, scenario) != expected:
         raise PreviewChanged()

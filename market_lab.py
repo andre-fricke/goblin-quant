@@ -153,7 +153,7 @@ def session_plan(rows, hours):
     return visits, dict(hours=list(hours),visits=len(used)-missed,missed=missed)
 
 
-def prepare_replay(db, path, hours, now, item=0):
+def prepare_replay(db, path, hours, now, item=0, *, since=None):
     tr.setup(db)
     db.execute("ATTACH DATABASE ? AS archive", (source(path),))
     db.execute("""CREATE TABLE snapshots(id INTEGER PRIMARY KEY, market TEXT, source_ms INTEGER,
@@ -179,7 +179,7 @@ def prepare_replay(db, path, hours, now, item=0):
         """, (g.MARKET,now,now)).fetchall()
     if not rows:
         raise ValueError("No market history yet.")
-    cutoff = max(t for key,t,seen in rows)-hours*g.HOUR
+    cutoff = max(t for key,t,seen in rows)-hours*g.HOUR if since is None else since
     valid = []
     for key,t,seen in rows:
         if valid and t <= valid[-1][1]:

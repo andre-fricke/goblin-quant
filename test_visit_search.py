@@ -100,3 +100,59 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(before,self.path.read_bytes())
         with patch("market_lab.replay",side_effect=AssertionError):
             self.assertEqual(archive_sweep.daily_portfolio(self.path,self.now+H),new)
+
+    def test_audit_reproduction_and_counterfactuals(self):
+        import visit_audit as audit
+        with closing(sqlite3.connect(":memory:",uri=True)) as db:
+            win = vs.Window(db,self.path,self.now)
+            plan = win.compare([7,23])
+            winner = dict(plan,**plan["accounts"][audit.BASE])
+            result = audit.analyze(win,winner)
+            self.assertEqual(win.compare([7,23]),plan)
+            self.assertEqual(sum(b["realized"] for b in result["days"].values()),winner["realized"])
+            self.assertEqual(sum(b["lost"] for b in result["items"]),winner["lost"])
+            self.assertGreater(winner["lost"],0)
+            self.assertTrue(result["excluded"])
+            for name in audit.PEERS:
+                self.assertEqual(sum(result["contributions"][name].values()),winner["capped"]-1000000)
+            without = audit.Ledger(win.start,win.end)
+            with patch.object(audit.Ledger,"finish",autospec=True) as finish:
+                alt = win.compare([7,23],exclude=result["excluded"],ledger=without)
+                ids = {x["item"] for x in finish.call_args.args[-1]}
+                self.assertFalse(ids.intersection(result["excluded"]))
+                self.assertEqual(alt["accounts"][audit.BASE],result["without"])
+            self.assertNotEqual(result["stress"],result["accounts"][audit.BASE])
+            with self.assertRaisesRegex(ValueError,"reproduce"):
+                audit.analyze(win,dict(winner,capped=winner["capped"]+1))
+
+    def test_upgrade_frozen_selection_and_forward_cutoff(self):
+        import visit_audit as audit
+        import paper_report
+        base = archive_sweep.daily_portfolio(self.path,self.now)
+        before = self.path.read_bytes()
+        with patch.object(vs,"PLANS",((23,),(7,23),(5,7,23))):
+            vs.search(self.path,self.now,base)
+        audit.update(self.path,self.now,lambda:True)
+        self.assertIsNone(audit.latest(self.path,self.now))
+        audit.update(self.path,self.now)
+        study = audit.latest(self.path,self.now)
+        self.assertEqual(len(study["plans"]),3)
+        self.assertIsNone(study["forward"])
+        self.assertIn("Conservative audit",paper_report.render(self.path,self.now))
+        self.assertEqual(before,self.path.read_bytes())
+        with closing(g.open_db(self.path)) as db:
+            for h in range(1,28):
+                data = snapshot(price=1100)
+                data["t"] = data["house"]["snapshot"] = self.now+h*H
+                g.ingest(db,data,data["t"])
+        with patch.object(vs,"latest",side_effect=AssertionError):
+            audit.update(self.path,self.now+23*H)
+            self.assertIsNone(audit.latest(self.path,self.now+23*H)["forward"])
+            audit.update(self.path,self.now+27*H)
+        later = audit.latest(self.path,self.now+27*H)
+        self.assertEqual(study["plans"],later["plans"])
+        self.assertEqual(later["forward"]["count"],24)
+        self.assertEqual(later["forward"]["start"],self.now+H)
+        self.assertEqual(later["forward"]["end"],self.now+24*H)
+        self.assertEqual(len(later["forward"]["plans"]),5)
+        self.assertIn("Forward 24h",paper_report.render(self.path,self.now+27*H))

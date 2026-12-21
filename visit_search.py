@@ -19,9 +19,9 @@ FIELDS = ("capped","realized","lost","tied","lots","reposts")
 
 class Window:
     """Share only market evidence across plans. Clear scratch trades between plans."""
-    def __init__(self,db,path,now):
+    def __init__(self,db,path,now,*,since=None):
         self.db = db
-        _,valid,cutoff,stamps = market_lab.prepare_replay(db,path,168,now)
+        _,valid,cutoff,stamps = market_lab.prepare_replay(db,path,168,now,since=since)
         self.rows = [row for row in valid if row[1]>cutoff]
         self.imports = {t:seen for _,t,seen in self.rows}
         self.start,self.end = stamps[0],stamps[-1]
@@ -31,7 +31,8 @@ class Window:
                        ((key,g.MARKET,t) for key,t,_ in valid if t<=cutoff))
         db.commit()
 
-    def compare(self,hours):
+    def compare(self,hours,*,ledger=None,exclude=(),half_flow=False):
+        strategies = ("week-conservative",) if exclude or half_flow else tr.TRIAL
         visits,plan = market_lab.session_plan(self.rows,hours)
         db = self.db
         reposts = Counter()
@@ -42,26 +43,41 @@ class Window:
                     continue
                 # No player action between visits. Settle each outstanding listing
                 # up to its own expiry using the knowledge cutoff of each observation.
-                for name in tr.TRIAL:
-                    tr.settle(db,g.MARKET,name,stamp,self.rules,paper=True,imports=self.imports)
+                for name in strategies:
+                    tr.settle(db,g.MARKET,name,stamp,self.rules,paper=True,imports=self.imports,
+                              fill_divisor=20 if half_flow else 10,
+                              ledger=ledger if name=="week-conservative" else None)
                 for tick in visits.get(key,()):
                     cache = self.cache.setdefault((key,tick),{})
                     vendors = cache.get("vendors")
                     if vendors is None:
                         vendors = tr.vendor_prices(db,key)
-                    for name in tr.TRIAL:
+                    if exclude:
+                        # Filter before allocation, leaving the shared evidence intact.
+                        rows = cache["rows"] if "rows" in cache else tr.screen_rows(db,key)
+                        cache = dict(cache,rows=[r for r in rows if r[0] not in exclude],
+                                     limits=cache.get("limits",{}))
+                    for name in strategies:
+                        reasons = {} if ledger is not None else None
                         result = tr._step(db,g.MARKET,tick,g.STALE_AFTER,True,name,self.rules,
-                                          known=tick,vendors=vendors,phase="visit",cache=cache)
+                                          known=tick,vendors=vendors,phase="visit",cache=cache,reasons=reasons)
+                        if ledger is not None:
+                            ledger.visit(tick,name,result,reasons)
                         reposts[name] += sum(e["kind"]=="post" for e in result["listings"])
                     if "vendors" not in cache:
                         cache["vendors"] = {r[0]:vendors[r[0]] for r in cache["rows"]}
                     # Release the attached archive read lock between visits.
                     db.commit()
             plan["accounts"] = {}
-            for name in tr.TRIAL:
-                tr.update_listings(db,g.MARKET,name,self.end,self.rules,{},[],online=False)
+            for name in strategies:
+                events = []
+                tr.update_listings(db,g.MARKET,name,self.end,self.rules,{},events,online=False)
+                if ledger is not None and name=="week-conservative":
+                    ledger.expiries(events)
                 a = tr.portfolio(db,g.MARKET,name,self.end,self.rules)
                 mark = tr.valuation(db,g.MARKET,name,self.end,a["cash"])
+                if ledger is not None:
+                    ledger.finish(name,mark["lots"])
                 plan["accounts"][name] = dict(capped=mark["capped"],realized=a["realized"],
                     lost=a["lost"],tied=a["tied"],lots=len(mark["lots"]),reposts=reposts[name])
             return plan

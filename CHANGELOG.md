@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.7 · 21.12.2026
+
+- Conservative-Ergebnisse nach Item und Tag mit Kaufentscheidungen von Adaptive, V2 und V3 bei gleichen Besuchszeiten verglichen.
+- Getrennte Simulationen ohne die drei stärksten positiven Artikel und mit halbierter Verkaufskapazität hinzugefügt.
+- Automatischen Vergleich der festgelegten Besuchszeiten über die folgenden sieben Tage mit zwei Referenzplänen eingerichtet. Dashboard und privater Bericht zeigen den jeweils erreichten Stichtag.
+
 ## v0.5.6 · 21.12.2026
 
 - Tagesvergleiche aus 0.5.4 ohne gespeicherten Berechnungszeitpunkt werden vor der Uhrzeitensuche einmal erneuert. So bleiben Vergleich und Suche auch nach weiteren Marktimporten im selben Zeitfenster.

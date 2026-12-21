@@ -18,6 +18,7 @@ import goblinquant as g
 import paper_report
 import archive_sweep
 import visit_search
+import visit_audit
 
 REPO = "andre-fricke/goblin-quant-data"
 REPO_ID = 1498128339
@@ -250,7 +251,9 @@ class Exchange:
                 portfolio = archive_sweep.portfolio_result(db,stamp)
                 search = visit_search.latest(db,stamp)
                 stage = search and (search["end"],sum(search["done"]>=n for n in (24,300,2324)))
-                key = (stamp,stage,checkpoint,failure,revision,complete,portfolio and portfolio["end"],
+                audit = visit_audit.latest(db,stamp)
+                milestone = audit and (audit["frozen"],(audit["forward"] or {}).get("hours"))
+                key = (stamp,stage,milestone,checkpoint,failure,revision,complete,portfolio and portfolio["end"],
                        bool(portfolio and portfolio.get("schedules")))
                 if not self.simulation or self.simulation[0]!=key:
                     body = ("As of market snapshot (not current time)\n"+paper_report.render(db,stamp)).encode()

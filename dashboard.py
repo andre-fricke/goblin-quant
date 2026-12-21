@@ -15,6 +15,7 @@ import paper_report
 import market_lab
 import archive_sweep
 import visit_search
+import visit_audit
 import bridge
 import history
 
@@ -64,6 +65,7 @@ class Dashboard:
         self.portfolio_stamp = None
         self.pause_search = threading.Event()
         self.search_error = None
+        self.audit_error = None
         self.portfolio_worker = None
         self.next_check = 0
         with closing(g.open_db(path)) as db:
@@ -203,11 +205,25 @@ class Dashboard:
 
     def portfolio_study(self, now):
         # Independent read-only connection so imports and UI replays can proceed.
+        def stopped():
+            return self.stopped.is_set() or self.pause_search.is_set()
+
+        def audit():
+            try:
+                visit_audit.update(self.path,self.now(),stopped)
+                self.audit_error = None
+            except Exception:
+                self.audit_error = "Schedule audit deferred. See market.log."
+                logging.exception("Schedule audit deferred until next snapshot")
+
+        # Capture a completed 0.5.6 search before a new daily ranking starts.
+        audit()
         try:
             self.search_error = None
             baseline = archive_sweep.daily_portfolio(self.path,now)
-            visit_search.search(self.path,now,baseline,
-                                lambda:self.stopped.is_set() or self.pause_search.is_set())
+            visit_search.search(self.path,now,baseline,stopped)
+            if not self.audit_error:
+                audit()
         except Exception:
             self.search_error = "Visit comparison deferred. See market.log."
             logging.exception("Portfolio study deferred until next snapshot")
@@ -258,6 +274,7 @@ class Dashboard:
                 version = trading.preview_id(result, scenario)
             return dict(market=g.status(db, now), preview=result, version=version,
                         visitSearch=visit_search.latest(self.path,now),searchError=self.search_error,
+                        visitAudit=visit_audit.latest(self.path,now),auditError=self.audit_error,
                         study=self.study, portfolio=archive_sweep.portfolio_result(self.path,now),
                         sweep=archive_sweep.progress(self.path,now), working=self.busy, error=self.paper_error or self.error, nextCheck=self.next_check,
                         automation=trading.comparison(db, g.MARKET, now),

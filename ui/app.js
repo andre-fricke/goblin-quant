@@ -97,6 +97,7 @@ function render(){
     strategies.map(([key,label])=>label+' '+gold(joint.accounts[key].capped)).join(' / '):'Daily market replay · Requires 24 fresh archived snapshots and active simulation.';
   showSchedules(joint);
   showVisitSearch(model.visitSearch,model.searchError);
+  showAudit(model.visitAudit,model.auditError);
   const study=model.study;
   $('study').textContent=!study?'':study.error||('API replay · #'+study.item+' · '+time(study.end)+' · '+study.count+
     ' snapshots · '+study.missing+' missing hours · 0c deposit · Capped equity from 100g · '+
@@ -180,7 +181,7 @@ async function load(confirm=false,action=null){
     if(model.applied) notice('Simulation saved · '+model.applied[0]+' buys, '+model.applied[1]+' sale fills.');
   }catch(e){
     model=null; $('chart').width=0; $('progress').textContent='';
-    for(const id of ['stats','rows','head','source','total','method','compare','exitstats','portfolio','rhythm','bestVisits','sweep','study','last','mode'])$(id).replaceChildren();
+    for(const id of ['stats','rows','head','source','total','method','compare','exitstats','portfolio','rhythm','bestVisits','visitAudit','sweep','study','last','mode'])$(id).replaceChildren();
     $('empty').hidden=false;$('empty').textContent='Waiting for a new preview…';
     $('status').textContent='Refreshing…';notice(e.message);$('sync').disabled=true;
   }
@@ -387,4 +388,67 @@ function showVisitSearch(search,error){
     }
   }
   add(box,'small','Ties favor higher realized profit, then fewer missed visits and earlier hours. Extra visits are measured against the best shorter schedule. Optimistic assumes full sales.');
+}
+
+function showAudit(study,error){
+  const box=$('visitAudit');
+  box.hidden=!study&&!error;
+  if(box.hidden)return;
+  // Polling should not collapse an open breakdown or move the scroll position.
+  const key=JSON.stringify([study?.frozen,study?.forward?.hours,error]);
+  if(box.dataset.key===key&&box.childElementCount)return;
+  box.dataset.key=key;
+  const opened=new Set([...box.querySelectorAll('details[open]')].map(e=>e.dataset.plan));
+  box.replaceChildren();
+  add(box,'strong','Conservative · What drove the result?');
+  if(error)add(box,'small',error,'warn');
+  if(!study)return;
+  add(box,'small',time(study.start)+' → '+time(study.end)+' · Fixed selection · 100g per replay · Market sales are estimates.');
+  function table(parent,headers){
+    const t=add(parent,'table','');
+    const head=add(add(t,'thead',''),'tr','');
+    for(const text of headers)add(head,'th',text);
+    return add(t,'tbody','');
+  }
+  function line(body,values){
+    const row=add(body,'tr','');
+    for(const value of values)add(row,'td',value);
+  }
+  const peers=[['adaptive','Adaptive'],['adaptive-v2','V2'],['adaptive-v3','V3']];
+  const summary=table(box,['Berlin visits','Capped equity','Realized','Without top 3','5% sales cap','Adaptive V3']);
+  for(const p of study.plans){
+    const base=p.accounts['week-conservative'];
+    line(summary,[visitHours(p.hours),gold(base.capped),gold(base.realized),gold(p.without.capped),gold(p.stress.capped),gold(p.accounts['adaptive-v3'].capped)]);
+  }
+  add(box,'small','Each test starts over. Without top 3 excludes up to three positive item contributors and reallocates the budget. The 5% test halves the hourly fill cap. Both show ending equity.');
+  for(const p of study.plans){
+    const panel=add(box,'details','');
+    panel.dataset.plan=p.hours.join('-');
+    panel.open=opened.has(panel.dataset.plan);
+    add(panel,'summary',visitHours(p.hours)+' · '+p.visits+' visits · '+p.missed+' missed · Items, days and decisions');
+    add(panel,'small','Full exits by age · '+p.exits.map(w=>w.hours+'h '+(w.total?w.closed+'/'+w.total:'pending')).join(' · '));
+    add(panel,'small',p.splitUnits+' / '+p.sold+' simulated units sold with a volume breakdown. This does not confirm a player sale.');
+    const items=table(panel,['Item','Bought / sold','Realized','Capped P&L','Lost deposits','Open cost']);
+    for(const b of p.items)line(items,[(p.excluded.includes(b.item)?'★ ':'')+b.name+' #'+b.item,b.bought+' / '+b.sold,gold(b.realized),gold(b.capped),gold(b.lost),gold(b.tied)]);
+    add(panel,'small','★ Excluded in the separate replay. Realized profit already includes lost deposits.');
+    const days=table(panel,['Berlin day','Buys','Units sold','Lost deposits','Realized']);
+    for(const [date,d] of Object.entries(p.days).sort())line(days,[date,d.buys,d.sold,gold(d.lost),gold(d.realized)]);
+    add(panel,'b','Same visit times · Adaptive purchases and exclusions');
+    add(panel,'small','Amounts in parentheses are the Conservative capped profit on those orders. Peer only means an Adaptive purchase without a matching Conservative order.');
+    for(const [id,title] of peers){
+      const a=p.accounts[id];
+      add(panel,'small',title+' · '+gold(a.capped)+' capped · '+gold(a.realized)+' realized · '+Object.entries(p.matching[id]).map(([why,n])=>why+' '+n+(why==='peer only'?'':' ('+gold(p.contributions[id][why])+')')).join(' · '));
+    }
+    const orders=table(panel,['Berlin','Item','Qty','Unit cost → target','Capped P&L','Adaptive','V2','V3']);
+    for(const b of p.items)for(const o of b.orders){
+      const date=new Date(o.tick).toLocaleString('en-GB',{timeZone:'Europe/Berlin',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+      line(orders,[date,b.name,o.qty,gold(o.price)+' → '+gold(o.target),gold(o.capped),...peers.map(([id])=>o.peers[id])]);
+    }
+  }
+  const f=study.forward;
+  add(box,'strong','Later data · Fixed schedules from '+time(study.frozen));
+  if(!f){add(box,'small','First comparison after 24 hours. Original times stay fixed for seven days.');return;}
+  add(box,'small',f.hours+'h checkpoint · '+f.count+' fresh snapshots · 100g each · Includes 20:00 and 09:00 + 20:00 as references.');
+  const forward=table(box,['Berlin visits','Visits / missed','Capped equity','Realized','Open cost']);
+  for(const p of f.plans)line(forward,[visitHours(p.hours),p.visits+' / '+p.missed,p.visits?gold(p.capped):'No visits',gold(p.realized),gold(p.tied)]);
 }

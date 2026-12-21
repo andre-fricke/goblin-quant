@@ -9,6 +9,7 @@ import trading as tr
 import history
 import archive_sweep
 import visit_search
+import visit_audit
 
 
 def stamp(ms):
@@ -87,6 +88,7 @@ def render(path, now):
                                      f" | lost {tr.money(a['lost'])} | tied {tr.money(a['tied'])}"
                                      f" | {a['lots']} lots | {a['reposts']} reposts")
             lines.extend(visit_search.report(visit_search.latest(path,now)))
+            lines.extend(visit_audit.report(visit_audit.latest(path,now)))
             sweep = archive_sweep.progress(path,now,latest=True)
             if sweep:
                 lines.append(f"Daily archive sweep · {sweep['done']}/{sweep['eligible']} items"

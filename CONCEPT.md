@@ -10,6 +10,16 @@ Die erste vollständige Version soll einen spielerbestätigten Wiederverkauf in 
 
 Ein Modellvorteil allein löst keine Spielaktion aus. Auch bei einer besseren Strategie bleiben Preisprüfung und Bestätigung beim Spieler. Die folgenden Funktionsbeschreibungen enthalten sowohl implementierte Teile als auch das Zielbild. Den jeweiligen Stand nennt die Roadmap.
 
+## Ursachenanalyse und fester Folgezeitraum ab 0.5.7
+
+Die erste vollständige Rangliste, die der Auswertung vorliegt, liefert die Conservative-Zeiten. Das Zeitfenster und der Berechnungszeitpunkt stammen aus dem zugehörigen Tagesvergleich. Erst nach Übereinstimmung von Besuchen, verpassten Terminen, Käufen, erneuten Postings, gedeckeltem Endvermögen, realisiertem Gewinn, verlorenen Kautionen und gebundenem Kapital wird der Nachlauf übernommen. Die laufenden Depots bleiben unverändert.
+
+Der Beitrag eines Items summiert über alle seine Käufe das realisierte Ergebnis einschließlich Kautionsverlusten und die Wertänderung der Restmenge zum niedrigeren Preis aus Angebot und Ziel nach Gebühren. Diese Summe muss der Differenz zwischen gedeckeltem Depotwert und Startkapital entsprechen. Tageswerte zeigen die realisierte Marge am Verkaufstag und Kautionsverluste am Ablauftag in Berlin. Die Summe wird gegen den realisierten Depotgewinn geprüft.
+
+Für dieselben Besuche werden unabhängige Kassen und Bestände der Adaptive-Varianten verwendet. Eine Übereinstimmung verlangt Artikel-ID und Kaufzeitpunkt. Die Aufschlüsselung nach Ausschlussgrund zeigt die Beiträge der zugehörigen Conservative-Käufe. Das beweist keinen kausalen Effekt eines einzelnen Filters. Beide Gegenproben starten mit 100g. Beim Ausschluss werden die stärksten positiven Artikel-IDs vor der Budgetverteilung entfernt. Die getrennte Volumenprobe rundet die halbe Verkaufskapazität auf ganze Stücke ab. Die Auswertung nennt den Anteil der simulierten Verkäufe mit verfügbarer Aufteilung des Marktvolumens. Vollständige Verkäufe zählen nur für Positionen, deren jeweilige Frist abgelaufen ist.
+
+Die ursprünglichen Zeitpläne werden einmalig lokal festgehalten. Für die spätere Prüfung starten alle mit 100g und ohne Altpositionen. Die Handelsentscheidungen liegen strikt nach dem Festlegungszeitpunkt, ältere Kurse bleiben als damals bekannte Preishistorie nutzbar. Es werden ausschließlich bis zum jeweiligen Stichtag importierte Daten verwendet. Die Zeitfenster nach 24, 48, 72 und 168 Stunden beginnen am selben Zeitpunkt und sind keine unabhängigen Wiederholungen. Bei fehlenden Daten bleiben Ergebnisse vorläufig. Jeder Stichtag vergleicht Conservative zusätzlich um 20 Uhr und um 9 plus 20 Uhr. Der Bericht hält den letzten erreichten Stichtag fest.
+
 ## Vergleich der Besuchszeiten ab 0.5.5
 
 Ab 0.5.6 setzt die Suche einen gespeicherten Berechnungszeitpunkt voraus. Er bestimmt, welche Importe beim täglichen Vergleich bereits vorlagen. Ein Marktzeitstempel allein reicht dafür nicht aus. Ältere Tagesvergleiche ohne diesen Wert werden vor der Suche einmal neu erstellt. Spätere Importe ändern das gewählte Fenster während des Tages nicht.
