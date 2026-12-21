@@ -12,18 +12,22 @@ cleanup() {
 }
 trap cleanup EXIT
 case "$mode" in
-  test) bash signing-identity.sh test >"$work/identity.p12" ;;
+  test) GQ_MAC_IDENTITY=$(bash signing-identity.sh test) ;;
   release)
     : "${GQ_MAC_IDENTITY:?Signing identity missing. Refusing ad-hoc release.}"
-    printf '%s' "$GQ_MAC_IDENTITY" | /usr/bin/base64 -D >"$work/identity.p12"
-    unset GQ_MAC_IDENTITY ;;
+    ;;
   *) exit 2 ;;
 esac
+bundle_pass=${GQ_MAC_IDENTITY%%:*}
+[[ "$bundle_pass" =~ ^[0-9a-f]{64}$ ]]
+printf '%s' "${GQ_MAC_IDENTITY#*:}" | /usr/bin/base64 -D >"$work/identity.p12"
+unset GQ_MAC_IDENTITY
 password=$(openssl rand -hex 32)
 security create-keychain -p "$password" "$chain"
 security set-keychain-settings -lut 600 "$chain"
 security unlock-keychain -p "$password" "$chain"
-security import "$work/identity.p12" -k "$chain" -P '' -T /usr/bin/codesign
+security import "$work/identity.p12" -k "$chain" -P "$bundle_pass" -T /usr/bin/codesign
+unset bundle_pass
 rm "$work/identity.p12"
 security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$chain" >/dev/null
 unset password

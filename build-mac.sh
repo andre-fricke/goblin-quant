@@ -8,6 +8,16 @@ case "$(uname -sm)" in
 esac
 version=$(cat VERSION)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid VERSION'; exit 1; }
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+  probe=$(mktemp -d)/GoblinQuant.app
+  mkdir -p "$probe/Contents/MacOS"
+  plutil -create xml1 "$probe/Contents/Info.plist"
+  plutil -insert CFBundleExecutable -string GoblinQuant "$probe/Contents/Info.plist"
+  plutil -insert CFBundleIdentifier -string com.goblinquant.desktop "$probe/Contents/Info.plist"
+  plutil -insert CFBundlePackageType -string APPL "$probe/Contents/Info.plist"
+  echo 'int main(void){return 0;}' | clang -x c - -o "$probe/Contents/MacOS/GoblinQuant"
+  bash sign-mac.sh test "$probe"
+fi
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install 'pyinstaller==6.22.3' 'pyobjc-framework-Cocoa==12.2.1' 'pyobjc-framework-ServiceManagement==12.2.1' certifi
@@ -48,4 +58,7 @@ python verify_mac_update.py
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
   # Test with a disposable identity only after packaging the ad-hoc release input.
   bash sign-mac.sh test "$app"
+  # Exercise the certificate-pinned updater without uploading this test identity.
+  ditto -c -k --keepParent "$app" build/signed-test.zip
+  python verify_mac_update.py build/signed-test.zip
 fi

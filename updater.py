@@ -141,6 +141,29 @@ def install_location(executable):
     return app
 
 
+def verify_signature(installed, candidate):
+    # An ad-hoc development build has no pin. A signed installation must retain
+    # its actual signing certificate as well as the pin for the next update.
+    def certificate(bundle):
+        plist = bundle/"Contents/Info.plist"
+        if not plist.exists():
+            return None
+        return plistlib.loads(plist.read_bytes()).get("GQSigningCertificate")
+
+    current, incoming = certificate(installed), certificate(candidate)
+    if current is not None and current != incoming:
+        raise ValueError("Update blocked: the signing certificate has changed.")
+    command = ["/usr/bin/codesign","--verify","--deep","--strict","--all-architectures"]
+    if incoming is not None:
+        if not isinstance(incoming,str) or not re.fullmatch(r"[a-fA-F0-9]{40}",incoming):
+            raise ValueError("Invalid signing certificate identifier.")
+        command.append(f'-R=identifier "com.goblinquant.desktop" and certificate leaf = H"{incoming}"')
+    try:
+        subprocess.run([*command,candidate],check=True,timeout=60)
+    except subprocess.CalledProcessError:
+        raise ValueError("Update blocked: invalid app signature or signing certificate.") from None
+
+
 def prepare(release, app):
     # A private sibling directory keeps the swap on the same filesystem.
     stage = Path(tempfile.mkdtemp(prefix=".gq-update-", dir=app.parent)).resolve()
@@ -153,8 +176,7 @@ def prepare(release, app):
         for path in candidate.rglob("*"):
             if path.is_symlink() and not path.resolve(strict=True).is_relative_to(candidate):
                 raise ValueError(f"Link leaves application: {path.name}")
-        subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", candidate],
-                       check=True, timeout=60)
+        verify_signature(app,candidate)
         marker = stage/"tested"
         executable = candidate/"Contents/MacOS/GoblinQuant"
         subprocess.run([executable, "--smoke-test", marker], check=True, timeout=75,

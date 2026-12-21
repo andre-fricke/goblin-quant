@@ -26,6 +26,34 @@ class UpdateTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
 
+    @patch("updater.subprocess.run")
+    def test_same_certificate_required_after_transition(self,run):
+        old,new = self.root/"old",self.root/"new"
+        def write(bundle,pin):
+            (bundle/"Contents").mkdir(parents=True,exist_ok=True)
+            data = {} if pin is None else dict(GQSigningCertificate=pin)
+            (bundle/"Contents/Info.plist").write_bytes(plistlib.dumps(data))
+        pin = "A"*40
+        write(old,None)
+        write(new,pin)
+        u.verify_signature(old,new)
+        write(old,pin)
+        u.verify_signature(old,new)
+        self.assertIn(f'-R=identifier "com.goblinquant.desktop" and certificate leaf = H"{pin}"',
+                      run.call_args.args[0])
+        run.side_effect = subprocess.CalledProcessError(1,"codesign")
+        with self.assertRaisesRegex(ValueError,"invalid app signature"):
+            u.verify_signature(old,new)
+        for value in (None,"B"*40):
+            write(new,value)
+            with self.assertRaisesRegex(ValueError,"changed"):
+                u.verify_signature(old,new)
+        self.assertEqual(run.call_count,3)
+        write(old,None)
+        write(new,'A" or always')
+        with self.assertRaisesRegex(ValueError,"Invalid signing"):
+            u.verify_signature(old,new)
+
     def test_numeric_version_order_and_filter(self):
         with patch.object(u, "read_url", return_value=json.dumps(metadata()).encode()):
             self.assertEqual(u.check("0.3.9").version, "0.3.10")

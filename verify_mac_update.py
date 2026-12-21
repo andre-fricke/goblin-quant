@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -12,7 +13,7 @@ import updater
 
 def check():
     version = Path("VERSION").read_text().strip()
-    package = Path("dist/GoblinQuant-arm64.zip")
+    package = Path(sys.argv[1]) if len(sys.argv)>1 else Path("dist/GoblinQuant-arm64.zip")
     with tempfile.TemporaryDirectory(prefix="GQ update ") as root:
         folder = Path(root).resolve()
         original = folder/updater.APP
