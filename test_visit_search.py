@@ -82,3 +82,21 @@ class SearchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"disagrees"):
             vs.search(self.path,self.now,base)
         self.assertIsNone(vs.latest(self.path,self.now))
+
+    def test_upgrade_054_after_later_import(self):
+        import history
+        earlier = self.now-H
+        old = archive_sweep.daily_portfolio(self.path,earlier)
+        old.pop("asOf")  # 0.5.4 stored the source timestamp but no knowledge cutoff.
+        with closing(sqlite3.connect(archive_sweep.path_for(self.path))) as db, db:
+            db.execute("UPDATE portfolios SET summary=? WHERE day=?", (history.pack(old),old["day"]))
+        before = self.path.read_bytes()
+        new = archive_sweep.daily_portfolio(self.path,self.now)
+        with patch.object(vs,"PLANS",((20,),(9,20),(9,14,20))):
+            vs.search(self.path,self.now,new)
+        self.assertEqual(new["asOf"],self.now)
+        self.assertGreater(new["end"],old["end"])
+        self.assertEqual(vs.latest(self.path,self.now)["done"],3)
+        self.assertEqual(before,self.path.read_bytes())
+        with patch("market_lab.replay",side_effect=AssertionError):
+            self.assertEqual(archive_sweep.daily_portfolio(self.path,self.now+H),new)

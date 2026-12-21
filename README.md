@@ -2,9 +2,11 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-**v0.5.5** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.5.6** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
 
 ## Welche Uhrzeiten lohnen sich im Rückblick?
+
+Beim Update auf 0.5.6 wird ein noch aus 0.5.4 stammender Tagesvergleich ohne gespeicherten Berechnungszeitpunkt einmal neu erstellt. Lass die App bei eingeschalteter Automatik und frischem Markt geöffnet. Ein Zurücksetzen der Datenbank ist nicht erforderlich.
 
 **Best historical visit times · Berlin** vergleicht pro Strategie 24 Einzelstunden, 276 Paare und 2.024 Dreierkombinationen. Die Uhrzeiten gelten jeden Tag in Europe/Berlin. Bei aktiver Automatik startet die Berechnung nach dem täglichen Marktvergleich mit höchstens sieben Tagen Archiv. Das Dashboard zeigt den Fortschritt. Nach 24, 300 und 2.324 Zeitplänen stehen die jeweiligen Ergebnisse auch im nächsten eingerichteten privaten Export. Der erste Lauf kann mehrere Minuten dauern. Bei einem Neustart innerhalb desselben Tagesfensters verwendet die App die gespeicherten Zwischenergebnisse.
 

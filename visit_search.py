@@ -116,7 +116,8 @@ def latest(path,now):
 
 
 def search(path,now,baseline,stop=lambda:False):
-    if not baseline or baseline["day"]!=now//history.DAY or not baseline.get("schedules"):
+    if (not baseline or baseline["day"]!=now//history.DAY or not baseline.get("schedules")
+            or not baseline["end"] <= baseline.get("asOf",0) <= now):
         return
     end = baseline["end"]
     prior = latest(path,end)
@@ -131,7 +132,7 @@ def search(path,now,baseline,stop=lambda:False):
         """)
         with journal:
             journal.execute("DELETE FROM visit_runs WHERE end_ms<?",(end,))
-        window = Window(db,path,baseline.get("asOf",now))
+        window = Window(db,path,baseline["asOf"])
         if (window.start,window.end,len(window.rows))!=(baseline["start"],end,baseline["count"]):
             raise ValueError("Visit search window mismatch")
         plans = [history.unpack(blob) for blob, in journal.execute(

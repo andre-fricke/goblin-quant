@@ -100,7 +100,10 @@ def portfolio_result(path, now):
 def daily_portfolio(path, now):
     """Each strategy gets one budget across all observed quotes. Never invent absent hours."""
     previous = portfolio_result(path,now)
-    if previous and "schedules" in previous and previous["day"] >= now//history.DAY:
+    # 0.5.4 did not persist the import cutoff. Rebuild that comparison once
+    # before searching, even if a cached schedule already exists for today.
+    if (previous and previous.get("schedules") and previous["day"] == now//history.DAY
+            and previous["end"] <= previous.get("asOf",0) <= now):
         return previous
     with closing(sqlite3.connect(market_lab.source(path),uri=True)) as db:
         count = db.execute("""SELECT count(*) FROM snapshots WHERE market=? AND imported_ms<=?

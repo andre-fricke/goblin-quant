@@ -12,6 +12,8 @@ Ein Modellvorteil allein löst keine Spielaktion aus. Auch bei einer besseren St
 
 ## Vergleich der Besuchszeiten ab 0.5.5
 
+Ab 0.5.6 setzt die Suche einen gespeicherten Berechnungszeitpunkt voraus. Er bestimmt, welche Importe beim täglichen Vergleich bereits vorlagen. Ein Marktzeitstempel allein reicht dafür nicht aus. Ältere Tagesvergleiche ohne diesen Wert werden vor der Suche einmal neu erstellt. Spätere Importe ändern das gewählte Fenster während des Tages nicht.
+
 Ein Zeitplan enthält eine, zwei oder drei unterschiedliche volle Berliner Stunden pro Tag. Alle 2.324 Kombinationen nutzen dieselben bis zu 168 Stunden Markthistorie wie der tägliche Vergleich und dasselbe Anfangskapital je Strategie. Die Varianten werden nach gedeckeltem Endvermögen gereiht. Bei Gleichstand entscheiden höherer realisierter Gewinn, weniger verpasste Besuche und anschließend die frühere Stundenfolge. Die Zahl der geteilten ersten Plätze bezieht sich allein auf den Depotwert. Zeitpläne ohne Besuch oder mit unbekanntem Endwert scheiden aus. Ein besuchtes AH ohne Kauf bleibt ein gültiger Ausgang. Optimistic bleibt die Obergrenze unter der Annahme vollständiger Verkäufe.
 
 Für den Zusatznutzen bleibt die beste kürzere Stundenfolge enthalten. Unter allen Erweiterungen mit mehr tatsächlich durchgeführten Besuchen wird die beste mit der kürzeren verglichen. Die Differenz gilt für das ganze Fenster. Die Wahl der besten Uhrzeiten erfolgt auf denselben Daten wie die Bewertung. Überlappende Tagesfenster liefern keine unabhängige Bestätigung. Vor einer Empfehlung müssen die Zeiten auf späteren Zeiträumen geprüft werden. Der Vergleich misst keine aktive Spielzeit.

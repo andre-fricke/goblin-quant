@@ -4,6 +4,10 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.6 · 21.12.2026
+
+- Tagesvergleiche aus 0.5.4 ohne gespeicherten Berechnungszeitpunkt werden vor der Uhrzeitensuche einmal erneuert. So bleiben Vergleich und Suche auch nach weiteren Marktimporten im selben Zeitfenster.
+
 ## v0.5.5 · 21.12.2026
 
 - Automatischer Vergleich aller 2.324 Kombinationen aus einer bis drei vollen Besuchsstunden pro Tag und Strategie mit lokaler Fortsetzung und Gegenprüfung am ausführlichen Replay.
