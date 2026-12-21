@@ -56,9 +56,15 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 - [x] 152 Python- und vier Node-Tests lokal bestanden. Beide Skripte syntaktisch geprüft. Lua-Test mit texlua und simuliertem Forever 1.60.1.71427, vollständiger Rückweg für 20, 7 und ungeprüfte Einheiten. Keine Liveprüfung am Mac oder im Spiel. Der Mac-Build prüft zusätzlich mit Lua 5.1.
 - [ ] Am aktuellen Forever-Client Build und Markt erfassen. Bei mindestens drei verschiedenen frischen Marktständen Plan und Ergebnis manuell gegenprüfen. Jede Abweichung erklären. Das ist eine Funktionsprüfung, kein Rentabilitätsnachweis.
 
+## 0.5.10 · Stabile Signatur für den Anmeldeschlüsselbund
+
+- [x] Eigenes Code-Signing-Zertifikat über ein GitHub Actions Secret vorgesehen. Isolierter Signierjob, keine systemweite Vertrauensänderung. Der Updater prüft Zertifikatswechsel vor dem Start der neuen App.
+- [x] Lokal 153 Python- und vier Node-Tests bestanden. Erstkonfiguration mit simulierter GitHub CLI auf versehentliches Überschreiben geprüft. [Mac-Test](https://github.com/andre-fricke/goblin-quant/actions/runs/50906135812) mit kurzlebiger Testidentität, zwei Revisionen, signiertem Paket und Update inklusive Neustart bestanden. Keine Änderungen am Addon, kein neuer Forever-Client geprüft. Bisherige Referenz 1.60.1.71427.
+- [ ] Einmalig per signing-identity.sh das dauerhafte Secret einrichten, Release überprüfen und beim ersten Start bei Bedarf die Freigabe bestätigen. Beim nächsten Update am echten Anmeldeschlüsselbund prüfen, ob die Freigabe erhalten bleibt.
+
 ## Nächste Schritte in Reihenfolge
 
-### 0.5.10 · Bestehende Strategien unabhängig prüfen
+### 0.5.11 · Bestehende Strategien unabhängig prüfen
 
 - [ ] Die Beobachtung beginnt bereits mit dem ersten gemeinsamen frischen Stand nach Einführung von V3. V2 und V3 mit denselben Regeln wie in 0.5.3 und identischen 100g Startkapital neu und isoliert abspielen. Fortlaufende Depots mit unterschiedlicher Vorgeschichte bleiben unangetastet. Nur zum Entscheidungszeitpunkt bekannte Daten zulassen.
 - [ ] Für die erste Auswertung zwei aufeinanderfolgende, nicht überlappende Sieben-Tage-Fenster und je Strategie mindestens 30 Käufe mit abgelaufener 72-Stunden-Frist anstreben. Fehlende Stunden je Fenster zählen. Bei weniger als 90 % Stundenabdeckung oder zu wenigen Fällen bleibt das Ergebnis vorläufig. Späte Käufe separat als offen zeigen. Laufende Tagesberichte mit überlappenden Tagen nicht als unabhängige Wiederholungen zählen.
@@ -79,7 +85,7 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 
 ### Nach 1.0
 
-Berufe, Verarbeitung, Produktionsketten, Benachrichtigungen und optionaler Cloud-Betrieb bleiben im Konzept. Ihre Priorität richtet sich nach dem gemessenen Aufwand und Ertrag des direkten Wiederverkaufs. Die zeitliche Validierung aus der früher für 1.5 vorgesehenen Arbeit ist bereits für 0.5.10 eingeplant.
+Berufe, Verarbeitung, Produktionsketten, Benachrichtigungen und optionaler Cloud-Betrieb bleiben im Konzept. Ihre Priorität richtet sich nach dem gemessenen Aufwand und Ertrag des direkten Wiederverkaufs. Die zeitliche Validierung aus der früher für 1.5 vorgesehenen Arbeit ist bereits für 0.5.11 eingeplant.
 
 - [ ] **v1.1.0 – Berufe.** Charaktere, Rang, exakter Skill, Aktivschalter und Rezeptkenntnis speichern. Unbekannte Werte und manuelle Korrekturen erhalten.
 - [ ] **v1.2.0 – Verarbeitung.** Alchemy, Disenchanting und Tailoring mit direktem Verkauf vergleichen. Fehlendes Rezept und unsichere Ausbeute testen.

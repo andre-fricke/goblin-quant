@@ -4,6 +4,11 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.10 · 21.12.2026
+
+- Dauerhafte Signaturidentität für den Schlüsselbund vorbereitet. Ohne eingerichtetes Signatur-Secret pausiert die Veröffentlichung. Beim ersten Wechsel kann eine neue Freigabe nötig sein.
+- Der Updater prüft bei signierten Installationen die Bindung an das bisherige Zertifikat. Entwicklungs- und Testschlüssel werden nicht für Releases verwendet.
+
 ## v0.5.9 · 21.12.2026
 
 - Optionalen AH-Abgleich für gespeicherte Adaptive-V3-Käufe hinzugefügt. Die allgemeine Liste bleibt voreingestellt.

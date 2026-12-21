@@ -77,6 +77,18 @@ Unter Market analysis einen Artikel wählen und für die Mengenanalyse möglichs
 Lokale Prüfung mit `python3 -m unittest` und `node --test test_windows.js`. Node wird nur für den separaten JavaScript-Test benötigt.
 
 
+## Schlüsselbund und Updates ab 0.5.10
+
+Bei der Umstellung von 0.5.9 auf das erste dauerhaft signierte Release kann macOS für **GoblinQuant** und den Eintrag **com.goblinquant.desktop.sync** noch einmal nach dem Schlüsselbund-Passwort fragen. Bei dieser erwarteten Anfrage **Always Allow** wählen. Andere Schlüsselbundrechte bleiben unverändert. Ein gesperrter Schlüsselbund oder eine abweichende Zugriffsregel kann weiterhin eine Abfrage auslösen.
+
+### Einmalige Einrichtung durch den Repository-Administrator
+
+Im vertrauenswürdigen Checkout auf dem Mac mit angemeldeter GitHub CLI `bash signing-identity.sh` ausführen. Das Skript erzeugt ein eigenes Code-Signing-Zertifikat mit zehn Jahren Laufzeit. Den privaten Schlüssel samt Zertifikat übergibt es als **GQ_MAC_IDENTITY** per Standardeingabe an GitHub Actions Secrets im Code-Repository. Temporäre Dateien werden beim Beenden entfernt. Die GitHub CLI benötigt Administratorzugriff auf das Code-Repository. Der Token der App für das Daten-Repository bleibt davon unabhängig.
+
+Das Skript startet nach der ersten Einrichtung den Release-Workflow auf main. Existiert das Secret bereits, wird es nicht überschrieben. Bei einem abgebrochenen Workflow mit bestehendem Secret den Lauf über `gh workflow run release.yml --repo andre-fricke/goblin-quant --ref main` erneut starten, sofern die Version noch nicht veröffentlicht wurde. Niemals Schlüsseldateien oder Token ins Repo oder in den Chat kopieren.
+
+Das Secret lässt sich nach dem Hochladen nicht zurücklesen. Löschung, Verlust oder Ablauf des Zertifikats erfordern eine geplante Umstellung mit separater Prüfung der neuen App und erneuter Schlüsselbundfreigabe. Schreibzugriff auf die Release-Workflows nur vertrauenswürdigen Personen geben.
+
 ## Installation auf Apple Silicon
 
 [Aktuelle Mac-ZIP herunterladen](https://github.com/andre-fricke/goblin-quant/releases/latest/download/GoblinQuant-arm64.zip) · [Alle Versionen und Prüfsummen](https://github.com/andre-fricke/goblin-quant/releases)
@@ -160,7 +172,7 @@ Von v0.3.2 und älter einmalig wie oben aktualisieren. Installiere die Anwendung
 - Adaptive nutzt bereits beim ersten Import sechs verfügbare Preise aus den vorigen acht Stunden des Marktüberblicks oder des Archivs. Nach 24 Stunden sinkt das Ziel bei Bedarf bis zum Einstand inklusive Gebühren. Nach 72 Stunden sind Verluste möglich. Ohne Umsatz bleibt Kapital gebunden. V2, V3 und Waylaid Crates übernehmen diese Verkaufsregeln. Bei den übrigen Strategien bleiben überfällige Positionen als **REVIEW** im Bestand.
 - Beim Fortsetzen werden für bestehende Positionen auch beobachtete Verkaufsmöglichkeiten während der Pause innerhalb der 72 Stunden ausgewertet. Neue Käufe entstehen nur zum jüngsten frischen Stand. Die App erfindet keine fehlenden Stunden.
 
-Zielsystem ist ein Mac mit Apple Silicon ab macOS 13. Das Paket ist lokal signiert (Ad-hoc) und nicht von Apple notarisiert. macOS kann den Start blockieren. Python, SQLite und die Oberfläche liegen im Paket. Docker, getrennte Datenbankdienste und Cloud-Konten sind nicht erforderlich.
+Zielsystem ist ein Mac mit Apple Silicon ab macOS 13. Lokale Entwicklungs-Builds sind ad hoc signiert. Releases ab 0.5.10 verwenden ein eigenes Zertifikat ohne Apple-Notarisierung. macOS kann den Start blockieren. Python, SQLite und die Oberfläche liegen im Paket. Docker, getrennte Datenbankdienste und Cloud-Konten sind nicht erforderlich.
 
 Die App öffnet nur eine lokale Adresse auf 127.0.0.1 mit festem, konfigurierbarem Port. Der erste Abruf startet beim Öffnen, sofern das stündliche Limit es erlaubt. Nach Standby werden verpasste Stunden nicht einzeln abgerufen. Bei Problemen liegt das Log unter `~/Library/Application Support/GoblinQuant/market.log`. Zum Stoppen des Imports die App über das Menü beenden. Das Schließen des Browserfensters genügt dafür nicht.
 
