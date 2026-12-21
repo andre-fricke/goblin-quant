@@ -108,8 +108,10 @@ def store(db, item, data, learned, hours):
         raise HistoryError('Invalid hourly schema')
     rows = []
     for i,t in enumerate(times):
-        if not stamp-(hours+1)*HOUR<=number(t)<=stamp:
+        if not stamp-721*HOUR<=number(t)<=stamp:
             raise HistoryError('History outside requested period')
+        if t < stamp-(hours+1)*HOUR:
+            continue  # Some responses include an older prefix.
         values = [series[k][i] if k in data['f'] else None for k in HOURLY]
         for field,n in zip(HOURLY,values):
             if n is not None:
@@ -129,6 +131,8 @@ def store(db, item, data, learned, hours):
         if sure is not None and (sold is None or sure>sold):
             raise HistoryError(f'Inconsistent sales split at {t}')
         rows.append((item,t,learned,*values))
+    if times and not rows:
+        raise HistoryError('History outside requested period')
     daily = data.get('daily') or {'f':[], 'rows':[]}
     candles = []
     for row in daily['rows']:
@@ -199,6 +203,13 @@ def daily_closes(db,item,end,known):
 
 def queue(db, stamp, ids):
     with db:
+        # Retry transient failures once at the next overview, within normal quotas.
+        retries = [r[0] for r in db.execute("""SELECT item FROM history_queue
+            WHERE stamp>=? AND stamp<? AND priority>=0 AND status IN
+            ('download TimeoutError','download URLError','HTTP 502','HTTP 503','HTTP 504')
+            ORDER BY stamp DESC,priority LIMIT 2""",(stamp-HOUR,stamp))]
+        db.executemany("INSERT OR IGNORE INTO history_queue VALUES(?,?,?,NULL,'pending')",
+                       ((stamp,item,i-2) for i,item in enumerate(retries)))
         db.executemany("INSERT OR IGNORE INTO history_queue VALUES(?,?,?,NULL,'pending')",
                        ((stamp,item,i) for i,item in enumerate(dict.fromkeys(ids)) if i<32))
 

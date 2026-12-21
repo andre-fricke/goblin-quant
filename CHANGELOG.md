@@ -4,6 +4,13 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.3 · 21.12.2026
+
+- Adaptive V3 und Waylaid Crates als getrennte Experimente mit Kautionsrisiko vor dem Kauf und Gruppenlimit hinzugefügt. Bestehende Depots laufen weiter.
+- Gemeinsamen Markt-Backtest mit historischen Kautionen ergänzt, täglich automatisch und manuell. Einzelstudien mit pauschalen Kosten bleiben separat.
+- Ergebnis nach Warengruppe und Kaufzeit in Dashboard und privatem Simulationsbericht ergänzt.
+- Überlange Stundenreihen auf den Abrufzeitraum begrenzt und erneute Abrufe nach vorübergehenden Verbindungsfehlern innerhalb der bestehenden Quote priorisiert.
+
 ## v0.5.2 · 17.12.2026
 
 - Adaptive V2 als viertes Vergleichsdepot mit eigenem Start. Die beiden ursprünglichen Depots und alle bisherigen Vergleichsdaten bleiben erhalten.

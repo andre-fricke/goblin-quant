@@ -1,5 +1,15 @@
 # GoblinQuant · Gesamtkonzept
 
+## Modell für die erste Auktion ab 0.5.3
+
+Adaptive V3 übernimmt die Mengenbegrenzung von V2 und betrachtet bis zu 30 zurückliegende, getrennte 24-Stunden-Fenster am gleichen UTC-Stundenraster. Die 23 Stunden nach dem gedachten Posting zählen, wenn mindestens zwölf Stunden mit Umsatzangabe vorliegen. Fehlende Stunden tragen keinen Absatz bei. Für Stunden ab Zielpreis gilt die konservative Volumengrenze mit halbem Gewicht für abgeleitete Umsätze bei bekannter Aufteilung. Ein bekanntes Handelshoch unter dem Ziel schließt Umsatz aus. Ein zusätzliches Fenster ohne Verkauf dämpft kleine Stichproben.
+
+Je Fenster berechnen wir den Gewinn verkaufter Stücke nach Gebühr abzüglich der verlorenen Kaution auf die Restmenge. Restware bleibt für die Kaufentscheidung zum Einstand stehen. Der abgerundete Mittelwert in Kupfer muss positiv sein und bestimmt die Rangfolge. Die angezeigte Chance auf vollständigen Verkauf ist die geglättete Häufigkeit. Spätere Verluste durch Preisverfall und weitere Postings sind darin nicht enthalten. Für die spätere Depotbewertung gelten weiterhin die gedeckelten Kurse. Die ausgewiesenen realisierten Ergebnisse enthalten bereits verlorene Kautionen.
+
+Erkannte englische Namen bilden Gruppen als Näherung für gemeinsame Risiken. Für jede gilt eine Obergrenze von 20 % des Startkapitals auf offene Einkaufskosten inklusive neuer Käufe. Other erhält kein gemeinsames Limit. Waylaid Crates verwendet dieselben Regeln ausschließlich für Namen mit dem Präfix „Waylaid Crate:“. Beide neuen Strategien haben unabhängige Startzeitpunkte und denselben Ausstieg wie Adaptive. Die Gruppierung ist keine gemessene Korrelation. Ergebnisse nach Kaufzeit sind deskriptiv und können durch unterschiedliche Haltedauer verzerrt sein.
+
+Der automatische Marktvergleich arbeitet in einer isolierten Datenbank mit den zum Import bekannten Beobachtungen und historischen Händlerwerten. Kautionen werden wie im Papierhandel gebunden, anteilig freigegeben oder beim Ablauf abgezogen. Nach Pausen entstehen keine fiktiven Zwischenpostings. Der Tagesstand und die unabhängigen Einzeltests liegen in einer neuen lokalen Datei mit Endung .v3.sweep.sqlite3. Das bisherige Archiv bleibt erhalten. Bei Timeout, URLError oder HTTP 502–504 erhalten höchstens zwei Kandidaten beim nächsten Marktstand innerhalb einer Stunde einmal Vorrang. Quoten, 429-Wartezeiten und Validierung zukünftiger Zeitpunkte bleiben bestehen.
+
 ## Experiment Adaptive V2 ab 0.5.2
 
 Die Ausgangsstrategie bleibt als Kontrolle aktiv. V2 besitzt eigene Buchungen, Kurven und einen eigenen Startzeitpunkt. Keine Position wird kopiert. Die Versionsangabe der Basis-Engine bleibt 0.4.7. Das Entscheidungsprotokoll nennt zusätzlich die V2-Version. Für die Verkäufe gelten dieselben Regeln wie bei Adaptive.

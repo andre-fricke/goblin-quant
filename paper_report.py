@@ -68,6 +68,14 @@ def render(path, now):
             lines.append(calibration(db,now))
             lines.append(calibration(db,now,tr.V2))
             lines.extend(studies(path,now))
+            study = archive_sweep.portfolio_result(path,now)
+            if study:
+                lines.append(f"Shared market replay | 100g per strategy | historical deposits | {stamp(study['start'])} to {stamp(study['end'])} UTC"
+                             f" | {study['count']} snapshots | {study['missing']} gaps | {study['excluded']} excluded")
+                for name,a in study["accounts"].items():
+                    capped = tr.money(a["capped"]) if a["capped"] is not None else "n/a"
+                    lines.append(f"Portfolio {name} | capped {capped} | realized {tr.money(a['realized'])}"
+                                 f" | lost {tr.money(a['lost'])} | locked {tr.money(a['locked'])} | {a['lots']} lots")
             sweep = archive_sweep.progress(path,now,latest=True)
             if sweep:
                 lines.append(f"Daily archive sweep · {sweep['done']}/{sweep['eligible']} items"
@@ -117,6 +125,14 @@ def render(path, now):
                           f" | open capital age {saved['age']}h | sold capital held {saved['holding']}h"
                           .replace("Noneh", "n/a")])
             lines.extend(performance_lines(saved.get("performance"),scenario in tr.ADAPTIVE))
+            if scenario in (tr.V3,tr.CRATES):
+                lines.append(f"Independent start {stamp(saved['start'])} UTC | {saved['runs']} runs")
+                for w in saved["exits"]:
+                    lines.append(f"{w['hours']}h full exits {w['sold']}/{w['total']} mature lots")
+            for axis, buckets in saved.get("cohorts",{}).items():
+                for label,b in sorted(buckets.items()):
+                    lines.append(f"Purchase {axis} {label} (Berlin) | {b['lots']} lots | realized {money(b['realized'])}"
+                                 f" | lost deposits {money(b['lost'])} | open cost {money(b['cost'])} | capped P&L {money(b['capped'])}")
             lines.append("Item | opened | bought/sold/left | buy/target/last ask (copper each) | net proceeds/realized (copper) | state | unrealized (copper) | deposits locked/lost (copper)")
             for d in saved["lots"]:
                 if d["flags"]:
@@ -129,7 +145,7 @@ def render(path, now):
             rate = f"{100*sold/bought:.1f}%" if bought else "n/a"
             lines.append(f"{len(saved['lots'])} lots | units bought {bought}, sold {sold}, left {bought-sold} | sell-through {rate}")
 
-        lines.append("Comparison equity in copper, UTC | Adaptive | Conservative | Optimistic | Adaptive V2")
+        lines.append("Comparison equity in copper, UTC | Adaptive | Conservative | Optimistic | Adaptive V2 | Adaptive V3 | Waylaid Crates")
         points = {}
         for row in trial["history"]:
             points.setdefault(row["stamp"], {})[row["scenario"]] = row["equity"]
@@ -195,6 +211,6 @@ def studies(path, now):
             lines.append(f"API replay #{int(d['item'])} | overview {stamp(source)} | end {stamp(int(d['end']))}"
                          f" | {int(d['count'])} snapshots | {int(d['missing'])} gaps | " + " / ".join(values))
         return (["Automatic item studies · reconstructed ≤7d · 0c deposit · capped from 100g"
-                 " · Adaptive / Conservative / Optimistic / Adaptive V2"]+lines) if lines else []
+                 " · Adaptive / Conservative / Optimistic / Adaptive V2 / Adaptive V3 / Waylaid Crates"]+lines) if lines else []
     except (sqlite3.Error, ValueError, TypeError, KeyError, OverflowError, OSError, zlib.error):
         return ["Automatic item studies unavailable"]

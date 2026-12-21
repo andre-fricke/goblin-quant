@@ -25,7 +25,7 @@ class V2Tests(unittest.TestCase):
 
     def test_existing_trial_no_retroactive_trades(self):
         g.ingest(self.db,snapshot(price=1500,sold=200),T)
-        with patch.object(tr,"TRIAL",tr.TRIAL[:-1]):
+        with patch.object(tr,"TRIAL",tr.TRIAL[:3]):
             tr.cycle(self.db,g.MARKET,T,g.STALE_AFTER)
         before = self.db.execute("SELECT * FROM paper_marks ORDER BY scenario").fetchall()
         self.assertFalse(tr.cycle(self.db,g.MARKET,T,g.STALE_AFTER))
@@ -45,6 +45,9 @@ class V2Tests(unittest.TestCase):
         g.ingest(self.db,snapshot(price=1500,sold=200),T)
         g.ingest(self.db,snapshot(1,price=1000),T+g.HOUR)
         for scenario in tr.ADAPTIVE:
+            if scenario == tr.CRATES:
+                self.db.execute("UPDATE items SET name='Waylaid Crate: Test'")
+                self.db.commit()
             plan = tr.run(self.db,g.MARKET,T+g.HOUR,g.STALE_AFTER,False,scenario)
             self.assertEqual(plan["skipped"].get("sudden price drop"),1)
 

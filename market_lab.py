@@ -11,6 +11,7 @@ import history
 
 import goblinquant as g
 import trading as tr
+import risk
 
 WINDOWS = (24, 72, 168, 720)
 
@@ -129,7 +130,9 @@ def persist_replay(path,db,settings):
     return digest
 
 
-def replay(path, hours, roi, now, item=0, deposit=0, *, journal=True):
+def replay(path, hours, roi, now, item=0, deposit=0, *, journal=True, vendor=False):
+    if vendor and (item or deposit):
+        raise ValueError("Historical deposits require the full market and no flat override.")
     if hours not in WINDOWS or not 0 <= roi <= 100 or not 0<=deposit<=10000 or not 0<=item<2**31:
         raise ValueError("Invalid replay settings")
     rules = tr.Rules(min_roi=roi,lost_deposit=deposit)
@@ -176,20 +179,21 @@ def replay(path, hours, roi, now, item=0, deposit=0, *, journal=True):
                 db.execute("INSERT INTO snapshots VALUES(?,?,?)",(key,g.MARKET,t))
                 if t<=cutoff:
                     continue
+                vendors = tr.vendor_prices(db,key) if vendor else None
                 for scenario in tr.TRIAL:
-                    p = tr._step(db,g.MARKET,t,g.STALE_AFTER,True,scenario,rules,known=seen)
+                    p = tr._step(db,g.MARKET,t,g.STALE_AFTER,True,scenario,rules,known=seen,vendors=vendors)
                     mark = tr.valuation(db,g.MARKET,scenario,t,p["cash"])
                     curve.append(dict(stamp=t,scenario=scenario,equity=mark["equity"]))
                     if t == stamps[-1]:
                         lots = mark.pop("lots")
                         slow = sum(d["remaining"]>0 and t-d["opened"]>=24*g.HOUR for d in lots)
-                        accounts[scenario] = dict(mark,realized=p["realized"],tied=p["tied"],
+                        accounts[scenario] = dict(mark,locked=p["locked"],lost=p["lost"],cohorts=risk.cohorts(lots),realized=p["realized"],tied=p["tied"],
                                                    slow=slow,lots=len(lots),cash=p["cash"])
         gaps = sum(max(0,b//g.HOUR-a//g.HOUR-1) for a,b in zip(stamps,stamps[1:]))
-        settings = dict(engine=tr.ENGINE,market=g.MARKET,hours=hours,roi=roi,deposit=deposit,
+        settings = dict(engine=tr.ENGINE,vendor=vendor,market=g.MARKET,hours=hours,roi=roi,deposit=deposit,
                         item=item,inputs=valid,mode="reconstructed" if item else "as received")
         digest = persist_replay(path,db,settings) if journal else None
-        return dict(item=item,deposit=deposit,audit=digest,accounts=accounts,curve=curve[::-1],start=stamps[0],end=stamps[-1],
+        return dict(item=item,vendor=vendor,deposit=deposit,audit=digest,accounts=accounts,curve=curve[::-1],start=stamps[0],end=stamps[-1],
                     count=len(stamps),missing=gaps,roi=roi,
                     excluded=sum(t>cutoff for k,t,seen in rows)-len(stamps))
 

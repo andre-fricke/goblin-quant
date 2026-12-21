@@ -1,8 +1,16 @@
 # GoblinQuant · Roadmap
 
-Stand 17.12.2026. v0.5.2 verwendet die API-Historie ab dem ersten Marktstand. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 21.12.2026. v0.5.3 verwendet die API-Historie ab dem ersten Marktstand. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+
+## v0.5.3
+
+- [x] Zwei neue Papierdepots, positiver erwarteter Ertrag nach Kaution, Gruppenlimit, täglicher und manueller Marktvergleich mit historischen Kautionen, Auswertung nach Gruppe und Kaufzeit sowie begrenzte Wiederholungen bei API-Fehlern.
+- Lokal mit Python 3.12 geprüft. 132 Python-Tests und zwei Node-Tests bestanden, beide UI-Skripte syntaktisch geprüft. Testfälle umfassen Migration, Teilmengen, Rundung, Zeitgrenzen, Neustart und eine 23-Stunden-Lücke. Mac-Paket und Update prüft die Release-Pipeline. Forever-Referenz 1.60.1.71427 aus früherem Stand. Kein neuer Client-Build geprüft, Addon unverändert.
+- Offen bleiben Genauigkeit der simulierten Verkäufe, Kautionsrundung im Client, unbekannte Gruppen, Laufzeit des täglichen Marktvergleichs auf dem M1 und Lücken bei Standby.
 
 ## Nächster Schritt
+
+Den ersten gemeinsamen Marktvergleich prüfen und ab dem Start von V3 nach 24, 48 und 72 Stunden realisierte Gewinne, verlorene Kautionen und Restkosten gegenüber V2 vergleichen. Crates wegen der 20g-Grenze zusätzlich je gebundenem Gold auswerten. Weiterhin nur Papierhandel.
 
 V2-Start, Zahl der geeigneten Archivartikel und ersten Tagesabschluss prüfen. Nach 24, 48 und 72 Stunden gemeinsame Zeiträume vergleichen. Fallzahlen, offene Ware und Kautionsverluste berücksichtigen. Keine automatische Übernahme von V2 ins Spiel.
 

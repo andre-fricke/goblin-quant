@@ -26,6 +26,9 @@ async function openLab(replay,item=null,qty=1,target=null){
   for(const id of ['lookup','units','enrich','itemReplay'])$(id).hidden=replay;
   for(const id of ['threshold','run','expiry'])$(id).hidden=!replay;
   $('quantity').value=qty; $('query').value='';
+  $('historical').hidden=!replay||!!item;
+  $('vendor').checked=!item;
+  $('expiry').hidden=!replay||!item;
   resetLab(replay?(item?'Reconstruct one selected commodity from cached hourly API data. Selection bias applies.':'Replay the archived market as received. Each strategy starts with 100g.'):'Loading API and archived prices…');
   if(!lab.open)lab.showModal();
   if(replay)return;
@@ -168,12 +171,13 @@ async function loadItem(){
 }
 async function replayHistory(){
   if(!$('roi').reportValidity()||!$('roi').value)return;
-  if(!$('deposit').reportValidity()||!$('deposit').value)return;
+  const vendor=$('vendor').checked;
+  if(!vendor&&(!$('deposit').reportValidity()||!$('deposit').value))return;
   resetLab('Replaying archived observations… Longer periods may take a minute.');
   const token=requestId;
   $('run').disabled=true;
   try{
-    const d=await readLab('replay/'+$('range').value+'/'+$('roi').value+'/'+(focusItem.item||0)+'/'+$('deposit').value,true);
+    const d=await readLab((vendor?'portfolio/':'replay/')+$('range').value+'/'+$('roi').value+'/'+(focusItem.item||0)+'/'+(vendor?0:$('deposit').value),true);
     if(token!==requestId)return;
     statusLine.textContent=(d.item?'Selected item #'+d.item+' · Reconstructed · ':'Market as received · ')+time(d.start)+' → '+time(d.end)+' · '+d.count+' snapshots · '+d.missing+' missing hours · '+d.excluded+' excluded · Min ROI '+d.roi+'%';
     const cards=add(output,'section','','compare');
@@ -183,16 +187,19 @@ async function replayHistory(){
       add(card,'small','Capped equity · At ask '+gold(a.equity));
       add(card,'small','Realized '+gold(a.realized)+' · Open '+gold(a.unrealized));
       add(card,'small','Invested '+gold(a.tied)+' · Cash '+gold(a.cash));
+      if(d.vendor)add(card,'small','Deposits · '+gold(a.locked)+' locked / '+gold(a.lost)+' lost');
+      showCohorts(card,a.cohorts);
       add(card,'small',a.sold+' / '+a.bought+' units sold · '+a.slow+' slow lots');
     }
     const canvas=add(output,'canvas','','labchart');
     redraw=()=>chart(d.curve,canvas);redraw();
-    add(output,'small','Estimated equity · 100g each, 20g reserve, 5% fee, modeled loss '+d.deposit+'c per unsold unit per full 24h while listed. When detail is known, inferred volume has half weight and trades below target alone cannot trigger a conservative fill. Chart and open P&L use asks after fees. Cards cap asks at target. Slow lots have stock left after 24h. ¹ Optimistic assumes full sales at target. Prior prices can inform Adaptive. No changes to saved portfolios. Audit '+d.audit.slice(0,12));
+    add(output,'small','Estimated equity · 100g each, 20g reserve, 5% fee. '+(d.vendor?'Historical vendor deposits per 24h listing. Unknown vendor values excluded.':'Flat loss '+d.deposit+'c per unsold unit per full 24h while listed.')+' When detail is known, inferred volume has half weight and trades below target alone cannot trigger a conservative fill. Chart and open P&L use asks after fees. Cards cap asks at target. Slow lots have stock left after 24h. ¹ Optimistic assumes full sales at target. Prior prices can inform Adaptive. No changes to saved portfolios. Audit '+d.audit.slice(0,12));
   }catch(e){if(token===requestId)resetLab(e.message);}
   finally{$('run').disabled=false;}
 }
 $('analyze').onclick=()=>openLab(false);
 $('backtest').onclick=()=>openLab(true);
+$('vendor').onchange=()=>{$('expiry').hidden=$('vendor').checked;};
 $('run').onclick=replayHistory;
 $('itemReplay').onclick=()=>{const id=Number($('matches').value); if(id)openLab(true,id);};
 $('enrich').onclick=async()=>{

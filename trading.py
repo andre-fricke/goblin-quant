@@ -8,6 +8,7 @@ from dataclasses import dataclass, asdict
 import history
 import diagnostics
 import adaptive_v2
+import risk
 
 ENGINE = "0.4.7"
 
@@ -15,8 +16,10 @@ SCENARIOS = ("conservative", "optimistic")
 HISTORY_LIMIT = 200
 # Keep the original database keys so existing portfolios continue in place.
 V2 = "adaptive-v2"
-ADAPTIVE = ("adaptive", V2)
-TRIAL = ("adaptive", "week-conservative", "week-optimistic", V2)
+V3, CRATES = "adaptive-v3", "waylaid-crates"
+EXPERIMENTS = (V2, V3, CRATES)
+ADAPTIVE = ("adaptive", *EXPERIMENTS)
+TRIAL = ("adaptive", "week-conservative", "week-optimistic", *EXPERIMENTS)
 GOLD = 10_000
 HOUR = 3_600_000
 HORIZON = 72 * HOUR
@@ -233,7 +236,53 @@ def deposit(vendor, units):
     return max(1, vendor * units * 3 // 5) if units else 0
 
 
-def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vendors=None, model=None):
+def affordable(available, price, vendor):
+    # price*n + floor(3*vendor*n/5) <= available, with a 1c minimum.
+    return max(0,min((available-1)//price, (5*available+4)//(5*price+3*vendor)))
+
+
+def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vendors=None, model=None,
+           scenario=None, positions=()):
+    experimental = scenario in (V3, CRATES)
+    exposure = Counter()
+    samples = {}
+    if experimental:
+        for pos in positions:
+            exposure[risk.group(pos["name"])] += pos["cost"]
+
+    def evaluate(row, limits, budget):
+        category = risk.group(row[1])
+        if category != "Other":
+            room = rules.capital//5-exposure[category]
+            if room < row[2]:
+                return "group exposure"
+            budget = min(budget, room)
+        if vendors is not None:
+            vendor = vendors.get(row[0])
+            if vendor is None:
+                return "unknown vendor value"
+            ceiling = row[2]*105//100
+            price = ceiling if row[3] is not None and row[3]<=ceiling else row[2]
+            cap = affordable(available,price,vendor)
+            budget = min(budget,cap*price)
+        deal = adjusted(row,rules,budget,limits)
+        if isinstance(deal,str):
+            if category != "Other" and room < available and deal == "profit or budget too low":
+                return "group exposure"
+            return deal
+        key = (row[0],deal["target"])
+        if key not in samples:
+            samples[key] = risk.capacity(db,*key,adaptive[1],known)
+        def loss(left):
+            return deposit(vendor,left) if vendors is not None else rules.lost_deposit*left
+        deal.update(risk.estimate(deal,samples[key],loss))
+        if not deal["windows"]:
+            return "insufficient listing history"
+        if deal["expectedNet"] <= 0:
+            return "deposit risk"
+        deal["score"] = deal["expectedNet"]
+        return deal
+
     skipped = Counter()
     ranked = []
     for row in db.execute("""
@@ -242,6 +291,9 @@ def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vend
         FROM quotes q JOIN items i ON i.id=q.item_id
         LEFT JOIN signals s USING(snapshot_id,item_id) WHERE q.snapshot_id=?
     """, (snapshot,)):
+        if scenario == CRATES and risk.group(row[1]) != "Waylaid Crates":
+            skipped["outside crate strategy"] += 1
+            continue
         result = "already held" if row[0] in held else candidate(row, rules, available)
         limits = None
         if adaptive and isinstance(result, dict):
@@ -249,21 +301,22 @@ def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vend
             if model and isinstance(limits, dict):
                 limits = adaptive_v2.size(limits, model, row[8])
             result = limits if isinstance(limits, str) else adjusted(row, rules, available, limits)
+        if experimental and isinstance(result,dict):
+            result = evaluate(row,limits,available)
         if isinstance(result, str):
             skipped[result] += 1
         else:
             ranked.append((-result.get("score",result["profit"]), -result["roi"], row[0], row, limits))
     picks = []
     for _, _, _, row, limits in sorted(ranked):
-        deal = adjusted(row, rules, available, limits)
+        deal = evaluate(row,limits,available) if experimental else adjusted(row, rules, available, limits)
         if vendors is not None and isinstance(deal, dict):
             vendor = vendors.get(row[0])
             if vendor is None:
                 skipped["unknown vendor value"] += 1
                 continue
-            # price*n + floor(3*vendor*n/5) <= available, with a 1c minimum.
             price = deal["price"]
-            cap = min((available-1)//price, (5*available+4)//(5*price+3*vendor))
+            cap = affordable(available,price,vendor)
             if cap < deal["quantity"]:
                 deal = adjusted(row, rules, cap*price, limits)
             if isinstance(deal, dict):
@@ -273,6 +326,8 @@ def screen(db, snapshot, rules, available, held, adaptive=None, known=None, vend
             skipped[deal] += 1
         else:
             available -= deal["cost"]
+            if experimental:
+                exposure[deal["group"]] += deal["cost"]
             picks.append(deal)
     return picks, skipped
 
@@ -468,14 +523,14 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None,
     """, (market,)).fetchone()
     stamp = latest[1] if latest else None
     sales, events = [], []
-    replay = known is not None  # Replay supplies an explicit knowledge cutoff.
+    replay = known is not None and vendors is None  # Legacy flat-loss replay only.
     fresh = latest and 0 <= now-stamp < stale_after
     if fresh and not replay and vendors is None:
         vendors = vendor_prices(db, latest[0])
     if replay:
         sales = settle(db,market,scenario,now,rules,known)
     elif fresh and (execute or scenario not in TRIAL):
-        sales = settle_paper(db,market,scenario,stamp,rules,vendors,events,now)
+        sales = settle_paper(db,market,scenario,stamp,rules,vendors,events,now if known is None else known)
     account = portfolio(db, market, scenario, now, rules)
     reason = None
     picks, skipped = [], {}
@@ -492,9 +547,9 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None,
                 AND remaining=0 AND checked>?
             """, (market, scenario, stamp-24*HOUR)))
         cutoff = now if known is None else known
-        if scenario == V2:
+        if scenario in EXPERIMENTS:
             model = adaptive_v2.calibration(db,market,stamp,cutoff)
-        picks, skipped = screen(db, latest[0], rules, account["available"], held, adaptive, cutoff, vendors, model)
+        picks, skipped = screen(db, latest[0], rules, account["available"], held, adaptive, cutoff, vendors, model, scenario, account["positions"])
     preview = dict(account, listings=events, sales=sales, stamp=stamp, deals=picks, skipped=dict(skipped), reason=reason)
     if expected is not None and preview_id(preview, scenario) != expected:
         raise PreviewChanged()
@@ -514,7 +569,7 @@ def _step(db, market, now, stale_after, execute, scenario, rules, expected=None,
                      reason=reason,positions=account["positions"],cash=account["cash"])
         if model:
             audit["calibration"] = model
-            audit["strategyVersion"] = "0.5.2"
+            audit["strategyVersion"] = "0.5.2" if scenario == V2 else "0.5.3"
         db.execute("INSERT INTO decisions(strategy,version,stamp,decided,payload) VALUES(?,?,?,?,?)",
                    (scenario,ENGINE,stamp,now if known is None else known,history.pack(audit)))
     return dict(preview, **account)
@@ -610,11 +665,12 @@ def trial_summary(db, market, accounts):
                    FROM paper_marks JOIN paper_cycles USING(market,scenario,stamp)
                    WHERE market=? ORDER BY stamp DESC,scenario LIMIT ?
                """, (market,HISTORY_LIMIT*len(TRIAL)))]
-    v2 = accounts[V2]
-    v2["start"], v2["runs"] = db.execute(
-        "SELECT min(stamp),count(*) FROM paper_cycles WHERE market=? AND scenario=?", (market,V2)).fetchone()
-    last = db.execute("SELECT payload FROM decisions WHERE strategy=? ORDER BY seq DESC LIMIT 1",(V2,)).fetchone()
-    v2["model"] = history.unpack(last[0]).get("calibration") if last else None
+    for name in EXPERIMENTS:
+        account = accounts[name]
+        account["start"], account["runs"] = db.execute(
+            "SELECT min(stamp),count(*) FROM paper_cycles WHERE market=? AND scenario=?", (market,name)).fetchone()
+        last = db.execute("SELECT payload FROM decisions WHERE strategy=? ORDER BY seq DESC LIMIT 1",(name,)).fetchone()
+        account["model"] = history.unpack(last[0]).get("calibration") if last else None
     return dict(start=start, runs=runs, history=marks, accounts=accounts)
 
 
@@ -629,8 +685,10 @@ def comparison(db, market, now):
     diagnostics.annotate(db, accounts, now)
     trial = trial_summary(db, market, {s: accounts.pop(s) for s in TRIAL})
     trial["exits"] = diagnostics.exits(db, now)
-    trial["accounts"][V2]["exits"] = diagnostics.exits(db, now, V2)
+    for name in EXPERIMENTS:
+        trial["accounts"][name]["exits"] = diagnostics.exits(db, now, name)
     for name, account in trial["accounts"].items():
+        account["cohorts"] = risk.cohorts(account["lots"])
         account["performance"] = diagnostics.performance(db, name, account, now)
     history = [dict(stamp=t, scenario=s, buys=b, fills=f, cash=c, tied=i, realized=r)
                for t,s,b,f,c,i,r in db.execute("""

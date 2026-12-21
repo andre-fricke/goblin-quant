@@ -230,6 +230,9 @@ class TradingTest(unittest.TestCase):
                 WHERE strategy=? ORDER BY seq DESC LIMIT 1""",(scenario,)).fetchone()
             self.assertEqual(version,tr.ENGINE)
             audit = history.unpack(payload)
-            self.assertGreater(p["lost"],0)
+            if scenario in (tr.V3,tr.CRATES):
+                self.assertEqual((p["lost"],p["tied"]),(0,0))
+            else:
+                self.assertGreater(p["lost"],0)
             self.assertEqual(audit["lost"],p["lost"])
             self.assertEqual(audit["realized"],-p["lost"])

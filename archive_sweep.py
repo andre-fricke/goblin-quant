@@ -4,13 +4,14 @@ import logging
 import sqlite3
 import zlib
 
+import goblinquant as g
 import history
 import market_lab
 import trading as tr
 
 
 def path_for(path):
-    return path.with_name(path.name+".sweep.sqlite3")
+    return path.with_name(path.name+".v3.sweep.sqlite3")
 
 
 def next_item(path, now):
@@ -51,6 +52,8 @@ def progress(path, now, latest=False):
         return None
     try:
         with closing(sqlite3.connect(market_lab.source(path_for(path)),uri=True,timeout=.25)) as db:
+            if not db.execute("SELECT 1 FROM sqlite_master WHERE name='sweep'").fetchone():
+                return None
             rows = db.execute("""SELECT item,eligible,summary FROM sweep WHERE day=? AND finished<=?
                 ORDER BY finished,item""",(now//history.DAY, (now//history.DAY+1)*history.DAY-1 if latest else now)).fetchall()
         if not rows:
@@ -76,3 +79,40 @@ def progress(path, now, latest=False):
     except (sqlite3.Error,OSError,ValueError,KeyError,TypeError,zlib.error):
         logging.exception("Archive sweep summary unavailable")
         return None
+
+
+def portfolio_result(path, now):
+    """Latest completed shared-budget study visible at this market time."""
+    if not path_for(path).is_file():
+        return None
+    try:
+        with closing(sqlite3.connect(market_lab.source(path_for(path)),uri=True,timeout=.25)) as db:
+            if not db.execute("SELECT 1 FROM sqlite_master WHERE name='portfolios'").fetchone():
+                return None
+            row = db.execute("SELECT summary FROM portfolios WHERE end_ms<=? ORDER BY end_ms DESC LIMIT 1",
+                             (now,)).fetchone()
+            return history.unpack(row[0]) if row else None
+    except (sqlite3.Error,OSError,ValueError,zlib.error):
+        logging.exception("Portfolio summary unavailable")
+        return None
+
+
+def daily_portfolio(path, now):
+    """Each strategy gets one budget across all observed quotes. Never invent absent hours."""
+    previous = portfolio_result(path,now)
+    if previous and previous["day"] >= now//history.DAY:
+        return previous
+    with closing(sqlite3.connect(market_lab.source(path),uri=True)) as db:
+        count = db.execute("""SELECT count(*) FROM snapshots WHERE market=? AND imported_ms<=?
+            AND source_ms BETWEEN ? AND ? AND imported_ms-source_ms BETWEEN 0 AND ?""",
+            (history.MARKET,now,now-7*history.DAY,now,g.STALE_AFTER-1)).fetchone()[0]
+    if count < 24:
+        return previous
+    result = market_lab.replay(path,168,tr.Rules().min_roi,now,vendor=True,journal=False)
+    summary = {k:result[k] for k in ("start","end","count","missing","excluded","accounts")}
+    summary["day"] = now//history.DAY
+    with closing(sqlite3.connect(path_for(path))) as journal, journal:
+        journal.execute("CREATE TABLE IF NOT EXISTS portfolios(day INTEGER PRIMARY KEY,end_ms INTEGER,summary BLOB)")
+        journal.execute("INSERT OR IGNORE INTO portfolios VALUES(?,?,?)",
+                        (summary["day"],summary["end"],history.pack(summary)))
+    return summary

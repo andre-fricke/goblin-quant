@@ -60,6 +60,8 @@ class Dashboard:
         self.queued_stamp = None
         self.study = None
         self.sweep_after = 0
+        self.portfolio_stamp = None
+        self.portfolio_worker = None
         self.next_check = 0
         with closing(g.open_db(path)) as db:
             prior = db.execute("SELECT attempted_ms FROM polls WHERE market=?", (g.MARKET,)).fetchone()
@@ -185,6 +187,19 @@ class Dashboard:
             finally:
                 self.replay_lock.release()
 
+        if (enabled and self.portfolio_stamp != stamp and
+                (self.portfolio_worker is None or not self.portfolio_worker.is_alive())):
+            self.portfolio_stamp = stamp
+            self.portfolio_worker = threading.Thread(target=self.portfolio_study,args=(now,),daemon=True)
+            self.portfolio_worker.start()
+
+    def portfolio_study(self, now):
+        # Independent read-only connection so imports and UI replays can proceed.
+        try:
+            archive_sweep.daily_portfolio(self.path,now)
+        except Exception:
+            logging.exception("Portfolio study deferred until next snapshot")
+
     def poll(self):
         with self.lock:
             now = self.now()
@@ -230,7 +245,8 @@ class Dashboard:
                 result = trading.run(db, g.MARKET, now, g.STALE_AFTER, False, scenario)
                 version = trading.preview_id(result, scenario)
             return dict(market=g.status(db, now), preview=result, version=version,
-                        study=self.study, sweep=archive_sweep.progress(self.path,now), working=self.busy, error=self.paper_error or self.error, nextCheck=self.next_check,
+                        study=self.study, portfolio=archive_sweep.portfolio_result(self.path,now),
+                        sweep=archive_sweep.progress(self.path,now), working=self.busy, error=self.paper_error or self.error, nextCheck=self.next_check,
                         automation=trading.comparison(db, g.MARKET, now),
                         applied=None if not applied else [len(applied["deals"]), len(applied["sales"])])
 
@@ -296,11 +312,11 @@ class Handler(BaseHTTPRequestHandler):
                         db.execute("""INSERT INTO history_queue VALUES(?,?,-1,NULL,'pending')
                             ON CONFLICT(stamp,item) DO UPDATE SET priority=-1""",(row[0],item))
                     return self.reply(200,"Requested · cached histories refresh at most every 6 hours.")
-                if len(parts) in (5,7) and post and parts[2] == "replay":
+                if len(parts) in (5,7) and post and parts[2] in ("replay","portfolio"):
                     if not app.replay_lock.acquire(blocking=False):
                         return self.reply(409, "A backtest is already running.")
                     try:
-                        result = market_lab.replay(app.path,int(parts[3]),int(parts[4]),app.now(),*map(int,parts[5:]))
+                        result = market_lab.replay(app.path,int(parts[3]),int(parts[4]),app.now(),*map(int,parts[5:]),vendor=parts[2]=="portfolio")
                     finally:
                         app.replay_lock.release()
                     return self.reply(200,result)

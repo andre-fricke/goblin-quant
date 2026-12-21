@@ -246,7 +246,8 @@ class Exchange:
                 sweep = archive_sweep.progress(db,stamp,latest=True)
                 # Publish completion once without generating one upload per item.
                 complete = bool(sweep and sweep["done"]>=sweep["eligible"])
-                key = (stamp,checkpoint,failure,revision,complete)
+                portfolio = archive_sweep.portfolio_result(db,stamp)
+                key = (stamp,checkpoint,failure,revision,complete,portfolio and portfolio["end"])
                 if not self.simulation or self.simulation[0]!=key:
                     body = ("As of market snapshot (not current time)\n"+paper_report.render(db,stamp)).encode()
                     self.simulation = (key,body) if b"Automatic item studies unavailable" not in body else None

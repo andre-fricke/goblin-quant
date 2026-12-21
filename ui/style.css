@@ -63,3 +63,10 @@ dialog{max-width:min(440px,93%);padding:25px}dialog::backdrop{background:#0009}h
 .compare div:nth-child(4) strong{color:#dbacff}
 @media(min-width:741px){.compare{grid-template-columns:repeat(2,minmax(0,1fr))}.compare div:nth-child(3){border-left:0;padding-left:0}}
 @media(min-width:1280px){.compare{grid-template-columns:repeat(4,minmax(0,1fr))}.compare div:nth-child(3){border-left:1px solid var(--line);padding-left:16px}}
+.compare details{width:100%;font-size:13px}
+.compare summary{cursor:pointer}
+.compare details small{display:block;margin:5px 0}
+.compare div:nth-child(5) strong{color:#76dbea}
+.compare div:nth-child(6) strong{color:#ffab88}
+@media(min-width:741px) and (max-width:1279px){.compare div:nth-child(5){border-left:0;padding-left:0}}
+@media(min-width:1280px){.compare{grid-template-columns:repeat(3,minmax(0,1fr))}.compare div:nth-child(4){border-left:0;padding-left:0}}

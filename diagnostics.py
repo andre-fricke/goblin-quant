@@ -81,7 +81,7 @@ def performance(db, scenario, account, now):
     if end is None:
         return None
     forecasts = {}
-    if scenario in ("adaptive","adaptive-v2"):
+    if scenario in ("adaptive","adaptive-v2","adaptive-v3","waylaid-crates"):
         for opened, body in db.execute("""SELECT stamp,payload FROM decisions
                 WHERE strategy=? AND stamp BETWEEN ? AND ? ORDER BY seq""",
                 (scenario,end-30*DAY,end)):
