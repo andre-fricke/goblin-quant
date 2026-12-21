@@ -1,22 +1,71 @@
 # GoblinQuant · Roadmap
 
-Stand 21.12.2026. v0.5.3 verwendet die API-Historie ab dem ersten Marktstand. Die Reihenfolge priorisiert ein früh nutzbares Ergebnis bei begrenztem Entwicklungsbudget.
+Stand 21.12.2026 · Ausgeliefert ist [v0.5.3](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.5.3). Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
 
-## v0.5.3
+## Ziel bis 1.0
 
-- [x] Zwei neue Papierdepots, positiver erwarteter Ertrag nach Kaution, Gruppenlimit, täglicher und manueller Marktvergleich mit historischen Kautionen, Auswertung nach Gruppe und Kaufzeit sowie begrenzte Wiederholungen bei API-Fehlern.
-- Lokal mit Python 3.12 geprüft. 132 Python-Tests und zwei Node-Tests bestanden, beide UI-Skripte syntaktisch geprüft. Testfälle umfassen Migration, Teilmengen, Rundung, Zeitgrenzen, Neustart und eine 23-Stunden-Lücke. Mac-Paket und Update prüft die Release-Pipeline. Forever-Referenz 1.60.1.71427 aus früherem Stand. Kein neuer Client-Build geprüft, Addon unverändert.
-- Offen bleiben Genauigkeit der simulierten Verkäufe, Kautionsrundung im Client, unbekannte Gruppen, Laufzeit des täglichen Marktvergleichs auf dem M1 und Lücken bei Standby.
+Eine Wiederverkaufssitzung auf WoW Forever EU PvP Horde soll in fünf bis zehn Minuten aktiver Zeit möglich sein. Der Spieler sieht, was er zu welchem Höchstpreis kaufen kann, was nach der manuellen Postabholung ansteht und wie viel Gold nach allen Kosten tatsächlich übrig bleibt. Auch eine leere Einkaufsliste mit nachvollziehbarem Grund ist ein gültiges Ergebnis.
 
-## Nächster Schritt
+Wir messen den bestätigten Nettogewinn je aktiver Minute über abgeschlossene Handelsdurchläufe. Daneben zeigen wir die gesamte aktive Zeit einschließlich erfolgloser Prüfungen, gebundenes Kapital, überfällige Ware und offene Verluste. Heute gibt es dafür erst simulierte Werte. Die Regeln stehen im [Gesamtkonzept](CONCEPT.md).
 
-Den ersten gemeinsamen Marktvergleich prüfen und ab dem Start von V3 nach 24, 48 und 72 Stunden realisierte Gewinne, verlorene Kautionen und Restkosten gegenüber V2 vergleichen. Crates wegen der 20g-Grenze zusätzlich je gebundenem Gold auswerten. Weiterhin nur Papierhandel.
+## Bestandsaufnahme zu 0.5.3
 
-V2-Start, Zahl der geeigneten Archivartikel und ersten Tagesabschluss prüfen. Nach 24, 48 und 72 Stunden gemeinsame Zeiträume vergleichen. Fallzahlen, offene Ware und Kautionsverluste berücksichtigen. Keine automatische Übernahme von V2 ins Spiel.
+| Bereich | Geprüfter Stand | Offener Nachweis |
+|---|---|---|
+| Mac und Marktarchiv | Lokale App, Updates, stündliche Importe, Detailhistorie, private Berichte | Laufzeit und Speicher auf dem M1, Auswirkung von Standby und fehlenden Stunden |
+| Papierhandel | Getrennte Depots, Teilverkäufe, Kautionen, Ausstiege, Gruppen und Kaufzeiten | Abweichung von tatsächlich verfügbaren Mengen, Verkaufszeiten und Kautionsrundung |
+| Marktvergleich | Gemeinsames Budget je Strategie und historische Kautionen im täglichen Replay | Zeitgleicher Vergleich mit neuen, bei der Entwicklung unbekannten Marktständen |
+| Addon | Preisstufen und Budgetprüfung für eine allgemeine Vorauswahl | Identität der Strategie, vollständige Zuordnung von Vorschlag zu AH-Prüfung |
+| Wiederverkauf | Ablauf und Schutzregeln spezifiziert | Bestätigte Käufe, Post, Bestand, Verkauf, Rückläufer und Erlöse durchgängig abstimmen |
 
-Im Forever-Client die Rundung bei Teilverkäufen prüfen und den Anteil wartender Positionen im Bericht beobachten. Auf dem Mac den automatischen Backfill, die erste ETA-Auswertung und das Speicherwachstum messen. Adaptive zunächst weiter gegen Conservative und Optimistic simulieren. Das persönliche Testfenster ist keine technische Frist. Danach Schwellen auf getrennten Zeitabschnitten prüfen. Die Wirkung von Events und die Schätzung der Abverkaufsdauer brauchen unabhängige Beobachtungen. Vor ML zunächst Fehlerraten, Selektion und zeitliche Validierung prüfen.
+Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die Strategie in trading.py. Die automatische Liste in exchange.references und der manuelle Export im Dashboard verwenden bridge.recommendations. Dort werden bis zu 24 Kandidaten nach Bruttochance vorausgewählt. Das Addon prüft danach unter anderem Gebühren und Budget. Eine im Dashboard gewählte Vergleichsstrategie steuert diese Vorauswahl derzeit nicht. Ein Listeneintrag belegt weder einen Kauf noch einen Verkauf.
 
-## Versionen und Abnahmekriterien
+## Nächste Schritte in Reihenfolge
+
+### 0.5.4 · Empfehlung und AH-Prüfung zuordnen
+
+- [ ] Zuerst einen festen Testmarkt mit unterschiedlichen Vorschlägen der allgemeinen Liste und von V3 anlegen. Den vollständigen Weg über manuellen Export und automatische Referenz bis zum eingelesenen Scan prüfen.
+- [ ] Die allgemeine Liste bleibt Standard. Für einen ausdrücklich gewählten, lesenden Strategieabgleich dieselbe Entscheidung mit Markt, Zeitpunkt, Regelversion, Item, Ziel, Höchstpreis, Menge und Budgetbasis festhalten. Simulierten Bestand nicht als Spielerbestand einsetzen.
+- [ ] Jeden Vorschlag genau einmal je Prüflauf als vollständig, teilweise, nicht ausführbar oder ungeprüft zählen. Zeitüberschreitung, fehlende Stufen, Verfall und abgeschnittene Listen getrennt ausweisen. Wiederholte Imports bleiben folgenlos. Alte Scans ohne Strategiekennung nur als allgemeine Prüfungen auswerten.
+- [ ] Abnahme im Test mit unverändertem Angebot, Preissprung, Teilmenge, Eigenangebot, kleinerem Budget, falschem Markt, veralteter Referenz und doppeltem Import. Kein Ergebnis darf die geplante Menge, Preisgrenze oder das verfügbare Budget überschreiten. Bei fehlendem Nachweis bleibt die Zeile ungeprüft. Keine Käufe auslösen.
+- [ ] Am aktuellen Forever-Client Build und Markt erfassen. Bei mindestens drei verschiedenen frischen Marktständen Plan und Ergebnis manuell gegenprüfen. Jede Abweichung erklären. Das ist eine Funktionsprüfung, kein Rentabilitätsnachweis.
+
+### 0.5.5 · Bestehende Strategien unabhängig prüfen
+
+- [ ] Die Beobachtung beginnt bereits mit dem ersten gemeinsamen frischen Stand nach Einführung von V3. V2 und V3 mit denselben Regeln wie in 0.5.3 und identischen 100g Startkapital neu und isoliert abspielen. Fortlaufende Depots mit unterschiedlicher Vorgeschichte bleiben unangetastet. Nur zum Entscheidungszeitpunkt bekannte Daten zulassen.
+- [ ] Für die erste Auswertung zwei aufeinanderfolgende, nicht überlappende Sieben-Tage-Fenster und je Strategie mindestens 30 Käufe mit abgelaufener 72-Stunden-Frist anstreben. Fehlende Stunden je Fenster zählen. Bei weniger als 90 % Stundenabdeckung oder zu wenigen Fällen bleibt das Ergebnis vorläufig. Späte Käufe separat als offen zeigen. Laufende Tagesberichte mit überlappenden Tagen nicht als unabhängige Wiederholungen zählen.
+- [ ] Pro Fenster zusätzlich Prognosefehler für fällige Verkäufe und unbekannte Verkaufszeiten ausweisen. Gedeckeltes Endvermögen, realisierten Nettogewinn, verlorene und gebundene Kautionen, größten Rückgang vom bisherigen Höchststand, Restkosten nach 72 Stunden und Verkaufsquote nach 24/48/72 Stunden vergleichen. Fehlende Bewertungen bleiben unbekannt. Die Auswirkung der größten Warengruppe durch einen separaten Durchlauf ohne diese Gruppe prüfen.
+- [ ] V3 nur bevorzugen, wenn sie in beiden Fenstern beim gedeckelten Endvermögen vorne liegt, über beide Fenster zusammen mindestens gleich viel realisiert und weder der größte Rückgang noch die Restkosten nach 72 Stunden steigen. Bei gemischtem Ergebnis beide Varianten weiter beobachten. Diese Schwellen sind Arbeitsannahmen für die Auswahl einer Papierstrategie, keine statistische Garantie oder Handelsfreigabe.
+- [ ] Bei einer Regeländerung einen neuen, zeitlich späteren Prüfzeitraum festlegen. Erst bei einem wiederholt messbaren Problem eine einzelne Änderung mit vorab definiertem Erfolgskriterium testen. Eine V4, Parametersuche oder ML sind kein fest eingeplanter nächster Schritt.
+
+### 0.6 · Bestätigte Käufe und geschützter Bestand
+
+- [ ] Zuerst mit Testbuchungen Kauf, Teilkauf, Abbruch, manuelle Postabholung und Neustart durchspielen. Einkaufskosten, offene Verpflichtungen, Reserve und Itemlimit müssen auf den Kupferbetrag stimmen. Private und selbst gefarmte Ware bleibt unberührt. Unklare Mengen gehen in REVIEW.
+- [ ] Erst nach der Clientprüfung und separater Nutzerentscheidung einen begrenzten, spielerbestätigten Versuch mit Spielgold durchführen. Kein automatischer Wechsel aus dem Papierhandel. Eine manuelle Erfassung bleibt möglich, falls der Client keine eindeutige Bestätigung liefert.
+
+### 0.7 bis 1.0 · Verkauf und Abrechnung
+
+- [ ] **0.7** Nach der Abholung pro Position SELL, HOLD oder REVIEW mit Begründung anzeigen. Vor dem Posting Preisstufen, Menge, Mindestmarge und Kaution neu prüfen. Abbruch und Fortsetzung dürfen keine Doppelbuchung erzeugen.
+- [ ] **0.8** Teilverkauf, Rückläufer, erneute Auktion, Erstattung und verlorene Kaution getrennt buchen. Das Rechenbeispiel in Abschnitt 2 des Konzepts muss 4g 93s 75c vor weiteren Kosten und 6g 30s Restbestand ergeben. Doppelte Ereignisse und Neustart ändern diese Beträge nicht.
+- [ ] **1.0** Auf dem M1 mindestens drei vollständige Wiederverkaufsdurchläufe nachvollziehen. Jede Gold- und Mengenänderung ist belegt oder offen markiert. Keine ungeklärte Buchung als Gewinn zählen. Aktive Zeit je Sitzung messen, einschließlich Preisprüfung und Briefkasten. Ziel sind im Median höchstens zehn Minuten. Gewinn je Minute, Verluste und offene Ware gemeinsam ausweisen. Addon-Installation, Wiederherstellung und Installationsanleitung prüfen.
+
+### Nach 1.0
+
+Berufe, Verarbeitung, Produktionsketten, Benachrichtigungen und optionaler Cloud-Betrieb bleiben im Konzept. Ihre Priorität richtet sich nach dem gemessenen Aufwand und Ertrag des direkten Wiederverkaufs. Die zeitliche Validierung aus der früher für 1.5 vorgesehenen Arbeit ist bereits für 0.5.5 eingeplant.
+
+- [ ] **v1.1.0 – Berufe.** Charaktere, Rang, exakter Skill, Aktivschalter und Rezeptkenntnis speichern. Unbekannte Werte und manuelle Korrekturen erhalten.
+- [ ] **v1.2.0 – Verarbeitung.** Alchemy, Disenchanting und Tailoring mit direktem Verkauf vergleichen. Fehlendes Rezept und unsichere Ausbeute testen.
+- [ ] **v1.3.0 – Produktionsketten.** Weitere Berufe, Transfers und mehrstufige Verarbeitung ohne doppelte Materialzuweisung prüfen.
+- [ ] **v1.4.0 – Dashboard und Push.** Auswertungen gegen Handelsbuch abgleichen. Veraltete oder doppelte Benachrichtigungen unterdrücken.
+- [ ] **Optionale spätere Cloud-Migration bei Bedarf.** Wiederherstellung aus lokalem Backup, geschützte Verbindung und unabhängigen Betrieb bei ausgeschaltetem Mac prüfen.
+
+## Prüfstand am 21.12.2026
+
+- [x] 0.5.3 mit Adaptive V3, Waylaid Crates, Kautionsrisiko vor dem Kauf, Gruppenlimit, täglichem Marktvergleich und begrenzten Wiederholungen bei API-Fehlern ausgeliefert. [Mac-Build und Veröffentlichung](https://github.com/andre-fricke/goblin-quant/actions/runs/50828752327) und [Apple-Silicon-Build](https://github.com/andre-fricke/goblin-quant/actions/runs/50828752434) erfolgreich.
+- [x] Quellstand 0.5.3 erneut lokal geprüft. 132 Python-Tests und zwei Node-Tests bestanden. Beide UI-Skripte bestehen die Syntaxprüfung. Diese Planungsänderung verändert keine Handelslogik.
+- [ ] Die zusätzliche Lua-5.1-Prüfung konnte lokal wegen fehlendem lupa nicht ausgeführt werden. Kein aktueller Client-Build nachgewiesen. Frühere Referenz 1.60.1.71427. Vor dem Addon-Abgleich neu prüfen. Offen bleiben außerdem Laufzeit und Speicherbedarf auf dem M1, die frühere API-Fehlerursache ohne Originalantwort und die Kautionsrundung im Client.
+
+## Entwicklungsverlauf bis 0.5.2
 
 - [x] **v0.1.0 – Konzept.** Gesamtumfang, Quellenprüfung, offene technische Fragen, Übergaberegeln und Rollen der Komponenten dokumentiert.
 - [x] **v0.1.1 – Lokaler Betrieb.** Eine eigenständige macOS-App mit SQLite und separatem WoW-Addon als Ziel festgelegt.
@@ -45,23 +94,13 @@ Im Forever-Client die Rundung bei Teilverkäufen prüfen und den Anteil wartende
 - [x] **0.5.1 – Bericht und Kapitalbindung.** 119 Python- und zwei Node-Tests. Teilverkäufe, Datenpausen, negative Erträge, spätes Replay und fehlerhafte Archive geprüft. Referenzbuild 1.60.1.71427, keine Client- oder Addon-Änderung. Nächster Schritt ist der Abgleich der ersten fälligen Kautionen und des nächsten Detailfehlers im privaten Export. Der historische ValueError lässt sich ohne ursprüngliche Antwort nicht auflösen.
 
 - [x] **0.5.2 – Adaptive V2 und Archivtests.** Eigene 100g ab dem nächsten Marktstand, Kalibrierung anhand früherer Adaptive-Käufe, Mengenbegrenzung und Ereignisrisiken. Fortschritt der täglichen Einzeltests bleibt bei Unterbrechungen erhalten. 124 Python- und zwei JavaScript-Tests sowie Mac-Build mit Start- und Updateprüfung erfolgreich. Kein neuer Forever-Client geprüft, Referenz bleibt 1.60.1.71427. Offene Risiken sind kleine Stichproben, Selektionsverzerrung im Archiv, Laufzeit auf dem M1 und der Unterschied zwischen modellierten Verkäufen und echten Geboten.
-- [ ] **Abnahme 0.5.0.** Auf macOS Dashboard und Paket testen, ersten konkreten API-Fehler prüfen, Replayspeicher und Laufzeit messen. Frühere ValueError-Ursache ohne Antwortdaten offen. Nach 72 Stunden Verkaufshäufigkeiten und Kautionsverluste überprüfen. Adaptive-Ranking verwendet weiterhin die bisherige Heuristik. Optimistic bleibt eine Modellobergrenze mit Vollfüllungen am Ziel.
-- [ ] **Später – Action Center und Sell Queue.** Manuelle Postabholung, Teilmengen, private Bestände, HOLD, SELL, REVIEW, abgebrochene Queue und Rückläufer prüfen.
-- [ ] **v1.0.0 – Wiederverkauf.** Auf dem Mac vom Import bis zum verbuchten Verkauf durchspielen. Beispielrechnung aus dem Konzept, Neustart und doppelte Ereignisse testen. Addon-Installation, Wiederherstellung und Ressourcenverbrauch prüfen. Installationsanleitung abschließen.
-- [ ] **v1.1.0 – Berufe.** Charaktere, Rang, exakter Skill, Aktivschalter und Rezeptkenntnis speichern. Unbekannte Werte und manuelle Korrekturen erhalten.
-- [ ] **v1.2.0 – Verarbeitung.** Alchemy, Disenchanting und Tailoring mit direktem Verkauf vergleichen. Fehlendes Rezept und unsichere Ausbeute testen.
-- [ ] **v1.3.0 – Produktionsketten.** Weitere Berufe, Transfers und mehrstufige Verarbeitung ohne doppelte Materialzuweisung prüfen.
-- [ ] **v1.4.0 – Dashboard und Push.** Auswertungen gegen Handelsbuch abgleichen. Veraltete oder doppelte Benachrichtigungen unterdrücken.
-- [ ] **v1.5.0 – Erweiterte Validierung der Backtests.** Zeitlich getrennte Testdaten verwenden. Prognosefehler, unverkaufte Ware und realisierte Gewinne separat ausweisen.
-- [ ] **Optionale spätere Cloud-Migration bei Bedarf.** Wiederherstellung aus lokalem Backup, geschützte Verbindung und unabhängigen Betrieb bei ausgeschaltetem Mac prüfen.
-
-## Auslieferung
+## Frühere Auslieferungen
 
 [v0.3.2 Universal-Build](https://github.com/andre-fricke/goblin-quant/actions/runs/49413354019) auf macOS 15.8.3 mit Intel-Prozessor. Alle 31 Tests, ARM64-Prüfung der Mach-O-Dateien, Signaturprüfung und Starttest auf Intel bestanden. Der lokale Browsertest deckt die Übernahme eines simulierten Bestands, die zweite Strategie, den Vergleich, den Verlauf und die gespeicherte Pause ab. Mit dem Marktstand vom 14.12.2026 um 23:04 MEZ wurden je neuem Testdepot neun Positionen für 79g 99s 53c eröffnet. Diese Testwerte sind keine Verkaufsprognose.
 
 [v0.3.1](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.3.1) ist als öffentliche Apple-Silicon-ZIP veröffentlicht. Download ohne Anmeldung, Archivintegrität, SHA-256 und Paketversion geprüft. Beim Test der nächsten Release-Prüfung wurde die korrekte Version akzeptiert und eine abweichende oder ungültige Version abgelehnt.
 
-## Offene Prüfungen
+## Historische Prüfprotokolle
 
 Am 14.12.2026 unter Linux mit Python 3.12 getestet. Ein Live-Snapshot von 21:04:33 UTC ergab 7.409 Items, 417.658 Auktionen und 4.145.059 Einheiten. 37 Items hatten keine aktiven Angebote. Zweiter Import als Duplikat erkannt. SQLite-Integrität und Fremdschlüssel ohne Befund. Acht Offline-Tests bestanden. Bei sechs Stunden zwischen zwei Snapshots fehlen fünf Zwischenstände.
 

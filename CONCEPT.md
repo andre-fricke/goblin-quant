@@ -1,5 +1,15 @@
 # GoblinQuant · Gesamtkonzept
 
+## Entscheidungsgrundlage für den Wiederverkauf · 21.12.2026
+
+Die erste vollständige Version soll einen spielerbestätigten Wiederverkauf in kurzen Sitzungen ermöglichen. Die [Roadmap](ROADMAP.md) beschreibt den Prüfweg. Für die Bewertung trennen wir drei Arten von Ergebnissen.
+
+1. **Papierhandel** modelliert Verkäufe und Kautionen. Ein historischer Vergleich auf Daten, die zur Entwicklung beitrugen, dient der Hypothesenbildung. Für die Auswahl vergleichen wir unveränderte Strategien ab demselben Zeitpunkt mit gleichem Kapital auf späteren Daten.
+2. **Preisprüfung im Spiel** misst, welcher Anteil der vorgeschlagenen Stückzahl zum erlaubten Preis und innerhalb des tatsächlichen Budgets verfügbar war. Dazu gehören die Quote der geprüften Vorschläge und die Gründe für fehlende Prüfungen. Mehrere Abfragen derselben Referenz bleiben als Wiederholungen erkennbar. Die allgemeine Watchlist von 0.5.3 ist keiner Adaptive-Variante zugeordnet.
+3. **Bestätigte Transaktionen** liefern den tatsächlichen Ertrag. Nur bestätigte Nettoerlöse abzüglich der zugeordneten Einkaufskosten und tatsächlich verlorenen Kautionen zählen. Gebühren nur einmal abziehen. Gebundene Kautionen und Restbestand separat zeigen. Gewinn je aktiver Minute teilt das realisierte Ergebnis im Berichtszeitraum durch die gesamte aktive Handelszeit einschließlich ergebnisloser Sitzungen. Ohne Zeitmessung bleibt die Kennzahl unbekannt.
+
+Ein Modellvorteil allein löst keine Spielaktion aus. Auch bei einer besseren Strategie bleiben Preisprüfung und Bestätigung beim Spieler. Die folgenden Funktionsbeschreibungen enthalten sowohl implementierte Teile als auch das Zielbild. Den jeweiligen Stand nennt die Roadmap.
+
 ## Modell für die erste Auktion ab 0.5.3
 
 Adaptive V3 übernimmt die Mengenbegrenzung von V2 und betrachtet bis zu 30 zurückliegende, getrennte 24-Stunden-Fenster am gleichen UTC-Stundenraster. Die 23 Stunden nach dem gedachten Posting zählen, wenn mindestens zwölf Stunden mit Umsatzangabe vorliegen. Fehlende Stunden tragen keinen Absatz bei. Für Stunden ab Zielpreis gilt die konservative Volumengrenze mit halbem Gewicht für abgeleitete Umsätze bei bekannter Aufteilung. Ein bekanntes Handelshoch unter dem Ziel schließt Umsatz aus. Ein zusätzliches Fenster ohne Verkauf dämpft kleine Stichproben.
