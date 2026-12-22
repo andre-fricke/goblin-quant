@@ -24,7 +24,7 @@ C_AuctionHouse={
 local log=print
 print=function(s) output[#output+1]=s end
 local ns={}
-for _,file in ipairs({"Mail.lua","Probe.lua"}) do
+for _,file in ipairs({"Lot.lua","Mail.lua","Probe.lua"}) do
     assert(loadfile("ui/addon/GoblinQuantProbe/"..file))("GoblinQuantProbe",ns)
 end
 local cmd=SlashCmdList.GOBLINQUANTPROBE
@@ -164,3 +164,83 @@ GetInboxNumItems=nil
 cmd("mail")
 assert(output[#output]:find("Missing GetInboxNumItems"))
 log("Mailbox snapshot checks passed")
+
+-- Manually declared test lot, two units. No real trades.
+local gold,owned=10000,nil
+function GetMoney() return gold end
+function GetInboxNumItems() return #inbox,#inbox end
+C_Item={GetItemNameByID=function(id) if id==2589 then return "Linen Cloth" end end}
+function C_AuctionHouse.GetNumOwnedAuctions() return owned and 1 or 0 end
+function C_AuctionHouse.GetOwnedAuctionInfo(i) return owned end
+function GetInboxInvoiceInfo(i)
+    local v=inbox[i]
+    return v.kind,v.name,"private seller",v.gross,v.n,v.dep,v.fee,0
+end
+local buyer={kind="buyer",items={{2589,2}},gross=36,n=2}
+local sale={kind="seller",name="Linen Cloth",gross=40,n=2,dep=1,fee=2,money=39}
+local function setup()
+    cmd("clear")
+    cmd("track 2589 2 36")
+    inbox={buyer}
+    assert(readMail().note:find("Buyer matches"))
+    cmd("post 20 1")
+    assert(GoblinQuantProbeLot.state=="watching")
+end
+local function created()
+    gold=gold-1
+    frame:OnEvent("AUCTION_HOUSE_AUCTION_CREATED",123)
+    tick(4.1)
+end
+cmd("track 2589 2 36")
+inbox={buyer,buyer}
+assert(readMail().note:find("REVIEW"))
+assert(GoblinQuantProbeLot.state=="armed")
+setup()
+owned={auctionID=123,itemKey={itemID=2589},quantity=2}
+created()
+assert(GoblinQuantProbeLot.verified and GoblinQuantProbeLot.state=="posted")
+assert(report().before==nil)
+inbox={sale}
+local note=readMail().note
+assert(note:find("implied fee 2c") and note:find("net change +2c",1,true))
+assert(readMail().note==note)
+inbox={sale,sale}
+assert(readMail().note:find("REVIEW"))
+inbox={sale}
+sale.name="Other"
+assert(readMail().note:find("REVIEW"))
+sale.name="Linen Cloth"
+sale.money=40
+assert(readMail().note:find("REVIEW"))
+sale.money=39
+inbox={{kind="seller_temp_invoice"}}
+assert(readMail().note:find("Pending"))
+inbox={{subject="Expired: Linen Cloth",items={{2589,2}}}}
+assert(readMail().note:find("possible expiry"))
+setup()
+owned.itemKey.itemID=8170
+created()
+assert(GoblinQuantProbeLot.state=="review")
+owned=nil
+setup()
+created()
+assert(GoblinQuantProbeLot.verified==nil and report().note:find("unverified"))
+inbox={sale}
+assert(readMail().note:find("REVIEW: post item unverified"))
+setup()
+frame:OnEvent("AUCTION_HOUSE_AUCTION_CREATED",123)
+frame:OnEvent("AUCTION_HOUSE_AUCTION_CREATED",124)
+gold=gold-1
+tick(5)
+assert(GoblinQuantProbeLot.state=="review")
+setup()
+frame:OnEvent("AUCTION_HOUSE_AUCTION_CREATED",123)
+tick(5)
+assert(GoblinQuantProbeLot.state=="review")
+setup()
+tick(61)
+assert(GoblinQuantProbeLot.state=="review")
+cmd("clear")
+assert(not GoblinQuantProbeLot)
+checkPrivacy(GoblinQuantProbeLog)
+log("Single-lot correlation checks passed")

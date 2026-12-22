@@ -1,7 +1,9 @@
 ## Interface: 16001
 ## Title: GoblinQuant Probe
 ## Notes: Optional read-only Forever diagnostics. Type /gqprobe for help.
-## Version: 0.2.0
+## Version: 0.3.0
 ## SavedVariables: GoblinQuantProbeLog
+## SavedVariablesPerCharacter: GoblinQuantProbeLot
+Lot.lua
 Mail.lua
 Probe.lua

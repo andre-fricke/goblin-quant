@@ -12,7 +12,7 @@ end
 local function inspect(index)
     local _,_,_,subject,money,cod,_,count,_,_,_,reply,gm=GetInboxHeaderInfo(index)
     if gm or reply or amount(cod)~=0 or type(subject)~="string" then return end
-    local kind,_,_,a,b,c,d,e=GetInboxInvoiceInfo(index)
+    local kind,invoiceItem,_,a,b,c,d,e=GetInboxInvoiceInfo(index)
     local invoice=kind=="seller" or kind=="buyer" or kind=="seller_temp_invoice"
     if not invoice then
         if not count or count==0 or money~=0 or reply~=false then return end
@@ -22,6 +22,7 @@ local function inspect(index)
     end
     local row={kind=kind,money=amount(money),items={}}
     if invoice then
+        if kind=="seller" then row.nameMatch=G.invoiceMatches(invoiceItem) end
         -- Observe positions only. Do not assign financial meanings by guesswork.
         row.fields={amount(a),amount(b),amount(c),amount(d),amount(e)}
     end
@@ -64,7 +65,9 @@ function G.mailSummary(r,say)
         if row.fields then
             for j=1,5 do fields[j]=tostring(row.fields[j] or "?") end
         end
-        say(row.kind.." / attached "..(row.money or "?").."c / "..table.concat(items,", "):
+        local match=""
+        if row.nameMatch~=nil then match=row.nameMatch and " / name matches" or " / name differs" end
+        say(row.kind..match.." / attached "..(row.money or "?").."c / "..table.concat(items,", "):
             sub(1,90)..(row.incomplete and " REVIEW" or "")..
             (row.fields and " / raw 4-8: "..table.concat(fields,"/") or ""))
     end

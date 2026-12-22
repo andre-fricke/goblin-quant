@@ -2,7 +2,7 @@
 local _,G=...
 local frame = CreateFrame("Frame")
 local version, build, _, interface = GetBuildInfo()
-local mailShown,mailUpdated
+local mailShown,mailUpdated,before
 local run, deadline, nextAt, pending, partial
 local function say(s) print("GQ Probe | "..s) end
 local function begin(mode)
@@ -17,6 +17,7 @@ local function summary(r)
     if not r then say("No report.") return end
     say(version==r.version and ("Build "..r.build.." / "..r.mode) or tostring(r.version))
     if r.mode=="mail" then G.mailSummary(r,say)
+    elseif r.mode=="post" then say("Posting observation")
     elseif r.mode=="scan" then
         local n=0
         for _,v in ipairs(r.rows) do
@@ -32,11 +33,13 @@ local function summary(r)
         for _,k in ipairs(keys) do say(k.." x"..r.events[k]) end
         if #keys==0 then say("No matching events observed.") end
     end
+    if r.note then say(r.note) end
     say(("%s / %.1fs"):format(r.status or "interrupted",r.elapsed or 0))
 end
 local function finish(status)
     frame:UnregisterAllEvents()
     run.status=status
+    if run.mode=="post" then G.postResult(run,before) before=nil end
     run.elapsed=GetTime()-run.started
     local report=run
     run,pending,partial=nil,nil,nil
@@ -92,6 +95,19 @@ local function complete(row)
 end
 frame:SetScript("OnEvent",function(_,event,id,...)
     if not run then return end
+    if run.mode=="post" then
+        local lot=GoblinQuantProbeLot
+        if GetTime()>=deadline then return end
+        if event=="AUCTION_HOUSE_AUCTION_CREATED" then
+            run.created=run.created+1
+            if run.created==1 then
+                if integer(id,1) then lot.auction=id end
+                deadline=GetTime()+4
+            end
+        elseif event=="AUCTION_HOUSE_POST_ERROR" then finish("post error") return end
+        G.checkOwned(lot)
+        return
+    end
     if run.mode=="mail" then
         if event=="MAIL_CLOSED" then finish("Closed before reading. Try again.") return end
         if event=="MAIL_SHOW" then mailShown=true end
@@ -126,6 +142,10 @@ end)
 frame:SetScript("OnUpdate",function()
     if not run then return end
     local now=GetTime()
+    if run.mode=="post" then
+        if now>=deadline then finish(run.created>0 and "observed" or "timeout") end
+        return
+    end
     if run.mode=="mail" then
         if now>=deadline then finish("No settled inbox update. Retry before opening.") return end
         if not nextAt or now<nextAt then return end
@@ -133,6 +153,7 @@ frame:SetScript("OnUpdate",function()
         if not ok then finish("Mailbox read unavailable") return end
         if not result then finish(err) return end
         run.shown,run.total,run.skipped,run.rows=result.shown,result.total,result.skipped,result.rows
+        run.note=G.compare(run)
         finish(result.shown<result.total and "Partial inbox" or
                (result.total==0 and "Empty inbox" or "Snapshot complete"))
         return
@@ -171,6 +192,35 @@ SlashCmdList.GOBLINQUANTPROBE=function(msg)
     end
     if msg=="last" then summary(GoblinQuantProbeLog and GoblinQuantProbeLog[#GoblinQuantProbeLog]) return end
     if version~="1.60.1" or interface~=16001 then say("Unverified client "..version.." / "..build) return end
+    if msg=="lot" then
+        say(GoblinQuantProbeLot and G.describe(GoblinQuantProbeLot) or "No tracked lot.")
+        return
+    end
+    if msg=="clear" then GoblinQuantProbeLot=nil say("Test link cleared. Reports retained.") return end
+    if msg:match("^track") then G.arm(msg,say) return end
+    if msg:match("^post") then
+        local lot=GoblinQuantProbeLot
+        if not lot or lot.state~="buyer" then say("Verify buyer mail first.") return end
+        if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then say("Open AH first.") return end
+        local unit,dep=msg:match("^post (%d+) (%d+)$")
+        unit,dep=tonumber(unit),tonumber(dep)
+        if not unit or unit<1 or unit*lot.n>5000000 or dep>5000000 then
+            say("Usage: /gqprobe post UNIT_COPPER TOTAL_DEPOSIT_COPPER") return
+        end
+        local ok,gold=pcall(GetMoney)
+        if not ok or not integer(gold,0) then say("Gold unavailable.") return end
+        local registered,value=pcall(frame.RegisterEvent,frame,"AUCTION_HOUSE_AUCTION_CREATED")
+        if not registered or value==false then say("Creation event unavailable.") return end
+        pcall(frame.RegisterEvent,frame,"OWNED_AUCTIONS_UPDATED")
+        pcall(frame.RegisterEvent,frame,"AUCTION_HOUSE_POST_ERROR")
+        begin("post")
+        before=gold
+        run.created=0
+        lot.state,lot.unit,lot.deposit="watching",unit,dep
+        deadline=GetTime()+60
+        say("Watching for 60s. Manually post only the tracked lot. Wait 4s after posting.")
+        return
+    end
     if msg=="mail" then
         if MailFrame and MailFrame:IsShown() then say("Close the mailbox first.") return end
         for _,name in ipairs({"GetInboxNumItems","GetInboxHeaderInfo","GetInboxInvoiceInfo","GetInboxItem"}) do
@@ -227,5 +277,5 @@ SlashCmdList.GOBLINQUANTPROBE=function(msg)
         say("Scanning. Leave the AH open and avoid other searches.")
         return
     end
-    say("/gqprobe mail / scan [item IDs] / events / last / stop")
+    say("/gqprobe track / mail / post / lot / clear / scan / events / last / stop")
 end
