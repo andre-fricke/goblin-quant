@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 21.12.2026 · Ausgeliefert ist [v0.5.11](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.5.11). Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
+Stand 22.12.2026 · Ausgeliefert ist [v0.5.11](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.5.11). Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
 
 ## Ziel bis 1.0
 
@@ -71,7 +71,13 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 
 ## Nächste Schritte in Reihenfolge
 
-- [ ] Bei einer Regeländerung einen neuen, zeitlich späteren Prüfzeitraum festlegen. Erst bei einem wiederholt messbaren Problem eine einzelne Änderung mit vorab definiertem Erfolgskriterium testen. Eine V4, Parametersuche oder ML sind kein fest eingeplanter nächster Schritt.
+### Adaptive V4 · Entscheidungen beim AH-Besuch
+
+- [x] **22.12.2026, Planung.** Gemeinsamen Einstellplan für AH und Taschen-Tooltip im [Gesamtkonzept](CONCEPT.md) festgelegt. Zwei gespeicherte V3-Prüfungen auf WoW Forever Build 71542 lagen über dem Limit. Das belegt den Prüfbedarf. V4 ist noch nicht implementiert oder im Client getestet.
+- [ ] **Als Nächstes den Besuch simulieren.** V2 und V3 unverändert weiterführen. Mit gleichem Startbudget einen und zwei Besuche täglich sowie drei und wechselnde Zeiten als Vergleich testen. Bewertungen nur aus vorher bekannten Daten bilden. Erst beim Besuch aus dann sichtbaren Preisstufen neue Käufe ermitteln. Fehlende Mengen, Datenlücken und verzögerte Ausführung separat ausweisen. Keine rückwirkenden Käufe zum alten Signalpreis.
+- [ ] **Verkauf mit simulieren.** Sofortiges Einstellen gegen Warten bis zum nächsten erreichbaren Fenster vergleichen. Verkäufe frühestens nach Abholung und Posting zulassen. Teilmengen, Gebühren, Kautionsverluste, Rückläufer und offene Ware in Kupfer abrechnen. Vor einem neuen, zeitlich späteren Prüfzeitraum die Regeln festschreiben. Maßstab ist ein höherer Nettogewinn je aktiver Minute bei gleichem Budget und Besuchsplan gegenüber sofortigem Einstellen. Auch erfolglose Besuche, Kapitalbindung, Verluste und Datenabdeckung berichten.
+- [ ] **Client prüfen.** Auf dem dann aktuellen Forever-Build Scanzeit, Abdeckung, Preisstufen, zulässige Stapel und Laufzeiten, Tooltip und Übernahme der Bewertungen mit und ohne Reload messen. Ein neues Angebot ohne API-Signal muss bei gültiger Bewertung und günstigem Live-Preis berücksichtigt werden können. Bei Timeout oder veralteter Bewertung die betroffene Empfehlung sperren.
+- [ ] **Anzeige abnehmen.** Vor dem Kauf den Einstellplan zeigen. Für dasselbe Los in AH und Tooltip identische Menge, Preisgrenzen, Stapel, Laufzeit und lokale Uhrzeit prüfen. HOLD → CHECK AH → SELL NOW → LISTED sowie verpasste Fenster, Preissturz, Teilkäufe, gemischten Privatbestand, Neustart und Zeitumstellung testen. Menüleiste auf fällige Prüfungen und Verkaufsaktionen abstimmen.
 
 ### 0.6 · Bestätigte Käufe und geschützter Bestand
 
@@ -80,7 +86,7 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 
 ### 0.7 bis 1.0 · Verkauf und Abrechnung
 
-- [ ] **0.7** Nach der Abholung pro Position SELL, HOLD oder REVIEW mit Begründung anzeigen. Vor dem Posting Preisstufen, Menge, Mindestmarge und Kaution neu prüfen. Abbruch und Fortsetzung dürfen keine Doppelbuchung erzeugen.
+- [ ] **0.7** Nach der Abholung den Einstellplan je Position in AH und Item-Tooltip aktualisieren. Vor dem Posting Preisstufen, Menge, Mindestmarge und Kaution neu prüfen. Abbruch und Fortsetzung dürfen keine Doppelbuchung erzeugen.
 - [ ] **0.8** Teilverkauf, Rückläufer, erneute Auktion, Erstattung und verlorene Kaution getrennt buchen. Das Rechenbeispiel in Abschnitt 2 des Konzepts muss 4g 93s 75c vor weiteren Kosten und 6g 30s Restbestand ergeben. Doppelte Ereignisse und Neustart ändern diese Beträge nicht.
 - [ ] **1.0** Auf dem M1 mindestens drei vollständige Wiederverkaufsdurchläufe nachvollziehen. Jede Gold- und Mengenänderung ist belegt oder offen markiert. Keine ungeklärte Buchung als Gewinn zählen. Aktive Zeit je Sitzung messen, einschließlich Preisprüfung und Briefkasten. Ziel sind im Median höchstens zehn Minuten. Gewinn je Minute, Verluste und offene Ware gemeinsam ausweisen. Addon-Installation, Wiederherstellung und Installationsanleitung prüfen.
 

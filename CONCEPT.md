@@ -1,5 +1,43 @@
 # GoblinQuant · Gesamtkonzept
 
+## Zielbild für Adaptive V4 · 22.12.2026
+
+Der Spieler besucht das AH ein- bis zweimal täglich zu selbst gewählten Zeiten. Die erste Zeile jeder Empfehlung beantwortet zwei Fragen. Was soll ich jetzt tun? Wann soll ich die Ware einstellen oder erneut prüfen? Dieses Zielbild hat Vorrang vor früheren Planungen. Die folgenden Abschnitte zu 0.5.x beschreiben weiterhin den laufenden Papierhandel.
+
+### Vom Marktarchiv zum Einkauf
+
+Die Mac-App aktualisiert im Hintergrund pro Item und Variante eine Bewertung mit Datenstand, Gültigkeit, Preisverlauf, geschätztem Absatz, Risiko und möglichen Einstellfenstern. Das Addon lädt diese Daten vor dem Besuch. Es zeigt ihr Alter und einen eventuell nötigen Reload an. Die Planung setzt keine direkte Verbindung zur laufenden App voraus.
+
+Beim Öffnen des AH prüft das Addon zuerst vorhandene Handelsware und offene Verpflichtungen. Dann durchsucht es den im Client tatsächlich prüfbaren Markt. Auch ein bewertetes Item ohne vorheriges API-Kaufsignal kann zum Kauf werden. Bei begrenzter Scanzeit priorisiert das Addon Kandidaten und zeigt die erreichte Abdeckung. Fehlende Ergebnisse gelten als ungeprüft.
+
+Erst die aktuellen fremden Angebote, verfügbare Mengen je Preisstufe und das freie Gold nach Reserve, Kautionen und Limits ergeben die Einkaufsliste. Vor jeder Bestätigung erneut prüfen und nach Teilkäufen neu rechnen. **BUY NOW** zeigt Menge, Stückpreis, Höchstpreis, Gesamtausgabe, Risiko, erwarteten Nettogewinn und Rendite. Bereits hier steht der vollständige Einstellplan. Kauf und Einstellen bestätigt der Spieler jeweils selbst. Die Post holt er manuell ab.
+
+### Ein Einstellplan für AH und Item-Tooltip
+
+Beide Ansichten lesen denselben Plan je Handelsposition. Im AH stehen fällige Verkäufe vor neuen Käufen. Außerhalb des AH bleibt der Plan im normalen Item-Tooltip der Tasche sichtbar. Er nennt Aktion, Datum, Ortszeit mit Zeitzone, Menge, Ziel- und Mindestpreis je Stück, Stapelaufteilung, Auktionsdauer und nächsten Prüfzeitpunkt. Die geschätzte Zeit **bis zum Verkauf** steht getrennt vom Zeitpunkt **zum Einstellen**. Bei mehreren Einkaufslosen die Mengen getrennt ausweisen. Private Mengen bleiben geschützt.
+
+| Situation | Anweisung und nächster Schritt |
+|---|---|
+| Späteres Fenster lohnt sich | **HOLD** mit Grund und konkretem Zeitfenster |
+| Fenster beginnt, aktueller Scan fehlt | **CHECK AH** mit fälliger Preisprüfung |
+| Ware abgeholt, Zeitfenster und aktuelle Konditionen passen | **SELL NOW** mit ausführbaren Stapeln, Preis und Laufzeit |
+| Auktion läuft | **LISTED** mit Ablauf und nächster Prüfung |
+| Ware zurück, neu geprüft | **RELIST** zum bisherigen Preis oder **REPRICE** mit neuem Preis |
+| Haltefrist erreicht oder Verlust droht | **EXIT** mit begründeter Ausstiegsoption und erwartetem Verlust zur Bestätigung |
+| Keine Kaufchance, privater Bestand oder unklare Zuordnung | **SKIP**, **PERSONAL** bzw. **REVIEW** mit Grund und gegebenenfalls Klärungsschritt |
+
+Beispiel für dieselbe Position in beiden Ansichten, mit fiktiven Werten:
+
+> **HOLD · List today, 22 Dec, 18:00–21:00 CET**  
+> 40 × Rugged Leather · 2 stacks of 20 · 12h  
+> Target 12s each · Minimum 10s 50c each · Check AH at 18:00
+
+Beim Öffnen, Zeitwechsel, nach einem Scan und nach Bestandsänderungen den Plan aktualisieren. Ein verpasstes Fenster oder ein Preis unter der Untergrenze führt zur Neubewertung. Ohne frische, vollständige Prüfung gibt es keine Handelsfreigabe. Die Mac-Menüleiste zeigt die nächste geplante Prüfung, fällige Aktionen oder Klärungsbedarf mit Datenstand. Doppelte Hinweise unterdrücken.
+
+### Wahl des Einstellzeitpunkts
+
+Sofortiges Einstellen mit dem nächsten erreichbaren Besuch vergleichen. Für jede zulässige Kombination aus Fenster, Stapel und Laufzeit den erwarteten Erlös nach AH-Gebühr, Einkauf, erwarteten Kautionsverlusten und erneuten Einstellungen berechnen. Absatzchance, Restbestand und Kapitalbindung einbeziehen. Warten nur empfehlen, wenn der erwartete Vorteil das zusätzliche Risiko rechtfertigt. Bei dünner Datenlage **CHECK AH** zum nächsten geplanten Besuch mit Hinweis auf die Unsicherheit anzeigen. Keine präzise Prognose aus einzelnen Beobachtungen ableiten.
+
 ## V2 und V3 über zwei Wochen · 0.5.11
 
 Der erste gemeinsame frische automatische Marktstand definiert die erste UTC-Stunde. Zwei direkt aufeinanderfolgende Fenster umfassen jeweils 168 Stunden. Die Zwischenstände verwenden volle 24-Stunden-Blöcke. Der Test läuft bei aktiver Simulation automatisch. V2, V3 und die Adaptive-Basis zur Kalibrierung erhalten in jeder Woche jeweils 100g. Historische Marktpreise dürfen aus der Zeit vor dem Fenster stammen. Die Handelspositionen starten leer. Die Auswertung nutzt die archivierten Händlerwerte und die bis zur jeweiligen Einlesezeit verfügbaren Signale. Umbenennungen werden ab 0.5.11 protokolliert. Für frühere Daten gilt der beim Upgrade bekannte Name als Annahme.
@@ -161,7 +199,7 @@ GoblinQuant soll in kurzen Sitzungen konkrete Antworten geben. Was lohnt sich je
 ## 2. Ein kompletter Handelsdurchlauf
 
 1. Das Dashboard zeigt den Zeitpunkt des letzten Marktsnapshots, fehlende Daten, freies Gold, reservierte Beträge und offene Positionen. Bei unzureichender Datenlage zeigt es den Grund für die leere Liste.
-2. Sniper sortiert Vorschläge nach erwartetem Nettogewinn, Absatzwahrscheinlichkeit und Kapitalbindung. Jede Zeile enthält Item, Variante, Stückzahl, Höchstpreis pro Stück, Gesamtausgabe, Zielpreis, Zeithorizont, geschätzten Gewinn, ROI und Begründung.
+2. Beim AH-Besuch sortiert das Addon live geprüfte Vorschläge nach erwartetem Nettogewinn, Absatzwahrscheinlichkeit und Kapitalbindung. Jede Zeile enthält Item, Variante, Stückzahl, Höchstpreis pro Stück, Gesamtausgabe, Zielpreis, Zeithorizont, geschätzten Gewinn, ROI und Begründung.
 3. Am AH prüft das Addon alle benötigten Preisstufen und den Bestand erneut. Quick Buy bereitet die Menge vor. Preisänderungen, fehlende Angebote oder abgelaufene Daten stoppen die Freigabe. Teilkäufe werden nur in tatsächlich bestätigter Höhe verbucht.
 4. Der Spieler leert den Briefkasten selbst. Das Action Center ordnet erhaltene Mengen den offenen Käufen zu. Bei unklarer Zuordnung fragt es nach. Bereits vorhandene, selbst gefarmte und private Bestände bleiben geschützt.
 5. Das Action Center zeigt die nächste konkrete Handlung. Bei geänderten Preisen wird die beste zulässige Verwendung neu berechnet. Bereits eingeplante Mengen dürfen nicht doppelt verwendet werden.
