@@ -71,24 +71,33 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 
 ## Nächste Schritte in Reihenfolge
 
-### Adaptive V4 · Entscheidungen beim AH-Besuch
+### 1 · Machbarkeit und erster vollständiger Durchlauf
 
-- [x] **22.12.2026, Planung.** Gemeinsamen Einstellplan für AH und Taschen-Tooltip im [Gesamtkonzept](CONCEPT.md) festgelegt. Zwei gespeicherte V3-Prüfungen auf WoW Forever Build 71542 lagen über dem Limit. Das belegt den Prüfbedarf. V4 ist noch nicht implementiert oder im Client getestet.
-- [ ] **Als Nächstes den Besuch simulieren.** V2 und V3 unverändert weiterführen. Mit gleichem Startbudget einen und zwei Besuche täglich sowie drei und wechselnde Zeiten als Vergleich testen. Bewertungen nur aus vorher bekannten Daten bilden. Erst beim Besuch aus dann sichtbaren Preisstufen neue Käufe ermitteln. Fehlende Mengen, Datenlücken und verzögerte Ausführung separat ausweisen. Keine rückwirkenden Käufe zum alten Signalpreis.
-- [ ] **Verkauf mit simulieren.** Sofortiges Einstellen gegen Warten bis zum nächsten erreichbaren Fenster vergleichen. Verkäufe frühestens nach Abholung und Posting zulassen. Teilmengen, Gebühren, Kautionsverluste, Rückläufer und offene Ware in Kupfer abrechnen. Vor einem neuen, zeitlich späteren Prüfzeitraum die Regeln festschreiben. Maßstab ist ein höherer Nettogewinn je aktiver Minute bei gleichem Budget und Besuchsplan gegenüber sofortigem Einstellen. Auch erfolglose Besuche, Kapitalbindung, Verluste und Datenabdeckung berichten.
-- [ ] **Client prüfen.** Auf dem dann aktuellen Forever-Build Scanzeit, Abdeckung, Preisstufen, zulässige Stapel und Laufzeiten, Tooltip und Übernahme der Bewertungen mit und ohne Reload messen. Ein neues Angebot ohne API-Signal muss bei gültiger Bewertung und günstigem Live-Preis berücksichtigt werden können. Bei Timeout oder veralteter Bewertung die betroffene Empfehlung sperren.
-- [ ] **Anzeige abnehmen.** Vor dem Kauf den Einstellplan zeigen. Für dasselbe Los in AH und Tooltip identische Menge, Preisgrenzen, Stapel, Laufzeit und lokale Uhrzeit prüfen. HOLD → CHECK AH → SELL NOW → LISTED sowie verpasste Fenster, Preissturz, Teilkäufe, gemischten Privatbestand, Neustart und Zeitumstellung testen. Menüleiste auf fällige Prüfungen und Verkaufsaktionen abstimmen.
+**Aktuell in Phase 1.** Ziel ist der erste belegte Wiederverkauf bis zum abgeholten Gold. Die laufende Datensammlung und V2/V3 bleiben unverändert. V4 und weitere Optimierungen haben bis zum Praxisnachweis keine Priorität. Frühere Prüfaufträge zu V3 laufen unabhängig.
 
-### 0.6 · Bestätigte Käufe und geschützter Bestand
+- [x] **22.12.2026 · Bestandsaufnahme.** Auf Build 71542 zwei gespeicherte V3-Prüfungen mit je einem Kandidaten über dem Limit. Das Addon überwacht Suchergebnisse und Goldänderungen. Eine eindeutige Kauf-, Post- und Verkaufszuordnung fehlt.
+- [x] **Offline · 22.12.2026.** Drei Tests mit `python3 -m unittest -v test_lot_audit` unter Python 3.12 bestanden. `lot_audit.py` prüft Testbelege für ein homogenes Los mit einem aktiven Stapel. 25 von 40 verkauft ergeben 4g 93s 75c und 6g 30s übrigen Einstand. Nach Rücklauf, 1s 80c verlorener Kaution und Wiederverkauf bleiben 7g 88s 20c. Wiederholtes Einlesen, widersprüchliche Belege, Reserve und Itemlimit geprüft. Keine Clientanbindung. Teilabrechnungen innerhalb eines Stapels bleiben zur Prüfung offen.
+- [ ] **Nächster Schritt · Lesende Clientprüfung.** Auf aktuellem Forever-Build zuerst eine kleine Liste unabhängig von V3-Käufen prüfen. Start, Ende, vollständige Preisstufen, eigene Angebote, Timeout, Abdeckung und nötige Reloads festhalten. Prüfen, welche Belege und stabilen Kennungen der Client für Kauf, Abbruch, Post, Auktion, Verkauf und Rücklauf tatsächlich liefert. Unbelegte Schritte als offen oder manuell markieren. Keine Handelsaktion auslösen.
+- [ ] **Belege verbinden.** Bestätigte Ereignisse und manuelle Ersatzbestätigung für einen Charakter und ein Los abbilden. Testdaten isoliert halten. Bei Neustart, Teilkauf, veränderten Preisen, gemischtem Privatbestand, unbekannter Entnahme und doppelter Post keine doppelte Buchung oder Freigabe. Mengen und Gold vor und nach jedem Schritt abgleichen.
 
-- [ ] Zuerst mit Testbuchungen Kauf, Teilkauf, Abbruch, manuelle Postabholung und Neustart durchspielen. Einkaufskosten, offene Verpflichtungen, Reserve und Itemlimit müssen auf den Kupferbetrag stimmen. Private und selbst gefarmte Ware bleibt unberührt. Unklare Mengen gehen in REVIEW.
-- [ ] Erst nach der Clientprüfung und separater Nutzerentscheidung einen begrenzten, spielerbestätigten Versuch mit Spielgold durchführen. Kein automatischer Wechsel aus dem Papierhandel. Eine manuelle Erfassung bleibt möglich, falls der Client keine eindeutige Bestätigung liefert.
+### 2 · Kleiner Handelsassistent
 
-### 0.7 bis 1.0 · Verkauf und Abrechnung
+- [ ] Bestehende Bewertungen für wenige liquide Items verwenden. Beim AH-Besuch vorhandene Ware zuerst prüfen, dann aktuelle fremde Angebote, Preisstufen, Reserve und Itemlimit. Auch ohne vorangegangenes API-Signal kaufen können. Bei unvollständigen oder veralteten Daten sperren.
+- [ ] Einstellplan bereits vor dem Kauf zeigen. AH und Taschen-Tooltip müssen Aktion, Menge, Preisgrenzen, Stapel, Laufzeit und lokale Uhrzeit konsistent anzeigen. Abholung, verpasstes Fenster, Preissturz und Rückläufer testen. Als Ausgangsregel sofort nach erneuter Prüfung einstellen, sonst HOLD mit nächster Prüfung. Alle Transaktionen bleiben manuell bestätigt.
 
-- [ ] **0.7** Nach der Abholung den Einstellplan je Position in AH und Item-Tooltip aktualisieren. Vor dem Posting Preisstufen, Menge, Mindestmarge und Kaution neu prüfen. Abbruch und Fortsetzung dürfen keine Doppelbuchung erzeugen.
-- [ ] **0.8** Teilverkauf, Rückläufer, erneute Auktion, Erstattung und verlorene Kaution getrennt buchen. Das Rechenbeispiel in Abschnitt 2 des Konzepts muss 4g 93s 75c vor weiteren Kosten und 6g 30s Restbestand ergeben. Doppelte Ereignisse und Neustart ändern diese Beträge nicht.
-- [ ] **1.0** Auf dem M1 mindestens drei vollständige Wiederverkaufsdurchläufe nachvollziehen. Jede Gold- und Mengenänderung ist belegt oder offen markiert. Keine ungeklärte Buchung als Gewinn zählen. Aktive Zeit je Sitzung messen, einschließlich Preisprüfung und Briefkasten. Ziel sind im Median höchstens zehn Minuten. Gewinn je Minute, Verluste und offene Ware gemeinsam ausweisen. Addon-Installation, Wiederherstellung und Installationsanleitung prüfen.
+### 3 · Praxistest nach separater Freigabe
+
+- [ ] Zuerst einen vollständigen Handel auf dem M1 belegen. Vorschlag für den anschließenden Versuch sind 10g Budget, maximal 1g pro Item und 8g gleichzeitig gebunden. Ein bis zwei flexible Besuche täglich über zunächst 7–14 Tage. 30 abgeschlossene Positionen als erste Orientierung anstreben. Bei zu wenig Daten verlängern.
+- [ ] Aktive Minuten einschließlich erfolgloser Besuche, bestätigten Nettogewinn, offene Ware, Kautionsverluste, Unterbietungen, manuellen Aufwand und Prognosefehler erfassen. Bei ungeklärtem Gold oder gefährdetem Privatbestand stoppen und zuerst abgleichen.
+
+### 4 · Gezielte Verbesserung und Abnahme 1.0
+
+- [ ] Nur gemessene Hindernisse bearbeiten. Je Änderung vorher Messgröße und späteren Prüfzeitraum festlegen. Bei Bedarf sofortiges Einstellen gegen Warten bei gleichem Kapital und denselben Besuchszeiten prüfen.
+- [ ] Abnahme auf dem M1 mit mindestens drei nachvollziehbaren Durchläufen, über mehrere Wochen positivem tatsächlichem Gesamtergebnis einschließlich Verlusten, im Median höchstens zehn Minuten je Besuch und ohne regelmäßige Reparaturen. Installation, Wiederherstellung, private Mengen, korrekte Abrechnung und Bedienung ohne externe Berechnung prüfen. Bei ausbleibendem Nutzen Grenzen dokumentieren und den weiteren Ausbau neu entscheiden.
+
+### 5 · Skalierung
+
+- [ ] Kapital nur nach belegtem Nutzen und Freigabe schrittweise erhöhen. Bei sinkendem Zusatzertrag pro aktiver Minute oder zunehmender Kapitalbindung die Erhöhung stoppen. Neue Strategien, ML und zusätzliche Statistiken bleiben zurückgestellt.
 
 ### Nach 1.0
 

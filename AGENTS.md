@@ -2,6 +2,8 @@
 
 Zu Beginn CONCEPT.md, ROADMAP.md, CHANGELOG.md und den lokalen Git-Status lesen. Bestehende Änderungen respektieren. Bei Widersprüchen aktuelle Nutzerentscheidungen in der Planung nachführen.
 
+- Verbindliche Priorität ab 22.12.2026 ist der erste belegte Wiederverkauf von der Live-Empfehlung bis zum abgeholten Gold. Lies in ROADMAP.md zuerst „Nächste Schritte in Reihenfolge“. Beginne beim ersten offenen Nachweis und aktualisiere ihn mit Ergebnis, Grenze und nächstem Test. Offline-, Client- und Geldnachweise getrennt führen. Vor jedem Ausbau prüfen, welche konkrete Lücke im Durchlauf er schließt.
+- V2/V3 und Datensammlung unverändert weiterlaufen lassen. V4, neue Strategien, ML, Zusatzstatistiken, Berufe und Cloud zurückstellen. Optimierungen erst anhand gemessener Probleme. Keine Spielgoldversuche ohne separate Freigabe.
 - Nur WoW Forever. Aktuellen Build prüfen und Annahmen als solche kennzeichnen. Keine APIs anderer Spielversionen übernehmen.
 - Für Apple Silicon eine eigenständige GoblinQuant.app mit eingebetteter Python-Laufzeit und SQLite planen. Das Lua-Addon bleibt separat. Keine externen Dienste für den Kernbetrieb voraussetzen.
 - Englische Oberfläche, englischer Code und deutsche Dokumentation. Keine fest verdrahteten Charaktere, Preise oder Geheimnisse.

@@ -1,6 +1,16 @@
 # GoblinQuant · Gesamtkonzept
 
-## Zielbild für Adaptive V4 · 22.12.2026
+## Produktziel und Abnahme · 22.12.2026
+
+GoblinQuant soll bei ein bis zwei frei gewählten AH-Besuchen täglich mit möglichst wenigen manuellen Entscheidungen nachhaltig Gold erwirtschaften. Eine Sitzung dauert möglichst fünf bis zehn Minuten. Die Bedienung gelingt im englischen Client ohne externe Preisrechnung oder ChatGPT. Eine begründete leere Liste ist zulässig.
+
+Erster Meilenstein ist ein belegter Wiederverkauf. Für einen Charakter, eine Variante und ein Einkaufslos führen wir von der Empfehlung über bestätigten Kauf, manuelle Abholung, Einstellen und gegebenenfalls Rückläufer bis zum abgeholten Verkaufserlös ein prüfbares Handelsbuch. Jede Menge und jede Bewegung in Kupfer muss aufgehen. Private Ware bleibt geschützt. Ein Gold- oder Taschenunterschied allein belegt keinen Handel. Unklare Vorgänge sperren die betroffene Menge bis zur Klärung. Bei fehlender eindeutiger Clientmeldung ist eine manuelle Bestätigung zulässig.
+
+Für die erste Version genügt eine kleine Auswahl liquider Waren. Sofort nach Abholung einstellen ist die Ausgangsregel, sofern die erneute Marktprüfung es erlaubt. Sonst einen konkreten nächsten Prüfzeitpunkt und Grund nennen. Die folgende Darstellung beschreibt das gewünschte Bedienkonzept. Zeitoptimierung und V4 warten auf den Praxisnachweis.
+
+**Erfolg messen.** Bestätigte abgeholte Nettoerlöse abzüglich anteiliger Einkaufskosten und verlorener Kautionen durch alle aktiven Handelsminuten teilen. Gebühren genau einmal abziehen. Zeit für Wege zum AH und Briefkasten, Scans, leere Besuche, Wiederholungen und Korrekturen einschließen. Offene Ware, gebundenes Gold, Rückläufer und Verluste getrennt ausweisen. Geschlossene Testbestände einschließlich aller Ausstiege bilanzieren, damit liegen gebliebene Ware das Urteil nicht verzerrt. Papierergebnisse getrennt halten.
+
+## Einstellplan in AH und Tooltip
 
 Der Spieler besucht das AH ein- bis zweimal täglich zu selbst gewählten Zeiten. Die erste Zeile jeder Empfehlung beantwortet zwei Fragen. Was soll ich jetzt tun? Wann soll ich die Ware einstellen oder erneut prüfen? Dieses Zielbild hat Vorrang vor früheren Planungen. Die folgenden Abschnitte zu 0.5.x beschreiben weiterhin den laufenden Papierhandel.
 
