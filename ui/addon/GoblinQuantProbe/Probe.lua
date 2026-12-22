@@ -1,6 +1,8 @@
 -- Optional diagnostic only. No dependency on the main addon's saved variables.
+local _,G=...
 local frame = CreateFrame("Frame")
 local version, build, _, interface = GetBuildInfo()
+local mailShown,mailUpdated
 local run, deadline, nextAt, pending, partial
 local function say(s) print("GQ Probe | "..s) end
 local function begin(mode)
@@ -14,7 +16,8 @@ end
 local function summary(r)
     if not r then say("No report.") return end
     say(version==r.version and ("Build "..r.build.." / "..r.mode) or tostring(r.version))
-    if r.mode=="scan" then
+    if r.mode=="mail" then G.mailSummary(r,say)
+    elseif r.mode=="scan" then
         local n=0
         for _,v in ipairs(r.rows) do
             if v.state=="full" then n=n+1 end
@@ -89,6 +92,13 @@ local function complete(row)
 end
 frame:SetScript("OnEvent",function(_,event,id,...)
     if not run then return end
+    if run.mode=="mail" then
+        if event=="MAIL_CLOSED" then finish("Closed before reading. Try again.") return end
+        if event=="MAIL_SHOW" then mailShown=true end
+        if event=="MAIL_INBOX_UPDATE" then mailUpdated=true end
+        if mailShown and mailUpdated then nextAt=GetTime()+1 end
+        return
+    end
     if run.mode=="events" then
         if GetTime()>=deadline then finish("finished") return end
         if event:find("AUCTION") or event:find("COMMODITY") or event:find("MAIL")
@@ -116,6 +126,17 @@ end)
 frame:SetScript("OnUpdate",function()
     if not run then return end
     local now=GetTime()
+    if run.mode=="mail" then
+        if now>=deadline then finish("No settled inbox update. Retry before opening.") return end
+        if not nextAt or now<nextAt then return end
+        local ok,result,err=pcall(G.mailRead)
+        if not ok then finish("Mailbox read unavailable") return end
+        if not result then finish(err) return end
+        run.shown,run.total,run.skipped,run.rows=result.shown,result.total,result.skipped,result.rows
+        finish(result.shown<result.total and "Partial inbox" or
+               (result.total==0 and "Empty inbox" or "Snapshot complete"))
+        return
+    end
     if run.mode=="events" then
         if now>=deadline then finish("finished") end
         return
@@ -150,6 +171,21 @@ SlashCmdList.GOBLINQUANTPROBE=function(msg)
     end
     if msg=="last" then summary(GoblinQuantProbeLog and GoblinQuantProbeLog[#GoblinQuantProbeLog]) return end
     if version~="1.60.1" or interface~=16001 then say("Unverified client "..version.." / "..build) return end
+    if msg=="mail" then
+        if MailFrame and MailFrame:IsShown() then say("Close the mailbox first.") return end
+        for _,name in ipairs({"GetInboxNumItems","GetInboxHeaderInfo","GetInboxInvoiceInfo","GetInboxItem"}) do
+            if type(_G[name])~="function" then say("Missing "..name) return end
+        end
+        begin("mail")
+        mailShown,mailUpdated,nextAt=false,false,nil
+        deadline=GetTime()+30
+        for _,name in ipairs({"MAIL_SHOW","MAIL_INBOX_UPDATE","MAIL_CLOSED"}) do
+            local ok,value=pcall(frame.RegisterEvent,frame,name)
+            if not ok or value==false then finish("Missing "..name) return end
+        end
+        say("Open the mailbox within 30s. Leave it open until the report appears.")
+        return
+    end
     if msg=="events" then
         if type(frame.RegisterAllEvents)~="function" then say("Event observation unavailable.") return end
         begin("events")
@@ -191,5 +227,5 @@ SlashCmdList.GOBLINQUANTPROBE=function(msg)
         say("Scanning. Leave the AH open and avoid other searches.")
         return
     end
-    say("/gqprobe scan [item IDs] / events / last / stop")
+    say("/gqprobe mail / scan [item IDs] / events / last / stop")
 end

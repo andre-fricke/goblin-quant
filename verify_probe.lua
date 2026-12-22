@@ -23,7 +23,10 @@ C_AuctionHouse={
 }
 local log=print
 print=function(s) output[#output+1]=s end
-dofile("ui/addon/GoblinQuantProbe/Probe.lua")
+local ns={}
+for _,file in ipairs({"Mail.lua","Probe.lua"}) do
+    assert(loadfile("ui/addon/GoblinQuantProbe/"..file))("GoblinQuantProbe",ns)
+end
 local cmd=SlashCmdList.GOBLINQUANTPROBE
 local function tick(dt) now=now+dt frame:OnUpdate(dt) end
 local function event(id) frame:OnEvent("COMMODITY_SEARCH_RESULTS_UPDATED",id) end
@@ -97,3 +100,67 @@ assert(not table.concat(output):find("private"))
 for i=1,10 do cmd("scan") cmd("stop") end
 assert(#GoblinQuantProbeLog==8)
 log("Probe offline checks passed")
+local inbox,total={},nil
+function GetInboxNumItems() return #inbox,total or #inbox end
+function GetInboxHeaderInfo(i)
+    local m=inbox[i]
+    return nil,nil,"private sender",m.subject or "private subject",m.money or 0,
+        m.cod or 0,29,m.items and #m.items,nil,nil,nil,m.reply==true,m.gm
+end
+function GetInboxInvoiceInfo(i)
+    return inbox[i].kind,"private item name","private player",100,200,30,10,5
+end
+function GetInboxItem(i,j)
+    local v=inbox[i].items[j]
+    if v then return "private",v[1],nil,v[2] end
+end
+AUCTION_EXPIRED_MAIL_SUBJECT="Expired: %s"
+AUCTION_REMOVED_MAIL_SUBJECT="Cancelled: %s"
+local function readMail()
+    cmd("mail")
+    frame:OnEvent("MAIL_SHOW")
+    frame:OnEvent("MAIL_INBOX_UPDATE")
+    tick(0.5)
+    assert(not report().status)
+    tick(1)
+    return report()
+end
+assert(readMail().status=="Empty inbox")
+cmd("mail")
+frame:OnEvent("MAIL_SHOW")
+tick(31)
+assert(report().shown==nil)
+cmd("mail")
+frame:OnEvent("MAIL_SHOW")
+frame:OnEvent("MAIL_CLOSED")
+assert(report().shown==nil)
+inbox={{kind="buyer",items={{8170,20},{8170,4}}},{kind="seller",money=1500},
+       {kind="seller_temp_invoice"},{subject="Expired: private",items={{8831,5}}},
+       {subject="Cancelled: private",items={{8831,4}}},{reply=true,money=555},
+       {kind="buyer",cod=10},{gm=true},{subject="Expired: private",reply=true,items={{7,5}}},
+       {kind="seller",money=1500}}
+total=12
+local first=readMail()
+assert(first.status=="Partial inbox" and #first.rows==6 and first.skipped==4)
+assert(first.rows[1].items[8170]==24 and not first.rows[1].incomplete)
+assert(first.rows[2].fields[3]==30 and first.rows[2].money==1500)
+assert(first.rows[3].kind=="seller_temp_invoice" and first.rows[4].kind=="possible expiry")
+assert(first.rows[5].kind=="possible cancellation" and first.rows[6].money==1500)
+total=nil
+local again=readMail()
+assert(again.status=="Snapshot complete" and #again.rows==6)
+cmd("last")
+local function checkPrivacy(t)
+    for k,v in pairs(t) do
+        assert(not tostring(k):find("private") and not tostring(v):find("private"))
+        if type(v)=="table" then checkPrivacy(v) end
+    end
+end
+checkPrivacy(GoblinQuantProbeLog)
+assert(not table.concat(output):find("private"))
+function GetInboxNumItems() error("private") end
+assert(readMail().status=="Mailbox read unavailable")
+GetInboxNumItems=nil
+cmd("mail")
+assert(output[#output]:find("Missing GetInboxNumItems"))
+log("Mailbox snapshot checks passed")
