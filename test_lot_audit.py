@@ -51,3 +51,20 @@ class LotTest(unittest.TestCase):
                              state.realized)
             self.assertEqual(self.replay(*rows[:i], *rows), self.replay(*rows))
         self.assertEqual(state, Lot(paid=40, sold=40, lost=180, cash_delta=78820, realized=78820))
+
+    def test_manual_linen_cloth_payout(self):
+        # Forever 71542, 2026-12-22. Synthetic keys for manually matched receipts.
+        before, after = 999981, 999997
+        deposit = 1
+        rows = [R("buy", "purchase", 1, 18), R("pickup", "collect", 1),
+                R("listing", "post", 1, deposit)]
+        limits = dict(unit_cost=18, requested=1, available=1000000, item_room=10000)
+        pending = reconcile(rows, **limits)
+        self.assertEqual((pending.cash_delta, pending.realized, pending.deposit), (-19, 0, 1))
+        payout = after - before
+        self.assertEqual(payout, 16)
+        rows.append(R("payment", "sale", 1, payout - deposit, "listing"))
+        closed = reconcile(rows, **limits)
+        self.assertEqual(closed.cash_delta - pending.cash_delta, payout)
+        self.assertEqual(closed, Lot(paid=1, sold=1, realized=-3, cash_delta=-3))
+        self.assertEqual(reconcile(rows + rows, **limits), closed)
