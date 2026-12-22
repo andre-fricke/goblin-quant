@@ -1,5 +1,6 @@
 -- One manually identified commodity lot. Never book from a snapshot.
-local _,G=...
+local addon,G=...
+local lotKey=addon=="GoblinQuant" and "GoblinQuantTestLot" or "GoblinQuantProbeLot"
 local function valid(n)
     return type(n)=="number" and n>=0 and n<=9007199254740991 and n==math.floor(n)
 end
@@ -10,7 +11,7 @@ local function itemName(id)
     end
 end
 function G.invoiceMatches(value)
-    local lot=GoblinQuantProbeLot
+    local lot=_G[lotKey]
     if not lot then return end
     local expected=itemName(lot.item) or lot.name
     if expected and type(value)=="string" and value~="" then return expected==value end
@@ -23,7 +24,7 @@ function G.describe(lot)
     return ("#%d x%d / paid %dc / %s"):format(lot.item,lot.n,lot.cost,lot.state)
 end
 function G.compare(run)
-    local lot=GoblinQuantProbeLot
+    local lot=_G[lotKey]
     if not lot then return end
     if run.total==0 then return "No evidence. Lot unchanged." end
     if run.total~=1 or run.shown~=1 or #run.rows~=1 then
@@ -81,7 +82,7 @@ function G.checkOwned(lot)
     end
 end
 function G.postResult(run,before)
-    local lot=GoblinQuantProbeLot
+    local lot=_G[lotKey]
     if not lot or lot.state~="watching" then return end
     local ok,gold=pcall(GetMoney)
     if ok and valid(gold) then lot.spent=before-gold end
@@ -95,12 +96,12 @@ function G.postResult(run,before)
         .." / item "..check.." / gold out "..tostring(lot.spent or "?").."c"
 end
 function G.arm(msg,say)
-    if GoblinQuantProbeLot then say("Lot exists. Use /gqprobe lot or /gqprobe clear.") return end
+    if _G[lotKey] then say("Lot exists. Use /gqprobe lot or /gqprobe clear.") return end
     local id,n,cost=msg:match("^track (%d+) (%d+) (%d+)$")
     id,n,cost=tonumber(id),tonumber(n),tonumber(cost)
     if not id or id<1 or id>2147483647 or n<1 or n>100000 or cost<1 or cost>5000000 then
         say("Usage: /gqprobe track ITEM_ID COUNT TOTAL_COPPER") return
     end
-    GoblinQuantProbeLot={item=id,n=n,cost=cost,state="armed",name=itemName(id)}
-    say(G.describe(GoblinQuantProbeLot)..". Use /gqprobe mail before opening.")
+    _G[lotKey]={item=id,n=n,cost=cost,state="armed",name=itemName(id)}
+    say(G.describe(_G[lotKey])..". Use /gqprobe mail before opening.")
 end

@@ -17,9 +17,17 @@ def archive():
     folder = Path(__file__).with_name("ui") / "addon" / "GoblinQuant"
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w", zipfile.ZIP_DEFLATED) as out:
-        for name in ("GoblinQuant.toc", "Check.lua","References.lua", "GoblinQuant.lua"):
-            body = (folder/name).read_bytes().replace(b"__VERSION__", g.VERSION.encode("ascii"))
-            out.writestr("GoblinQuant/"+name, body)
+        # The installed TOC defines both the download and the Mac sync package.
+        toc = folder / "GoblinQuant.toc"
+        modules = {"Probe" + name: folder.parent / "GoblinQuantProbe" / name
+                   for name in ("Lot.lua", "Mail.lua")}
+        modules["Probe.lua"] = folder.parent / "GoblinQuantProbe" / "Probe.lua"
+        names = [line.strip() for line in toc.read_text(encoding="utf-8").splitlines()
+                 if line.strip() and not line.startswith("#")]
+        for name in [toc.name, *names]:
+            source = modules.get(name, folder / name)
+            body = source.read_bytes().replace(b"__VERSION__", g.VERSION.encode("ascii"))
+            out.writestr("GoblinQuant/" + name, body)
     return data.getvalue()
 
 

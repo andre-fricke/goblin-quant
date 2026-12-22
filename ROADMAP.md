@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 22.12.2026 · Ausgeliefert ist [v0.5.11](https://github.com/andre-fricke/goblin-quant/releases/tag/v0.5.11). Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
+Stand 22.12.2026 · Release-Stand 0.5.12. Veröffentlichung über den signierten Mac-Build. Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
 
 ## Ziel bis 1.0
 
@@ -68,6 +68,11 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 - [x] V2 und V3 mit jeweils 100g pro Woche in zwei getrennten Wochen ab dem ersten gemeinsamen frischen Marktstand prüfen. Tagesstände, Lücken, Prognosefehler, Ausstiege, Kapitalbindung, Kautionen, Rückgang, Gruppenvergleich und Urteil unter Research und im privaten Bericht. Kriterien im Gesamtkonzept.
 - [x] 160 Python- und fünf Node-Tests lokal bestanden. Beide UI-Skripte geprüft. Addon mit texlua und simuliertem Forever 1.60.1.71427 geprüft. Kein aktueller Live-Client verfügbar.
 - [ ] Anzeige und Schlüsselbundfreigabe auf dem M1 kontrollieren. Drei frische V3-Scans bleiben offen. Nach 336 Stunden Abdeckung, Anzahl ausgereifter Käufe und Gruppenvergleich prüfen.
+
+## 0.5.12 · Diagnose im Hauptaddon
+
+- [x] Installation über das bestehende Paket und Aufruf über `/gq probe`. Offline unter Python 3.12 auf dem verfügbaren Stand 165 Python- und fünf Node-Tests bestanden. Lua-Szenarien mit texlua und simulierten Forever-Builds 71427 und 71542 geprüft, einschließlich Testlos, Watchlist und getrennter Speicherung.
+- [ ] Auf dem M1 nach dem Update mit verbundenem Forever-Ordner neu starten und `/gq info` sowie `/gq probe lot` kontrollieren. Die eigenständige Probe darf deaktiviert sein. Live-Prüfung der integrierten Variante steht aus. Danach den offenen Test der Verkaufspost fortsetzen.
 
 ## Nächste Schritte in Reihenfolge
 

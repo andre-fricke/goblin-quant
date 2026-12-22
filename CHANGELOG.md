@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.12 · 22.12.2026
+
+- Die Mac-Synchronisierung und der Dashboard-Download liefern die Diagnose im Hauptaddon aus. Einmalig WoW nach der Installation vollständig neu starten.
+- `/gq probe` zeigt die Befehle. Die Diagnose speichert Berichte und Testlos pro Charakter getrennt von Watchlist, Simulation und alten Probe-Daten.
+- Die eigenständige Probe wird weder aktualisiert noch entfernt. Sie kann deaktiviert werden.
+
 ## v0.5.11 · 21.12.2026
 
 - AH-Status in Menüleiste und Trading ergänzt. Das Addon erkennt leere und ausstehende Listen getrennt.

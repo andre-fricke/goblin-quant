@@ -39,6 +39,28 @@ class ExchangeTests(unittest.TestCase):
                 self.assertNotIn(b"local-secret",call.args[2])
         self.assertIn('GQ3:eu-2-113:',(x.folder(self.root)/"References.lua").read_text())
 
+    def test_probe_upgrade_preserves_watchlist_and_standalone(self):
+        target = x.folder(self.root)
+        target.mkdir()
+        (target/"GoblinQuant.toc").write_text("## Title: GoblinQuant\n## Version: 0.5.11\n")
+        watch = b"-- GoblinQuant watchlist\n-- keep this list\n"
+        (target/"References.lua").write_bytes(watch)
+        old = target.parent/"GoblinQuantProbe"
+        old.mkdir()
+        (old/"Probe.lua").write_text("standalone")
+        saved = self.path.read_bytes()
+        for _ in range(2):
+            x.install(target)
+            toc = (target/"GoblinQuant.toc").read_text()
+            self.assertIn("## Version: "+g.VERSION, toc)
+            self.assertIn("## SavedVariablesPerCharacter: GoblinQuantDiagnostics, GoblinQuantTestLot",toc)
+            for name in ("ProbeMail.lua","ProbeLot.lua","Probe.lua"):
+                self.assertIn(name,toc.splitlines())
+                self.assertTrue((target/name).read_bytes())
+            self.assertEqual((target/"References.lua").read_bytes(), watch)
+            self.assertEqual((old/"Probe.lua").read_text(), "standalone")
+            self.assertEqual(self.path.read_bytes(), saved)
+
     def test_partial(self):
         for bad in ("", "evil()", SCAN.replace("eu-","us-"), SCAN.replace("0010:","5500:"),
                     SCAN[:-1],SCAN.replace(":220:",":221:")):

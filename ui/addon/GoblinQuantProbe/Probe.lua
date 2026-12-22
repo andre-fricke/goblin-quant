@@ -1,17 +1,23 @@
 -- Optional diagnostic only. No dependency on the main addon's saved variables.
-local _,G=...
+local addon,G=...
+local integrated=addon=="GoblinQuant"
+local lotKey=integrated and "GoblinQuantTestLot" or "GoblinQuantProbeLot"
+local logKey=integrated and "GoblinQuantDiagnostics" or "GoblinQuantProbeLog"
 local frame = CreateFrame("Frame")
 local version, build, _, interface = GetBuildInfo()
 local mailShown,mailUpdated,before
 local run, deadline, nextAt, pending, partial
-local function say(s) print("GQ Probe | "..s) end
+local function say(s)
+    if integrated then s=s:gsub("/gqprobe","/gq probe") end
+    print("GQ Probe | "..s)
+end
 local function begin(mode)
     run = {mode=mode, version=version, build=build, interface=interface,
            started=GetTime(), rows={}, events={}}
     if type(GetServerTime)=="function" then run.server=GetServerTime() end
-    GoblinQuantProbeLog=GoblinQuantProbeLog or {}
-    table.insert(GoblinQuantProbeLog,run)
-    if #GoblinQuantProbeLog>8 then table.remove(GoblinQuantProbeLog,1) end
+    _G[logKey]=_G[logKey] or {}
+    table.insert(_G[logKey],run)
+    if #_G[logKey]>8 then table.remove(_G[logKey],1) end
 end
 local function summary(r)
     if not r then say("No report.") return end
@@ -96,7 +102,7 @@ end
 frame:SetScript("OnEvent",function(_,event,id,...)
     if not run then return end
     if run.mode=="post" then
-        local lot=GoblinQuantProbeLot
+        local lot=_G[lotKey]
         if GetTime()>=deadline then return end
         if event=="AUCTION_HOUSE_AUCTION_CREATED" then
             run.created=run.created+1
@@ -184,22 +190,21 @@ frame:SetScript("OnUpdate",function()
     local sent,value=pcall(ah.SendSearchQuery,key,{{sortOrder=order,reverseSort=false}},false)
     if run and (not sent or value==false) then finish("query refused") end
 end)
-SLASH_GOBLINQUANTPROBE1="/gqprobe"
-SlashCmdList.GOBLINQUANTPROBE=function(msg)
+local function command(msg)
     if run then
         if msg=="stop" then finish("stopped") else say("Active. /gqprobe stop") end
         return
     end
-    if msg=="last" then summary(GoblinQuantProbeLog and GoblinQuantProbeLog[#GoblinQuantProbeLog]) return end
+    if msg=="last" then summary(_G[logKey] and _G[logKey][#_G[logKey]]) return end
     if version~="1.60.1" or interface~=16001 then say("Unverified client "..version.." / "..build) return end
     if msg=="lot" then
-        say(GoblinQuantProbeLot and G.describe(GoblinQuantProbeLot) or "No tracked lot.")
+        say(_G[lotKey] and G.describe(_G[lotKey]) or "No tracked lot.")
         return
     end
-    if msg=="clear" then GoblinQuantProbeLot=nil say("Test link cleared. Reports retained.") return end
+    if msg=="clear" then _G[lotKey]=nil say("Test link cleared. Reports retained.") return end
     if msg:match("^track") then G.arm(msg,say) return end
     if msg:match("^post") then
-        local lot=GoblinQuantProbeLot
+        local lot=_G[lotKey]
         if not lot or lot.state~="buyer" then say("Verify buyer mail first.") return end
         if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then say("Open AH first.") return end
         local unit,dep=msg:match("^post (%d+) (%d+)$")
@@ -278,4 +283,12 @@ SlashCmdList.GOBLINQUANTPROBE=function(msg)
         return
     end
     say("/gqprobe track / mail / post / lot / clear / scan / events / last / stop")
+end
+
+if integrated then
+    G.probe=command
+    G.probeScanning=function() return run and run.mode=="scan" end
+else
+    SLASH_GOBLINQUANTPROBE1="/gqprobe"
+    SlashCmdList.GOBLINQUANTPROBE=command
 end

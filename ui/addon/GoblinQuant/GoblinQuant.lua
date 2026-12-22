@@ -416,6 +416,10 @@ local function advance()
     if not ok or sent==false then reset("Search unavailable. Try again at the AH.") end
 end
 local function start()
+    if G.probeScanning and G.probeScanning() then
+        reset("Probe scan active. Use /gq probe stop first.")
+        return
+    end
     if scan and not scan.done then reset("Stopped.") return end
     edit:ClearFocus()
     local data,err
@@ -445,6 +449,7 @@ local function start()
 end
 button:SetScript("OnClick",start)
 local function autoStart()
+    if G.probeScanning and G.probeScanning() then return end
     if not GoblinQuantAuto or location()~=GoblinQuantAuto then return end
     settings=G.settings(GoblinQuantSettings) and GoblinQuantSettings or G.defaults
     setFields(settings)
@@ -528,6 +533,15 @@ for _,event in ipairs({"AUCTION_HOUSE_SHOW","AUCTION_HOUSE_CLOSED","COMMODITY_SE
 end
 SLASH_GOBLINQUANT1="/gq"
 SlashCmdList.GOBLINQUANT=function(msg)
+    local probe=msg:match("^probe%s+(.*)$")
+    if probe or msg=="probe" then
+        if not G.probe then
+            print("GoblinQuant: restart WoW to load the updated addon.")
+            return
+        end
+        G.probe(probe or "")
+        return
+    end
     pending=nil
     if msg=="off" then
         GoblinQuantAuto=nil

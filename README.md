@@ -2,6 +2,14 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
+## Ein Addon ab 0.5.12
+
+WoW beenden. Im Mac-Menü **GQ → Check for Updates… → Install v0.5.12…** wählen. Nach dem Neustart der App die Synchronisierung mit dem bereits verbundenen Forever-Ordner abwarten. Die App installiert die Diagnose zusammen mit dem Hauptaddon. Beim ersten Wechsel WoW vollständig neu starten, damit die zusätzlichen Dateien und gespeicherten Variablen geladen werden. Im Addon-Menü genügt **GoblinQuant**. Die alte **GoblinQuant Probe** kann deaktiviert bleiben.
+
+Mit `/gq info` die Version prüfen und `/gq probe lot` aufrufen. Ohne neues Testlos erscheint „No tracked lot.“. Die früheren Diagnoseberichte und Testlose bleiben beim separaten Addon. Ein dort begonnenes Testlos zuerst dort abschließen.
+
+Die [Testanleitung](ui/addon/GoblinQuantProbe/README.md) beschreibt den freiwilligen Test. Kauf, Einstellung und Postabholung erfolgen von Hand. Die Diagnose wird nur auf Anforderung aktiv.
+
 ## Lohnt sich der Gang zum Auktionshaus? · 0.5.11
 
 - **GQ 🟢 3** bedeutet, dass es drei Artikel zum Preisabgleich gibt. Die Zahl bezieht sich auf die in Settings gewählte Liste, maximal 24 Artikel. Eine grüne Anzeige ist keine Kaufempfehlung.
@@ -29,7 +37,7 @@ Der Test ist rein lesend. „Full“ oder „Partial“ bedeutet, dass verfügba
 - **Research** enthält Besuchszeiten, Ursachenanalyse und Backtests. Die offenen Bereiche bleiben bei der automatischen Aktualisierung erhalten.
 - **Settings** steuert die Automatik für alle Depots und den manuellen Marktimport. Die festen Regeln sind zur Information sichtbar. Updates bleiben im GQ-Menü des Mac.
 
-**v0.5.11** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.5.12** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
 
 ## Warum hat Conservative so abgeschnitten?
 

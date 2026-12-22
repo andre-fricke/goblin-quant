@@ -54,6 +54,24 @@ ns = lua.table()
 with ZipFile(BytesIO(bridge.archive())) as z:
     for name in z.namelist()[1:]:
         lua.compile(z.read(name))("GoblinQuant",ns)
+lua.execute("""
+local output,previous={},print
+print=function(message) output[#output+1]=message end
+assert(not SlashCmdList.GOBLINQUANTPROBE)
+GoblinQuantProbeLot={state="legacy"}
+GoblinQuantProbeLog={{mode="legacy"}}
+local gq=SlashCmdList.GOBLINQUANT
+gq("probe lot")
+assert(output[#output]:find("No tracked lot.",1,true))
+gq("probe track 2589 2 36")
+assert(GoblinQuantTestLot.cost==36 and GoblinQuantTestLot.item==2589)
+gq("probe clear")
+assert(not GoblinQuantTestLot and GoblinQuantProbeLot.state=="legacy")
+gq("probe")
+assert(output[#output]:find("/gq probe",1,true))
+assert(requests==0 and GoblinQuantProbeLog[1].mode=="legacy")
+print=previous
+""")
 lua.globals().code = bridge.encode(dict(item=3712,quantity=10,price=300),1800000000000,1800000000000)[0]
 lua.globals().batch = bridge.batch([dict(item=6889,quantity=133,price=749,target=1100),
                                     dict(item=3712,quantity=10,price=300,target=500)],

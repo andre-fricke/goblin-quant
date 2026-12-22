@@ -48,6 +48,12 @@ Beim Öffnen, Zeitwechsel, nach einem Scan und nach Bestandsänderungen den Plan
 
 Sofortiges Einstellen mit dem nächsten erreichbaren Besuch vergleichen. Für jede zulässige Kombination aus Fenster, Stapel und Laufzeit den erwarteten Erlös nach AH-Gebühr, Einkauf, erwarteten Kautionsverlusten und erneuten Einstellungen berechnen. Absatzchance, Restbestand und Kapitalbindung einbeziehen. Warten nur empfehlen, wenn der erwartete Vorteil das zusätzliche Risiko rechtfertigt. Bei dünner Datenlage **CHECK AH** zum nächsten geplanten Besuch mit Hinweis auf die Unsicherheit anzeigen. Keine präzise Prognose aus einzelnen Beobachtungen ableiten.
 
+## Installation und Diagnose ab 0.5.12
+
+Nach einem bestätigten App-Update installiert die erste Synchronisierung mit dem verbundenen Forever-Ordner das Hauptaddon einschließlich Diagnose. Download und Installation verwenden dasselbe Paket. Die bestehende Watchlist bleibt beim Installieren erhalten und wird anschließend wie bisher synchronisiert. Die App verändert keine fremden Addon-Ordner.
+
+Die Diagnose startet nur über `/gq probe`. Während einer Diagnosesuche wird keine zweite automatische Suche begonnen. Die letzten acht Diagnoseberichte und das Testlos gehören zum jeweiligen Charakter. Sie fließen weder in die regulären Scanexporte noch in den Papierhandel ein. Frühere Daten der separaten Probe bleiben dort. Kein automatischer Import oder Wechsel einer laufenden Testzuordnung.
+
 ## V2 und V3 über zwei Wochen · 0.5.11
 
 Der erste gemeinsame frische automatische Marktstand definiert die erste UTC-Stunde. Zwei direkt aufeinanderfolgende Fenster umfassen jeweils 168 Stunden. Die Zwischenstände verwenden volle 24-Stunden-Blöcke. Der Test läuft bei aktiver Simulation automatisch. V2, V3 und die Adaptive-Basis zur Kalibrierung erhalten in jeder Woche jeweils 100g. Historische Marktpreise dürfen aus der Zeit vor dem Fenster stammen. Die Handelspositionen starten leer. Die Auswertung nutzt die archivierten Händlerwerte und die bis zur jeweiligen Einlesezeit verfügbaren Signale. Umbenennungen werden ab 0.5.11 protokolliert. Für frühere Daten gilt der beim Upgrade bekannte Name als Annahme.
