@@ -68,3 +68,20 @@ class LotTest(unittest.TestCase):
         self.assertEqual(closed.cash_delta - pending.cash_delta, payout)
         self.assertEqual(closed, Lot(paid=1, sold=1, realized=-3, cash_delta=-3))
         self.assertEqual(reconcile(rows + rows, **limits), closed)
+
+    def test_two_unit_linen_cloth_payout(self):
+        # Forever 71619, 2026-12-23. Synthetic keys for one confirmed sale.
+        before, after = 999960, 999986
+        gross, deposit, fee = 26, 1, 1
+        payout = after - before
+        self.assertEqual(payout, gross + deposit - fee)
+        limits = dict(unit_cost=18, requested=2, available=999997, item_room=10000)
+        rows = [R("buy", "purchase", 2, 36), R("pickup", "collect", 2),
+                R("listing", "post", 2, deposit)]
+        pending = reconcile(rows, **limits)
+        self.assertEqual(999997 + pending.cash_delta, before)
+        payment = R("payment", "sale", 2, gross - fee, "listing")
+        closed = reconcile(rows + [payment], **limits)
+        self.assertEqual(closed.cash_delta - pending.cash_delta, payout)
+        self.assertEqual(closed, Lot(paid=2, sold=2, realized=-11, cash_delta=-11))
+        self.assertEqual(reconcile(rows + [payment, payment], **limits), closed)
