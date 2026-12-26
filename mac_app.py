@@ -415,6 +415,8 @@ def main():
         delegate = GoblinQuantMenu.alloc().init()
         delegate.install_(dashboard)
         if smoke:
+            if (Path(sys.executable).parent / "GoblinQuantKeychain").exists():
+                credentials._call("check")
             box, field = delegate.portDialog(DEFAULT_PORT, "")
             if parse_port(field.stringValue()) != DEFAULT_PORT or str(dashboard.port) not in delegate.port_entry.title():
                 raise RuntimeError("Missing dashboard port controls")

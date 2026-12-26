@@ -15,8 +15,8 @@ if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
   plutil -insert CFBundleExecutable -string GoblinQuant "$probe/Contents/Info.plist"
   plutil -insert CFBundleIdentifier -string com.goblinquant.desktop "$probe/Contents/Info.plist"
   plutil -insert CFBundlePackageType -string APPL "$probe/Contents/Info.plist"
-  echo 'int main(void){return 0;}' | clang -x c - -o "$probe/Contents/MacOS/GoblinQuant"
-  bash sign-mac.sh test "$probe"
+  clang verify_keychain.c -o "$probe/Contents/MacOS/GoblinQuant"
+  bash sign-mac.sh fixture "$probe"
 fi
 python3 -m venv .venv
 source .venv/bin/activate

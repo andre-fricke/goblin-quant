@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.14 · 26.12.2026
+
+- Die private Synchronisierung greift über die integrierte Komponente GoblinQuantKeychain auf den bisherigen Schlüsselbundeintrag zu. Beim Wechsel kann eine letzte Freigabe erforderlich sein.
+- Der Mac-Build prüft zwei unterschiedlich signierte Programmstände derselben Identität, einen abgewiesenen Fremdaufruf und Lesen, Ändern und Entfernen eines Testeintrags ohne Dialog.
+- Handel, Addon-Funktionen und Simulationen bleiben unverändert.
+
 ## v0.5.13 · 26.12.2026
 
 - Lokales Handelsbuch je Charakter für manuell bestätigte Verkäufe eines kompletten Testloses. Anzeige mit `/gq ledger`.

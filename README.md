@@ -10,7 +10,7 @@ Nur für ein vollständig beobachtetes Testlos mit einzelner Verkaufspost. Nach 
 
 ## Ein Addon ab 0.5.12
 
-WoW beenden. Im Mac-Menü **GQ → Check for Updates… → Install v0.5.13…** wählen. Nach dem Neustart der App die Synchronisierung mit dem bereits verbundenen Forever-Ordner abwarten. Die App installiert die Diagnose zusammen mit dem Hauptaddon. Beim ersten Wechsel WoW vollständig neu starten, damit die zusätzlichen Dateien und gespeicherten Variablen geladen werden. Im Addon-Menü genügt **GoblinQuant**. Die alte **GoblinQuant Probe** kann deaktiviert bleiben.
+WoW beenden. Im Mac-Menü **GQ → Check for Updates… → Install v0.5.14…** wählen. Nach dem Neustart der App die Synchronisierung mit dem bereits verbundenen Forever-Ordner abwarten. Die App installiert die Diagnose zusammen mit dem Hauptaddon. Beim ersten Wechsel WoW vollständig neu starten, damit die zusätzlichen Dateien und gespeicherten Variablen geladen werden. Im Addon-Menü genügt **GoblinQuant**. Die alte **GoblinQuant Probe** kann deaktiviert bleiben.
 
 Mit `/gq info` die Version prüfen und `/gq probe lot` aufrufen. Ohne neues Testlos erscheint „No tracked lot.“. Die früheren Diagnoseberichte und Testlose bleiben beim separaten Addon. Ein dort begonnenes Testlos zuerst dort abschließen.
 
@@ -43,7 +43,7 @@ Der Test ist rein lesend. „Full“ oder „Partial“ bedeutet, dass verfügba
 - **Research** enthält Besuchszeiten, Ursachenanalyse und Backtests. Die offenen Bereiche bleiben bei der automatischen Aktualisierung erhalten.
 - **Settings** steuert die Automatik für alle Depots und den manuellen Marktimport. Die festen Regeln sind zur Information sichtbar. Updates bleiben im GQ-Menü des Mac.
 
-**v0.5.13** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das Addon ergänzt die Preisprüfung im Spiel und das lokale Handelsbuch. Alle Buchungen der Mac-Depots sind Simulationen.
+**v0.5.14** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das Addon ergänzt die Preisprüfung im Spiel und das lokale Handelsbuch. Alle Buchungen der Mac-Depots sind Simulationen.
 
 ## Warum hat Conservative so abgeschnitten?
 
@@ -102,9 +102,13 @@ Unter Market analysis einen Artikel wählen und für die Mengenanalyse möglichs
 Lokale Prüfung mit `python3 -m unittest` und `node --test test_windows.js test_navigation.js`. Node wird nur für den separaten JavaScript-Test benötigt.
 
 
-## Schlüsselbund und Updates ab 0.5.10
+## Schlüsselbund und Updates ab 0.5.14
 
-Bei der Umstellung von 0.5.9 auf das erste dauerhaft signierte Release kann macOS für **GoblinQuant** und den Eintrag **com.goblinquant.desktop.sync** noch einmal nach dem Schlüsselbund-Passwort fragen. Bei dieser erwarteten Anfrage **Always Allow** wählen. Andere Schlüsselbundrechte bleiben unverändert. Ein gesperrter Schlüsselbund oder eine abweichende Zugriffsregel kann weiterhin eine Abfrage auslösen.
+Die private GitHub-Synchronisierung verwendet denselben Eintrag im Anmeldeschlüsselbund wie bisher. Beim ersten Zugriff nach dem Wechsel kann macOS einmalig **GoblinQuantKeychain** für **com.goblinquant.desktop.sync** anzeigen. Bei diesem erwarteten Dialog der installierten App „Always Allow“ wählen. Keine allgemeine Freigabe erteilen. Ohne private Synchronisierung ist keine Aktion nötig.
+
+GoblinQuantKeychain gehört zur App und läuft nur während des Zugriffs. Der Test im Alltag ist abgeschlossen, wenn nach dem nächsten regulären Update neue Berichte ohne erneute Abfrage synchronisiert werden. Bei erneutem Dialog den angezeigten Programmnamen und die Versionen festhalten. Kein Passwort oder Token weitergeben.
+
+Für Builds ab 0.5.15 wird die signierte Komponente aus dem öffentlichen Paket v0.5.14 unverändert übernommen. Die Versionsbasis beibehalten. Änderungen an keychain.m benötigen eine geplante neue Basis und ggf. erneute Freigabe. Bei unerreichbarer Basis oder ungültiger Signatur bricht die Veröffentlichung ab.
 
 ### Einmalige Einrichtung durch den Repository-Administrator
 

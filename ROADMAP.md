@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 26.12.2026 · Release-Stand 0.5.13. Veröffentlichung über den signierten Mac-Build. Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
+Stand 26.12.2026 · Release-Stand 0.5.14. Veröffentlichung über den signierten Mac-Build. Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
 
 ## Ziel bis 1.0
 
@@ -60,7 +60,7 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 
 - [x] Eigenes Code-Signing-Zertifikat über ein GitHub Actions Secret vorgesehen. Isolierter Signierjob, keine systemweite Vertrauensänderung. Der Updater prüft Zertifikatswechsel vor dem Start der neuen App.
 - [x] Lokal 153 Python- und vier Node-Tests bestanden. Erstkonfiguration mit simulierter GitHub CLI auf versehentliches Überschreiben geprüft. [Mac-Test](https://github.com/andre-fricke/goblin-quant/actions/runs/50906135812) mit kurzlebiger Testidentität, zwei Revisionen, signiertem Paket und Update inklusive Neustart bestanden. Keine Änderungen am Addon, kein neuer Forever-Client geprüft. Bisherige Referenz 1.60.1.71427.
-- [x] Signatur eingerichtet, Release 0.5.10 veröffentlicht und Schlüsselbundfreigabe erteilt. Beim nächsten Update am Mac prüfen, ob sie erhalten bleibt.
+- [x] Signatur eingerichtet, Release 0.5.10 veröffentlicht und Schlüsselbundfreigabe erteilt. Bei jedem Update bis einschließlich 0.5.13 erneute Nachfrage trotz „Always Allow“. Beim Neustart derselben Version keine Nachfrage.
 
 ## 0.5.11 · AH-Status und unabhängiger Strategievergleich
 
@@ -96,7 +96,10 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 - [x] **Live · 23.12.2026 · Zweiter manueller Testhandel abgeschlossen.** 99g 99s 60c vor und 99g 99s 86c nach der Abholung bestätigen +26c einschließlich Kautionsrückzahlung. −36c Einkauf, −1c Kaution und +26c ergeben −11c. Beide Testgeschäfte zusammen −14c. Bestätigung durch den Spieler, keine automatische Verbuchung.
 - [x] **Offline · 23.12.2026.** Zweiten Durchlauf als Regressionstest mit synthetischen Belegschlüsseln ergänzt. Fünf Abrechnungstests und Lua-Diagnosetests bestanden. Mehrfaches Einlesen derselben Zahlungskennung verändert die Bilanz nicht.
 - [x] **26.12.2026 · 0.5.13 · Offline.** Handelsbuch für manuell bestätigte Einzelverkäufe je Charakter. Zwei Verkäuferbriefe sperren das Los. Unterschiedliche Auktionen mit identischen Beträgen werden bei getrennten eindeutigen Prüfungen getrennt geführt. Doppelte Bestätigung derselben Auktionsnummer hat keine Wirkung. 166 Python-Tests, fünf Node-Tests und Lua-Prüfungen mit simulierten Builds 71427, 71542 und 71619 bestanden. Bisher kein Live-Nachweis für die neue Buchung.
-- [ ] **Nächster Schritt · Ingame prüfen.** Ohne Goldbewegung Version und `/gq ledger` kontrollieren. Für den nächsten separat freigegebenen Handel die einmalige Bestätigung, erneute Eingabe und Fortbestand nach Reload prüfen. Teilverkäufe, Rückläufer und abgebrochene Käufe bleiben offen.
+- [x] **26.12.2026 · Build 71619, Addon 0.5.13.** Handelsbuch leer, erledigtes Testlos entfernt. Kein weiteres Spielgold eingesetzt.
+- [x] **0.5.14 · Offline.** Separate Schlüsselbundkomponente, 169 Python-Tests und fünf Node-Tests bestanden. Der Mac-Build prüft den Zugriff zweier Revisionen im isolierten Schlüsselbund ohne Dialog.
+- [ ] **Vorrang · Mac.** Bei 0.5.14 erste Synchronisierung kontrollieren. Beim nächsten Update ohne Änderung an der Komponente erneute Synchronisierung ohne Dialog am Nutzergerät nachweisen.
+- [ ] **Danach · Ingame prüfen.** Für den nächsten separat freigegebenen Handel die einmalige Bestätigung, erneute Eingabe und Fortbestand nach Reload prüfen. Teilverkäufe, Rückläufer und abgebrochene Käufe bleiben offen.
 - [ ] **Belege verbinden.** Bestätigte Ereignisse und manuelle Ersatzbestätigung für einen Charakter und ein Los abbilden. Testdaten isoliert halten. Bei Neustart, Teilkauf, veränderten Preisen, gemischtem Privatbestand, unbekannter Entnahme und doppelter Post keine doppelte Buchung oder Freigabe. Mengen und Gold vor und nach jedem Schritt abgleichen.
 
 ### 2 · Kleiner Handelsassistent
