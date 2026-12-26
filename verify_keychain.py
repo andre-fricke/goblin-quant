@@ -22,8 +22,12 @@ def call(op, *args, **kwargs):
 
 
 def cdhash(path):
-    report = subprocess.check_output(["codesign", "-dv", path], stderr=subprocess.STDOUT)
-    return next(line for line in report.splitlines() if line.startswith(b"CDHash="))
+    report = subprocess.check_output(["codesign", "--display", "--verbose=4", path], stderr=subprocess.STDOUT)
+    for line in report.splitlines():
+        key, _, value = line.strip().partition(b"=")
+        if key.lower() == b"cdhash" and len(value) >= 40:
+            return value
+    raise RuntimeError("Missing CDHash in verbose codesign output")
 
 
 fingerprint = hashlib.sha256(helper.read_bytes()).hexdigest().encode()
