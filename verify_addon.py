@@ -61,6 +61,8 @@ assert(not SlashCmdList.GOBLINQUANTPROBE)
 GoblinQuantProbeLot={state="legacy"}
 GoblinQuantProbeLog={{mode="legacy"}}
 local gq=SlashCmdList.GOBLINQUANT
+gq("ledger")
+assert(output[#output]:find("0 confirmed",1,true))
 gq("probe lot")
 assert(output[#output]:find("No tracked lot.",1,true))
 gq("probe track 2589 2 36")
@@ -381,3 +383,7 @@ for line,expected in [(lua.globals().manual,20),(lua.globals().automaticScan,7),
     assert scan["comparison"]["deals"][0]["matched"]==expected
 fixture.doCleanups()
 print("Adaptive V3 manual, automatic, owner exclusions and expired reference passed")
+
+# Exercise collection and reload in a fresh VM with the Forever event fixture.
+from pathlib import Path
+LuaRuntime().execute(Path(__file__).with_name("verify_ledger.lua").read_text())

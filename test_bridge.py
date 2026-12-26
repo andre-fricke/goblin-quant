@@ -62,7 +62,7 @@ class BridgeTests(unittest.TestCase):
             with zipfile.ZipFile(io.BytesIO(r.read())) as z:
                 self.assertEqual(z.namelist(),["GoblinQuant/"+s for s in
                     ("GoblinQuant.toc","Check.lua","References.lua","GoblinQuant.lua",
-                     "ProbeLot.lua","ProbeMail.lua","Probe.lua")])
+                     "ProbeLot.lua","ProbeMail.lua","Ledger.lua","Probe.lua")])
                 self.assertIn(b"## Interface: 16001",z.read(z.namelist()[0]))
                 self.assertIn(g.VERSION.encode(),z.read(z.namelist()[0]))
                 for n in z.namelist():

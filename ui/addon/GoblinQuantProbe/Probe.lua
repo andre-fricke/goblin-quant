@@ -45,6 +45,7 @@ end
 local function finish(status)
     frame:UnregisterAllEvents()
     run.status=status
+    if run.mode=="mail" and run.shown==nil and G.ledgerReset then G.ledgerReset() end
     if run.mode=="post" then G.postResult(run,before) before=nil end
     run.elapsed=GetTime()-run.started
     local report=run
@@ -159,7 +160,12 @@ frame:SetScript("OnUpdate",function()
         if not ok then finish("Mailbox read unavailable") return end
         if not result then finish(err) return end
         run.shown,run.total,run.skipped,run.rows=result.shown,result.total,result.skipped,result.rows
-        run.note=G.compare(run)
+        local note,candidate=G.compare(run)
+        run.note=note
+        if G.ledgerSnapshot then
+            local message=G.ledgerSnapshot(run,candidate)
+            if message then run.note=message..(candidate and " "..note or "") end
+        end
         finish(result.shown<result.total and "Partial inbox" or
                (result.total==0 and "Empty inbox" or "Snapshot complete"))
         return
@@ -195,13 +201,22 @@ local function command(msg)
         if msg=="stop" then finish("stopped") else say("Active. /gqprobe stop") end
         return
     end
-    if msg=="last" then summary(_G[logKey] and _G[logKey][#_G[logKey]]) return end
+    if msg=="last" then
+        say("History only. Check current status before acting.")
+        summary(_G[logKey] and _G[logKey][#_G[logKey]])
+        return
+    end
     if version~="1.60.1" or interface~=16001 then say("Unverified client "..version.." / "..build) return end
     if msg=="lot" then
         say(_G[lotKey] and G.describe(_G[lotKey]) or "No tracked lot.")
         return
     end
-    if msg=="clear" then _G[lotKey]=nil say("Test link cleared. Reports retained.") return end
+    if msg=="clear" then
+        if G.ledgerReset then G.ledgerReset() end
+        _G[lotKey]=nil
+        say("Test link cleared. Reports and ledger retained.")
+        return
+    end
     if msg:match("^track") then G.arm(msg,say) return end
     if msg:match("^post") then
         local lot=_G[lotKey]
@@ -287,6 +302,7 @@ end
 
 if integrated then
     G.probe=command
+    G.probeBusy=function() return run~=nil end
     G.probeScanning=function() return run and run.mode=="scan" end
 else
     SLASH_GOBLINQUANTPROBE1="/gqprobe"

@@ -38,6 +38,7 @@ function G.compare(run)
         end
         lot.name=itemName(lot.item) or lot.name
         lot.state="buyer"
+        lot.buyerVerified=true
         return "Buyer matches declared lot. "..G.describe(lot)
     end
     if lot.state~="posted" then return "REVIEW: no single observed post." end
@@ -61,7 +62,7 @@ function G.compare(run)
     end
     local prefix=lot.verified and "" or "REVIEW: post item unverified. "
     return prefix..("Candidate #%d x%d / gross %dc / deposit %dc / implied fee %dc / net change %+dc. Verify before collection."):format(
-        lot.item,lot.n,gross,lot.deposit,fee,row.money-lot.cost-lot.deposit)
+        lot.item,lot.n,gross,lot.deposit,fee,row.money-lot.cost-lot.deposit),lot.verified and row or nil
 end
 local function owned(lot)
     local ah=C_AuctionHouse

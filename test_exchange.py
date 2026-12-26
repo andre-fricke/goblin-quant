@@ -48,18 +48,22 @@ class ExchangeTests(unittest.TestCase):
         old = target.parent/"GoblinQuantProbe"
         old.mkdir()
         (old/"Probe.lua").write_text("standalone")
+        character = self.path.parent.parent/"Realm"/"Character"/"SavedVariables"/"GoblinQuant.lua"
+        character.parent.mkdir(parents=True)
+        character.write_text('GoblinQuantLedger = {["123"]={net=-11}}')
         saved = self.path.read_bytes()
         for _ in range(2):
             x.install(target)
             toc = (target/"GoblinQuant.toc").read_text()
             self.assertIn("## Version: "+g.VERSION, toc)
-            self.assertIn("## SavedVariablesPerCharacter: GoblinQuantDiagnostics, GoblinQuantTestLot",toc)
-            for name in ("ProbeMail.lua","ProbeLot.lua","Probe.lua"):
+            self.assertIn("## SavedVariablesPerCharacter: GoblinQuantDiagnostics, GoblinQuantTestLot, GoblinQuantLedger",toc)
+            for name in ("ProbeMail.lua","ProbeLot.lua","Ledger.lua","Probe.lua"):
                 self.assertIn(name,toc.splitlines())
                 self.assertTrue((target/name).read_bytes())
             self.assertEqual((target/"References.lua").read_bytes(), watch)
             self.assertEqual((old/"Probe.lua").read_text(), "standalone")
             self.assertEqual(self.path.read_bytes(), saved)
+            self.assertEqual(character.read_text(), 'GoblinQuantLedger = {["123"]={net=-11}}')
 
     def test_partial(self):
         for bad in ("", "evil()", SCAN.replace("eu-","us-"), SCAN.replace("0010:","5500:"),

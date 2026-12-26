@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.13 · 26.12.2026
+
+- Lokales Handelsbuch je Charakter für manuell bestätigte Verkäufe eines kompletten Testloses. Anzeige mit `/gq ledger`.
+- Mehrere Verkaufsbelege, abweichende Beträge und unklare Zuordnung bleiben offen. Erneute Bestätigung derselben Auktionsnummer ändert die Bilanz nicht.
+- Keine rückwirkenden Buchungen. Nach der Synchronisierung WoW vollständig neu starten.
+
 ## v0.5.12 · 22.12.2026
 
 - Die Mac-Synchronisierung und der Dashboard-Download liefern die Diagnose im Hauptaddon aus. Einmalig WoW nach der Installation vollständig neu starten.

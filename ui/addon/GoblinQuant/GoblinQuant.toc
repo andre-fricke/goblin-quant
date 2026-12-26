@@ -3,10 +3,11 @@
 ## Notes: WoW Forever EU PvP Horde - read-only commodity price checks
 ## Version: __VERSION__
 ## SavedVariables: GoblinQuantSettings, GoblinQuantAuto, GoblinQuantScans
-## SavedVariablesPerCharacter: GoblinQuantDiagnostics, GoblinQuantTestLot
+## SavedVariablesPerCharacter: GoblinQuantDiagnostics, GoblinQuantTestLot, GoblinQuantLedger
 Check.lua
 References.lua
 GoblinQuant.lua
 ProbeLot.lua
 ProbeMail.lua
+Ledger.lua
 Probe.lua

@@ -48,6 +48,14 @@ Beim Öffnen, Zeitwechsel, nach einem Scan und nach Bestandsänderungen den Plan
 
 Sofortiges Einstellen mit dem nächsten erreichbaren Besuch vergleichen. Für jede zulässige Kombination aus Fenster, Stapel und Laufzeit den erwarteten Erlös nach AH-Gebühr, Einkauf, erwarteten Kautionsverlusten und erneuten Einstellungen berechnen. Absatzchance, Restbestand und Kapitalbindung einbeziehen. Warten nur empfehlen, wenn der erwartete Vorteil das zusätzliche Risiko rechtfertigt. Bei dünner Datenlage **CHECK AH** zum nächsten geplanten Besuch mit Hinweis auf die Unsicherheit anzeigen. Keine präzise Prognose aus einzelnen Beobachtungen ableiten.
 
+## Bestätigte Verkäufe ab 0.5.13
+
+Das Addon speichert ein eigenes Handelsbuch in den SavedVariables je Charakter. Ein aktives Testlos, ein verifizierter Kaufbeleg, eine bestätigte vollständige Auktion und genau ein passender Verkäuferbrief bilden den ersten unterstützten Fall. Die Verkäuferpost allein identifiziert keine Auktion. Der Spieler prüft die vorgeschlagene Zuordnung. Ohne Bestätigung bleibt die Bilanz unverändert.
+
+Der Index ist die beim Einstellen beobachtete Auktionsnummer. Weder der Betrag noch die Position im Briefkasten dient als Schlüssel. Der Vergleich vor und nach manueller Abholung erwartet den vollständigen Anhang als Wallet-Differenz und einen leeren Posteingang innerhalb von 180 Sekunden. Ein Reload beendet diese Prüfung. Nach Bestätigung zählt der Anhang abzüglich Kaufpreis und gezahlter Kaution. Die bereits im Anhang enthaltene Rückzahlung wird genau einmal berücksichtigt.
+
+Die Anzeige umfasst abgeschlossene, bestätigte Einzelverkäufe. Offene Posten, Teilverkäufe, Kautionsverluste bei Rückläufern und unklare Fälle sind weiterhin getrennt zu prüfen. Aus der Summe dieser Einträge lässt sich noch keine Gesamtprofitabilität ableiten. Kein Import alter Diagnosen, keine Übertragung ins Mac-Depot.
+
 ## Installation und Diagnose ab 0.5.12
 
 Nach einem bestätigten App-Update installiert die erste Synchronisierung mit dem verbundenen Forever-Ordner das Hauptaddon einschließlich Diagnose. Download und Installation verwenden dasselbe Paket. Die bestehende Watchlist bleibt beim Installieren erhalten und wird anschließend wie bisher synchronisiert. Die App verändert keine fremden Addon-Ordner.

@@ -533,6 +533,13 @@ for _,event in ipairs({"AUCTION_HOUSE_SHOW","AUCTION_HOUSE_CLOSED","COMMODITY_SE
 end
 SLASH_GOBLINQUANT1="/gq"
 SlashCmdList.GOBLINQUANT=function(msg)
+    local journal=msg:match("^ledger%s+(.*)$")
+    if journal or msg=="ledger" then
+        if not G.ledger then print("Restart WoW to load the updated addon.") return end
+        if G.probeBusy and G.probeBusy() then print("Wait for the current probe to finish.") return end
+        G.ledger(journal or "",print)
+        return
+    end
     local probe=msg:match("^probe%s+(.*)$")
     if probe or msg=="probe" then
         if not G.probe then

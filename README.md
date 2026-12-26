@@ -2,9 +2,15 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
+## Handelsbuch im Addon · 0.5.13
+
+`/gq ledger` zeigt pro Charakter die Zahl der bestätigten Verkäufe, das Nettoergebnis in Kupfer, den letzten Verkauf und das aktive Testlos. `/gq ledger show AUKTIONSNUMMER` zeigt einen früheren Eintrag. Alte Diagnoseberichte werden nicht rückwirkend gebucht.
+
+Nur für ein vollständig beobachtetes Testlos mit einzelner Verkaufspost. Nach der manuellen Abholung erneut mit `/gq probe mail` prüfen und den angezeigten Bestätigungsbefehl nur bei korrekter Zuordnung eingeben. [Ablauf und Grenzen](ui/addon/GoblinQuantProbe/README.md). Diagnose und Handelsbuch sind von der Mac-Simulation getrennt.
+
 ## Ein Addon ab 0.5.12
 
-WoW beenden. Im Mac-Menü **GQ → Check for Updates… → Install v0.5.12…** wählen. Nach dem Neustart der App die Synchronisierung mit dem bereits verbundenen Forever-Ordner abwarten. Die App installiert die Diagnose zusammen mit dem Hauptaddon. Beim ersten Wechsel WoW vollständig neu starten, damit die zusätzlichen Dateien und gespeicherten Variablen geladen werden. Im Addon-Menü genügt **GoblinQuant**. Die alte **GoblinQuant Probe** kann deaktiviert bleiben.
+WoW beenden. Im Mac-Menü **GQ → Check for Updates… → Install v0.5.13…** wählen. Nach dem Neustart der App die Synchronisierung mit dem bereits verbundenen Forever-Ordner abwarten. Die App installiert die Diagnose zusammen mit dem Hauptaddon. Beim ersten Wechsel WoW vollständig neu starten, damit die zusätzlichen Dateien und gespeicherten Variablen geladen werden. Im Addon-Menü genügt **GoblinQuant**. Die alte **GoblinQuant Probe** kann deaktiviert bleiben.
 
 Mit `/gq info` die Version prüfen und `/gq probe lot` aufrufen. Ohne neues Testlos erscheint „No tracked lot.“. Die früheren Diagnoseberichte und Testlose bleiben beim separaten Addon. Ein dort begonnenes Testlos zuerst dort abschließen.
 
@@ -37,7 +43,7 @@ Der Test ist rein lesend. „Full“ oder „Partial“ bedeutet, dass verfügba
 - **Research** enthält Besuchszeiten, Ursachenanalyse und Backtests. Die offenen Bereiche bleiben bei der automatischen Aktualisierung erhalten.
 - **Settings** steuert die Automatik für alle Depots und den manuellen Marktimport. Die festen Regeln sind zur Information sichtbar. Updates bleiben im GQ-Menü des Mac.
 
-**v0.5.12** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das optionale Addon wird nur für die Preisprüfung im Spiel benötigt. Alle Buchungen sind Simulationen.
+**v0.5.13** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das Addon ergänzt die Preisprüfung im Spiel und das lokale Handelsbuch. Alle Buchungen der Mac-Depots sind Simulationen.
 
 ## Warum hat Conservative so abgeschnitten?
 
