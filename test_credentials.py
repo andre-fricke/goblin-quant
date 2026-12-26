@@ -19,7 +19,7 @@ class CredentialsTest(unittest.TestCase):
     def test_signed_helper_and_private_pipe(self, run):
         secret = "github_pat_fixture"
         with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp) / "MacOS"
+            folder = Path(tmp).resolve() / "MacOS"
             folder.mkdir()
             binary = folder / "GoblinQuantKeychain"
             binary.touch()
