@@ -14,9 +14,9 @@ permissions:
   contents: read
 jobs:
   mac:
-    # Independent test builds also provide an arm64-capable fallback when
-    # native release runners are unavailable.
-    runs-on: ${{ inputs.native && 'macos-26' || 'macos-15-intel' }}
+    # Push and manual jobs have no workflow_call inputs. Only an explicit
+    # boolean false should request the Intel universal2 fallback.
+    runs-on: ${{ toJSON(inputs.native) == 'false' && 'macos-15-intel' || 'macos-26' }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
