@@ -4,9 +4,20 @@ on:
     branches: [main]
     paths: [VERSION]
   workflow_dispatch:
+    inputs:
+      replace_stuck_run:
+        description: Replace a stalled release only after verifying it has not started publishing
+        type: boolean
+        default: false
 permissions:
   contents: read
-concurrency: goblinquant-release
+# Allow an explicit recovery on main. Normal version increments remain serialized.
+concurrency:
+  group: goblinquant-release
+  cancel-in-progress: >-
+    ${{ github.ref == 'refs/heads/main' &&
+        (inputs.replace_stuck_run == true ||
+         (github.event_name == 'push' && startsWith(github.event.head_commit.message, '[retry-release]'))) }}
 jobs:
   configured:
     if: github.ref == 'refs/heads/main'
