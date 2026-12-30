@@ -62,11 +62,12 @@ function G.ledgerSnapshot(run,candidate)
     local money=wallet()
     if not money then return reject(lot,"wallet unavailable") end
     if pending and (not validWindow(lot) or pending.after or money~=pending.before
-            or pending.amount~=candidate.money) then
+            or pending.amount~=candidate.money or pending.refund~=candidate.fields[3]
+            or pending.fee~=candidate.fields[4]) then
         return reject(lot,"conflicting observations")
     end
     pending=pending or {lot=lot,id=key(lot),started=GetTime(),before=money,
-                        amount=candidate.money,fee=candidate.fields[4]}
+                        amount=candidate.money,refund=candidate.fields[3],fee=candidate.fields[4]}
     return "If correct, collect only this payout. Close and rescan with /gq probe mail within 3 min."
 end
 
@@ -75,8 +76,10 @@ function G.ledgerReset()
 end
 local function detail(entry,say)
     if not entry then say("No entry for this auction.") return end
-    say(("Auction %s / #%d x%d / paid %dc / gross %dc / deposit %dc / fee %dc / payout %dc / net %+dc"):format(
-        entry.id,entry.item,entry.n,entry.cost,entry.gross,entry.deposit,entry.fee,entry.payout,entry.net))
+    -- Prior versions only accepted exact deposit returns.
+    local refund=entry.refund or entry.deposit
+    say(("Auction %s / #%d x%d / paid %dc / gross %dc / deposit paid %dc, returned %dc, lost %dc / fee %dc / payout %dc / net %+dc"):format(
+        entry.id,entry.item,entry.n,entry.cost,entry.gross,entry.deposit,refund,entry.deposit-refund,entry.fee,entry.payout,entry.net))
 end
 local function show(say)
     local count,net,last=0,0,nil
@@ -104,7 +107,9 @@ function G.ledger(msg,say)
     end
     local gross=lot.unit*lot.n
     if wallet()~=pending.after or pending.after-pending.before~=pending.amount
-        or pending.amount~=gross+lot.deposit-pending.fee then
+        or not copper(pending.refund) or pending.refund>lot.spent
+        or not copper(pending.fee) or pending.fee>gross
+        or pending.amount~=gross-pending.fee+pending.refund then
         say(reject(lot,"cash discrepancy")) return
     end
     local sequence=1
@@ -113,8 +118,8 @@ function G.ledger(msg,say)
     local stamp=GetServerTime()
     if not copper(stamp) or stamp==0 then say("REVIEW: invalid server time.") return end
     local entry={id=id,sequence=sequence,item=lot.item,n=lot.n,cost=lot.cost,
-        gross=gross,deposit=lot.deposit,fee=pending.fee,payout=pending.amount,
-        net=pending.amount-lot.deposit-lot.cost,confirmed=stamp}
+        gross=gross,deposit=lot.spent,refund=pending.refund,fee=pending.fee,payout=pending.amount,
+        net=pending.amount-lot.spent-lot.cost,confirmed=stamp}
     GoblinQuantLedger=GoblinQuantLedger or {}
     GoblinQuantLedger[id]=entry
     pending=nil

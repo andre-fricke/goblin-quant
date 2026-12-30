@@ -54,6 +54,8 @@ Das Addon speichert ein eigenes Handelsbuch in den SavedVariables je Charakter. 
 
 Der Index ist die beim Einstellen beobachtete Auktionsnummer. Weder der Betrag noch die Position im Briefkasten dient als Schlüssel. Der Vergleich vor und nach manueller Abholung erwartet den vollständigen Anhang als Wallet-Differenz und einen leeren Posteingang innerhalb von 180 Sekunden. Ein Reload beendet diese Prüfung. Nach Bestätigung zählt der Anhang abzüglich Kaufpreis und gezahlter Kaution. Die bereits im Anhang enthaltene Rückzahlung wird genau einmal berücksichtigt.
 
+Ab 0.5.15 speichert das Handelsbuch die beim Einstellen abgezogene Kaution (`deposit`) und den im Beleg erstatteten Anteil (`refund`) separat. Bei älteren bestätigten Einträgen war die Gleichheit Voraussetzung. Eine Erstattung zwischen null und der gezahlten Kaution ist bei vollständig belegter Menge zulässig. Der Anhang muss exakt dem Verkaufspreis abzüglich ausgewiesener Gebühr zuzüglich Erstattung entsprechen. Netto zählt der bestätigte Goldzugang abzüglich Einkauf und ursprünglicher Kaution. Ein geänderter Beleg bei gleichbleibender Auszahlung sperrt die Zuordnung während der Abholung.
+
 Die Anzeige umfasst abgeschlossene, bestätigte Einzelverkäufe. Offene Posten, Teilverkäufe, Kautionsverluste bei Rückläufern und unklare Fälle sind weiterhin getrennt zu prüfen. Aus der Summe dieser Einträge lässt sich noch keine Gesamtprofitabilität ableiten. Kein Import alter Diagnosen, keine Übertragung ins Mac-Depot.
 
 ## Installation und Diagnose ab 0.5.12

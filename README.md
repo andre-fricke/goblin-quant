@@ -2,7 +2,9 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-## Handelsbuch im Addon · 0.5.13
+## Handelsbuch im Addon · 0.5.15
+
+Bei einer noch nicht abgeholten Zahlung aus 0.5.14 das aktive Los behalten. Mit demselben Charakter zuerst `/gq ledger` prüfen. Bei passendem Los im Status `posted` den geschlossenen Briefkasten mit `/gq probe mail` neu prüfen und innerhalb von 30 Sekunden öffnen. Nur bei eindeutigem Beleg und Abholhinweis das Geld nehmen. Briefkasten schließen, mit demselben Befehl erneut prüfen und öffnen. Bei passendem Goldzugang den angezeigten Bestätigungsbefehl innerhalb von drei Minuten nach dem ersten Scan eingeben. Keine weiteren Goldbewegungen und kein Reload in diesem Zeitfenster. Bei REVIEW anhalten. Die Prüfung gleicht bezahlte und erstattete Kaution getrennt ab.
 
 `/gq ledger` zeigt pro Charakter die Zahl der bestätigten Verkäufe, das Nettoergebnis in Kupfer, den letzten Verkauf und das aktive Testlos. `/gq ledger show AUKTIONSNUMMER` zeigt einen früheren Eintrag. Alte Diagnoseberichte werden nicht rückwirkend gebucht.
 
@@ -10,7 +12,7 @@ Nur für ein vollständig beobachtetes Testlos mit einzelner Verkaufspost. Nach 
 
 ## Ein Addon ab 0.5.12
 
-WoW beenden. Im Mac-Menü **GQ → Check for Updates… → Install v0.5.14…** wählen. Nach dem Neustart der App die Synchronisierung mit dem bereits verbundenen Forever-Ordner abwarten. Die App installiert die Diagnose zusammen mit dem Hauptaddon. Beim ersten Wechsel WoW vollständig neu starten, damit die zusätzlichen Dateien und gespeicherten Variablen geladen werden. Im Addon-Menü genügt **GoblinQuant**. Die alte **GoblinQuant Probe** kann deaktiviert bleiben.
+WoW beenden. Im Mac-Menü **GQ → Check for Updates… → Install v0.5.15…** wählen. Nach dem Neustart der App die Synchronisierung mit dem bereits verbundenen Forever-Ordner abwarten. Die App installiert die Diagnose zusammen mit dem Hauptaddon. Beim ersten Wechsel WoW vollständig neu starten, damit die zusätzlichen Dateien und gespeicherten Variablen geladen werden. Im Addon-Menü genügt **GoblinQuant**. Die alte **GoblinQuant Probe** kann deaktiviert bleiben.
 
 Mit `/gq info` die Version prüfen und `/gq probe lot` aufrufen. Ohne neues Testlos erscheint „No tracked lot.“. Die früheren Diagnoseberichte und Testlose bleiben beim separaten Addon. Ein dort begonnenes Testlos zuerst dort abschließen.
 
@@ -43,7 +45,7 @@ Der Test ist rein lesend. „Full“ oder „Partial“ bedeutet, dass verfügba
 - **Research** enthält Besuchszeiten, Ursachenanalyse und Backtests. Die offenen Bereiche bleiben bei der automatischen Aktualisierung erhalten.
 - **Settings** steuert die Automatik für alle Depots und den manuellen Marktimport. Die festen Regeln sind zur Information sichtbar. Updates bleiben im GQ-Menü des Mac.
 
-**v0.5.14** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das Addon ergänzt die Preisprüfung im Spiel und das lokale Handelsbuch. Alle Buchungen der Mac-Depots sind Simulationen.
+**v0.5.15** bietet Updates über das GQ-Menü und simuliert standardmäßig in acht getrennten Depots automatisch Käufe und Verkäufe. Der Hintergrundimport läuft unabhängig vom Browser. Das Addon ergänzt die Preisprüfung im Spiel und das lokale Handelsbuch. Alle Buchungen der Mac-Depots sind Simulationen.
 
 ## Warum hat Conservative so abgeschnitten?
 

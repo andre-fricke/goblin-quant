@@ -137,3 +137,65 @@ reload()
 G.ledger("",say)
 assert(output[#output]:find("0 confirmed"))
 log("Ledger: duplicate, conflict, reload, collection and independent auction checks passed")
+
+-- Forever 71619: one seller receipt for all six units, multiple buyers.
+-- The old comparison returned REVIEW without persisting a block on this lot.
+local fish="Raw Winter Squid"
+auction=885803219
+C_Item.GetItemNameByID=function() return fish end
+function GetInboxItem(i,slot)
+    if slot==1 then return fish,13755,nil,inbox[i].n end
+end
+C_AuctionHouse.GetOwnedAuctionInfo=function()
+    return {auctionID=auction,itemKey={itemID=13755},quantity=6}
+end
+gold=999746
+G.probe("track 13755 6 240")
+assert(read({{kind="buyer",money=0,units=1,total=240,n=6}}):find("Buyer matches"))
+G.probe("post 58 2")
+gold=gold-2
+frame:OnEvent("AUCTION_HOUSE_AUCTION_CREATED",auction)
+tick(5)
+assert(GoblinQuantTestLot.state=="posted" and GoblinQuantTestLot.spent==2)
+reload()
+local function receipt(refund,fee,payout)
+    return {kind="seller",name=fish,money=payout,total=348,n=6,dep=refund,fee=fee}
+end
+local fishSale=receipt(1,17,332)
+for _,bad in ipairs({receipt(nil,17,331),receipt(3,17,334),receipt(1,17,333),
+                     receipt(1,nil,332),receipt(1,18,332),receipt(-1,17,330)}) do
+    assert(read({bad}):find("REVIEW"))
+    assert(confirm():find("REVIEW") and not GoblinQuantLedger)
+end
+local partial=receipt(1,17,332)
+partial.n=5
+assert(read({partial}):find("REVIEW"))
+local saved={}
+for k,v in pairs(GoblinQuantTestLot) do saved[k]=v end
+assert(read({receipt(0,17,331)}):find("returned 0c, lost 2c"))
+assert(read({receipt(1,18,331)}):find("conflicting observations"))
+assert(GoblinQuantTestLot.blocked and not GoblinQuantLedger)
+-- Restore the unblocked posted state for the real, previously uncollected invoice.
+GoblinQuantTestLot=saved
+reload()
+local note=read({fishSale})
+assert(note:find("collect only") and note:find("deposit paid 2c, returned 1c, lost 1c"))
+assert(note:find("net change +90c",1,true) and not GoblinQuantLedger)
+assert(read({fishSale})==note)
+assert(confirm():find("REVIEW"))
+gold=gold+332
+assert(gold==1000076 and read({}):find("confirm 885803219"))
+confirm()
+local entry=GoblinQuantLedger["885803219"]
+assert(entry.gross==348 and entry.deposit==2 and entry.refund==1 and entry.fee==17)
+assert(entry.payout==332 and entry.net==90 and not GoblinQuantTestLot)
+reload()
+assert(confirm():find("Already recorded"))
+G.ledger("",say)
+assert(output[#output-1]:find("1 confirmed / net +90c",1,true))
+assert(output[#output]:find("deposit paid 2c, returned 1c, lost 1c"))
+first.refund=nil
+GoblinQuantLedger[first.id]=first
+G.ledger("show 778442497",say)
+assert(output[#output]:find("deposit paid 1c, returned 1c, lost 0c"))
+log("Ledger: 71619 payout 332c, refund 1c of 2c, net +90c, old entries and invalid invoices passed")

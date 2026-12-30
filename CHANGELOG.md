@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.15 · 30.12.2026
+
+- Das Handelsbuch zeigt gezahlte, erstattete und verlorene Kaution getrennt an. Bei vollständigem Verkauf darf die Erstattung geringer ausfallen. Die Gebühr muss mit dem Anhang übereinstimmen.
+- Noch offene, verifizierte Auktionen aus 0.5.14 lassen sich mit der vorhandenen Verkaufspost erneut prüfen. Keine automatische Buchung und kein Aufheben bestehender Sperren.
+- Regressionstest mit 348c Verkauf, 2c gezahlter Kaution, 1c Erstattung, 17c Gebühr und 332c Auszahlung. Bei 240c Einkauf bleiben 90c Gewinn.
+
 ## v0.5.14 · 26.12.2026
 
 - Die private Synchronisierung greift über die integrierte Komponente GoblinQuantKeychain auf den bisherigen Schlüsselbundeintrag zu. Beim Wechsel kann eine letzte Freigabe erforderlich sein.

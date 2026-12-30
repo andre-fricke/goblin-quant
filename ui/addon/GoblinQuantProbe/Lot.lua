@@ -53,16 +53,20 @@ function G.compare(run)
         return "REVIEW: seller item name missing or mismatched, or unexpected attachment."
     end
     local gross=lot.unit*lot.n
-    if f[1]~=gross or f[2]~=lot.n or f[3]~=lot.deposit or not row.money or row.money==0 then
+    -- A full sale can return less than the observed posting debit (build 71619).
+    -- The invoice independently explains the attachment, never the original debit.
+    local refund,fee=f[3],f[4]
+    if f[1]~=gross or f[2]~=lot.n or not valid(lot.deposit) or lot.spent~=lot.deposit
+        or not valid(refund) or refund>lot.deposit or not valid(row.money) or row.money==0 then
         return "REVIEW: check invoice total, quantity, deposit and attached money."
     end
-    local fee=gross+lot.deposit-row.money
-    if fee<0 or fee>gross or f[4]~=fee or lot.spent~=lot.deposit then
+    if not valid(fee) or fee>gross or row.money~=gross-fee+refund then
         return "REVIEW: cash movement or raw invoice fields disagree."
     end
     local prefix=lot.verified and "" or "REVIEW: post item unverified. "
-    return prefix..("Candidate #%d x%d / gross %dc / deposit %dc / implied fee %dc / net change %+dc. Verify before collection."):format(
-        lot.item,lot.n,gross,lot.deposit,fee,row.money-lot.cost-lot.deposit),lot.verified and row or nil
+    return prefix..("Candidate #%d x%d / gross %dc / deposit paid %dc, returned %dc, lost %dc / implied fee %dc / payout %dc / net change %+dc. Verify before collection."):format(
+        lot.item,lot.n,gross,lot.spent,refund,lot.spent-refund,fee,row.money,
+        row.money-lot.cost-lot.spent),lot.verified and row or nil
 end
 local function owned(lot)
     local ah=C_AuctionHouse

@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 26.12.2026 · Release-Stand 0.5.14. Veröffentlichung über den signierten Mac-Build. Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
+Stand 30.12.2026 · Release-Stand 0.5.15. Veröffentlichung über den signierten Mac-Build. Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
 
 ## Ziel bis 1.0
 
@@ -98,7 +98,10 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 - [x] **26.12.2026 · 0.5.13 · Offline.** Handelsbuch für manuell bestätigte Einzelverkäufe je Charakter. Zwei Verkäuferbriefe sperren das Los. Unterschiedliche Auktionen mit identischen Beträgen werden bei getrennten eindeutigen Prüfungen getrennt geführt. Doppelte Bestätigung derselben Auktionsnummer hat keine Wirkung. 166 Python-Tests, fünf Node-Tests und Lua-Prüfungen mit simulierten Builds 71427, 71542 und 71619 bestanden. Bisher kein Live-Nachweis für die neue Buchung.
 - [x] **26.12.2026 · Build 71619, Addon 0.5.13.** Handelsbuch leer, erledigtes Testlos entfernt. Kein weiteres Spielgold eingesetzt.
 - [x] **0.5.14 · Offline.** Separate Schlüsselbundkomponente, 169 Python-Tests und fünf Node-Tests bestanden. Der Mac-Build prüft den Zugriff zweier Revisionen im isolierten Schlüsselbund ohne Dialog.
-- [ ] **Vorrang · Mac.** Bei 0.5.14 erste Synchronisierung kontrollieren. Beim nächsten Update ohne Änderung an der Komponente erneute Synchronisierung ohne Dialog am Nutzergerät nachweisen.
+- [x] **29.–30.12.2026 · Live · Build 71619.** General list mit 24 Artikeln geprüft. Nach manueller Prüfung von Preisstufen und neuer Kaufgelegenheit sechs Raw Winter Squid für 240c gekauft. Abweichend vom ursprünglichen Ziel zu 58c je Stück eingestellt. Gold sank beim Einstellen von 99g 97s 46c auf 99g 97s 44c. Ein Verkäuferbrief für alle sechs bestätigt 348c brutto, 1c Erstattung, 17c Gebühr und 332c Anhang. REVIEW in 0.5.14 wegen 2c gezahlter Kaution. Die Ursache der Differenz bleibt offen.
+- [x] **0.5.15 · Offline.** Den bisherigen REVIEW-Fall mit neuem Vergleich erneut geprüft. Bei simuliertem Goldzugang von 332c genau eine Buchung über +90c, auch nach erneutem Bestätigen und Neuladen. Fehlerhafte Belege und widersprüchliche Wiederholungen geprüft.
+- [ ] **Vorrang · Live.** Dasselbe offene Los mit der vorhandenen Post prüfen. Goldzugang, manuelle Bestätigung und Fortbestand nach Reload am Client offen. Kein neuer Kauf erforderlich.
+- [ ] **Mac.** Sync mit 0.5.14 belegt. Beim Update auf 0.5.15 erneute Synchronisierung ohne Passwortdialog am Nutzergerät prüfen.
 - [ ] **Danach · Ingame prüfen.** Für den nächsten separat freigegebenen Handel die einmalige Bestätigung, erneute Eingabe und Fortbestand nach Reload prüfen. Teilverkäufe, Rückläufer und abgebrochene Käufe bleiben offen.
 - [ ] **Belege verbinden.** Bestätigte Ereignisse und manuelle Ersatzbestätigung für einen Charakter und ein Los abbilden. Testdaten isoliert halten. Bei Neustart, Teilkauf, veränderten Preisen, gemischtem Privatbestand, unbekannter Entnahme und doppelter Post keine doppelte Buchung oder Freigabe. Mengen und Gold vor und nach jedem Schritt abgleichen.
 
