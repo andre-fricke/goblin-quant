@@ -21,7 +21,7 @@ concurrency:
 jobs:
   configured:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     outputs:
       ready: ${{ steps.identity.outputs.ready }}
     steps:
@@ -38,10 +38,10 @@ jobs:
     if: needs.configured.outputs.ready == 'true'
     uses: ./.github/workflows/mac.yml
     with:
-      native: false
+      native: true
   sign:
     needs: build
-    runs-on: macos-15-intel
+    runs-on: macos-26
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -76,7 +76,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: sign
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
     permissions:
       contents: write
