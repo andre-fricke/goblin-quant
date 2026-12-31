@@ -5,6 +5,10 @@ on:
     paths: [VERSION]
   workflow_dispatch:
     inputs:
+      signed_run:
+        description: Optional failed release run ID to retry publication after successful signing
+        type: string
+        required: false
       replace_stuck_run:
         description: Replace a stalled release only after verifying it has not started publishing
         type: boolean
@@ -35,7 +39,7 @@ jobs:
           fi
   build:
     needs: configured
-    if: needs.configured.outputs.ready == 'true'
+    if: needs.configured.outputs.ready == 'true' && !inputs.signed_run
     uses: ./.github/workflows/mac.yml
     with:
       native: true
@@ -74,8 +78,60 @@ jobs:
           name: GoblinQuant-signed
           path: dist/GoblinQuant-arm64.zip
           if-no-files-found: error
+  recover:
+    if: github.ref == 'refs/heads/main' && inputs.signed_run != ''
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Verify source run, identical application tree and signed artifact digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.signed_run }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          run="$repo/actions/runs/$SOURCE_RUN"
+          gh api "$run" > run.json
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .head_repository.full_name == $repo and .head_branch == "main" and
+            (.event == "push" or .event == "workflow_dispatch") and
+            .path == ".github/workflows/release.yml" and .conclusion == "failure"
+          ' run.json
+          gh api "$run/jobs" | jq -e '
+            any(.jobs[]; .name == "sign" and .conclusion == "success") and
+            any(.jobs[]; .name == "publish" and .conclusion == "failure")'
+          app_tree() {
+            gh api "$repo/git/trees/$1?recursive=1" | jq -ec '
+              select(.truncated == false) | [.tree[] |
+                select(.type != "tree" and (.path | startswith(".github/workflows/") | not)) |
+                [.path, .mode, .sha]] | select(length > 0)'
+          }
+          app_tree "$(jq -er .head_sha run.json)" > source.json
+          app_tree "$GITHUB_SHA" > current.json
+          cmp source.json current.json
+          gh api "$run/artifacts" | jq -e '
+            [.artifacts[] | select(.name == "GoblinQuant-signed" and .expired == false)] |
+            select(length == 1) | .[0]' > artifact.json
+          digest=$(jq -er .digest artifact.json)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          gh api "$repo/actions/artifacts/$(jq -er .id artifact.json)/zip" > signed.zip
+          echo "${digest#sha256:}  signed.zip" | sha256sum --check
+          unzip -p signed.zip GoblinQuant-arm64.zip > GoblinQuant-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoblinQuant-signed
+          path: GoblinQuant-arm64.zip
+          if-no-files-found: error
   publish:
-    needs: sign
+    needs: [sign, recover]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+          ((!inputs.signed_run && needs.sign.result == 'success') ||
+           (inputs.signed_run != '' && needs.recover.result == 'success')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
     permissions:
