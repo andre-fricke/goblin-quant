@@ -128,6 +128,10 @@ local function tooltip(row)
         GameTooltip:AddLine("Average "..gold(math.floor(q.cost/q.n+0.5)).."   Highest "..gold(q.top).."   Levels "..q.count,1,1,1)
     end
     if d.solo then GameTooltip:AddLine("Max with full wallet before limits: "..d.solo.." / "..d.qty,1,1,1) end
+    if (row.track:IsShown() or row.skip) and G.preview and not G.position(d.item) then
+        local plan=G.preview(d)
+        if plan then GameTooltip:AddLine(plan,0.5,1,0.8,true) end
+    end
     GameTooltip:Show()
 end
 local rows={}
@@ -161,6 +165,8 @@ for i=1,pageSize do
     rows[i]=row
 end
 local list,page,scan={},1,nil
+local trades=action(708,578,165,"Positions")
+trades:SetScript("OnClick",function() G.togglePositions() end)
 local function render()
     local pages=math.max(1,math.ceil(#list/pageSize))
     page=math.max(1,math.min(page,pages))
@@ -173,15 +179,22 @@ local function render()
             local q=d.quote
             local name,icon=itemInfo(d.item)
             row.icon:SetTexture(icon)
+            local plan=q and mode==0 and scan and scan.done and G.preview(d)
+            local skip=plan and plan:find("^SKIP")
+            row.skip=skip
+            if plan and not skip and not G.position(d.item) then
+                row.track:Show()
+                row.cells[11]:SetWidth(38)
+            else row.track:Hide() row.cells[11]:SetWidth(104) end
             row:Show()
             row.include:SetChecked(not d.excluded)
-            local reason=d.liveOnly and d.live and "Live only" or d.why or d.error or d.state or (q and (q.n==d.qty and "Planned" or "Partial")) or "Ready"
+            local reason=skip and "Skip" or d.liveOnly and d.live and "Live only" or d.why or d.error or d.state or (q and (q.n==d.qty and "Planned" or "Partial")) or "Ready"
             local color=q and (q.n==d.qty and green or yellow) or (d.error and red or yellow)
             local tint=d.live and d.ask and (d.live>d.ask and red or green) or ""
             local values={name,d.liveOnly and "—" or (q and q.n or "—").." / "..d.qty,gold(d.ask),
                 tint..gold(d.live).."|r",gold(d.target),gold(q and q.cost),gold(q and q.profit),
                 q and q.roi and (q.roi.."%") or "—",q and q.hours and (q.hours.."h") or "—",
-                d.liveOnly and "—" or d.risk==0 and green.."Low|r" or yellow.."High|r",color..reason.."|r"}
+                d.liveOnly and "—" or d.risk==0 and green.."Low|r" or yellow.."High|r",color..(row.track:IsShown() and q and (q.n==d.qty and "Full" or "Part") or reason).."|r"}
             for j,cell in ipairs(row.cells) do cell:SetText(values[j]) end
         else
             row:Hide()
@@ -276,7 +289,20 @@ local function recalculate()
     if not settings then return end
     if automatic and list[1] and clock()>=list[1].expires then list={} scan=nil end
     local goldBudget=mode==0 and (balance() or 0) or mode*10000
+    local held={}
+    if mode==0 and G.position then
+        for _,d in ipairs(list) do
+            if G.position(d.item) then
+                held[d]=true
+                d.wasExcluded=d.excluded
+                d.excluded=true
+            end
+        end
+    end
     local a=G.allocate(list,goldBudget,settings)
+    for d in pairs(held) do
+        d.excluded,d.wasExcluded,d.why=d.wasExcluded,nil,"Tracked"
+    end
     record(goldBudget)
     for i,v in ipairs(modes) do
         budgets[i]:SetText((v==mode and green or "")..(v==0 and "Character" or v.."g").."|r")
@@ -356,6 +382,29 @@ local function valid()
         if automatic and clock()>=list[1].expires then list={} end
         reset("Check expired. Check again.") return false end
     return true
+end
+function G.tradeMarket()
+    if not market() then return false end
+    local key=location()
+    return key and (not GoblinQuantAuto or key==GoblinQuantAuto)
+end
+function G.tradeCount(n) trades:SetText("Positions ("..n..")") end
+G.tradeGold=gold
+for _,slot in ipairs(rows) do
+    local row=slot
+    local b=CreateFrame("Button",nil,row,"UIPanelButtonTemplate")
+    row.track=b
+    b:SetSize(64,24)
+    b:SetPoint("RIGHT",-2,0)
+    b:Hide()
+    b:SetText("Track")
+    b:SetScript("OnClick",function()
+        if mode~=0 or not scan or not scan.done or not valid() then return end
+        local d=row.deal
+        if d and d.quote and G.trackPosition(d,settings) then
+            reset("Tracking purchase. Buy manually at the displayed total only.")
+        end
+    end)
 end
 local function finishRow(book,err,solo)
     local d=list[scan.index]
@@ -525,7 +574,15 @@ frame:SetScript("OnUpdate",function(_,dt)
         list={}
         reset("Watchlist expired. Check again for live prices.")
     end
-    if scan and elapsed>=0.2 then elapsed=0 advance() end
+    if scan and elapsed>=0.2 then
+        elapsed=0
+        advance()
+        if scan and scan.done then
+            for _,row in ipairs(rows) do
+                if row.track:IsShown() and not G.preview(row.deal) then row.track:Hide() end
+            end
+        end
+    end
 end)
 frame:SetScript("OnHide",function() reset() confirm:SetChecked(false) edit:ClearFocus() end)
 for _,event in ipairs({"AUCTION_HOUSE_SHOW","AUCTION_HOUSE_CLOSED","COMMODITY_SEARCH_RESULTS_UPDATED","COMMODITY_SEARCH_RESULTS_ADDED","ITEM_DATA_LOAD_RESULT","PLAYER_MONEY"}) do
@@ -534,6 +591,7 @@ end
 SLASH_GOBLINQUANT1="/gq"
 SlashCmdList.GOBLINQUANT=function(msg)
     local journal=msg:match("^ledger%s+(.*)$")
+    if msg=="positions" then G.togglePositions() return end
     if journal or msg=="ledger" then
         if not G.ledger then print("Restart WoW to load the updated addon.") return end
         if G.probeBusy and G.probeBusy() then print("Wait for the current probe to finish.") return end

@@ -2,7 +2,17 @@
 
 Handelsassistent für WoW Forever · EU PvP · Horde · englischer Client
 
-## Handelsbuch im Addon · 0.5.15
+## Positions · 0.5.16 · erster Praxistest
+
+WoW ganz beenden, über die Mac-App aktualisieren und die Synchronisierung abwarten. Zuerst ohne Kauf im AH auf **Positions** klicken. Der Stand des Handelsbuchs muss mit `/gq ledger` übereinstimmen. Das Fenster lässt sich verschieben und mit `/gq positions` erneut öffnen. Keine Probe-Befehle für neue Positionen erforderlich.
+
+1. Im englischen Client am bestätigten Horde-AH mit **Character** prüfen. Nur bei einem separat freigegebenen Handel auf **Track** klicken. Menge und Gesamtpreis müssen exakt passen. Bei abweichendem Preis abbrechen. **Forget** und **Sure?** entfernen die Nachverfolgung ohne Buchung.
+2. Am Briefkasten auf **Select** beim passenden Beleg klicken. Erst nach der Abholaufforderung nur diese Ware nehmen. Briefkasten offen halten. Kein Open All, Reload oder sonstiger Goldtransfer. Abholung innerhalb von drei Minuten abschließen.
+3. Am AH den Artikel nach der Abholung neu suchen. Bei **HOLD** zum angegebenen Zeitpunkt oder beim nächsten Besuch prüfen. Bei **LIST NOW** den vollständigen Posten zum angegebenen Stückpreis für zwei Stunden vorbereiten. **Watch** anklicken, vor Ablauf manuell einstellen und vier Sekunden warten. Die tatsächliche Laufzeit prüft der Assistent nicht.
+4. Bei Eingang der Zahlung wieder **Select** klicken, ausschließlich die angezeigte Zahlung abholen und die Beträge mit der Rechnung abgleichen. Nur bei Übereinstimmung innerhalb von drei Minuten **Confirm** drücken. Das Handelsbuch zeigt den realisierten Saldo aller bestätigten Verkäufe.
+5. Bei **REVIEW** anhalten. Bis zu sechs verschiedene Artikel pro Charakter, je ein vollständiges Los. Nur eindeutige AH-Post. Private Post, Teilverkäufe, Rückläufer und gemischter Bestand können den Ablauf blockieren. Getestet mit simulierten Ereignissen. Der Nachweis im Forever-Client steht aus.
+
+## Bisheriger Einzeltest · 0.5.15
 
 Bei einer noch nicht abgeholten Zahlung aus 0.5.14 das aktive Los behalten. Mit demselben Charakter zuerst `/gq ledger` prüfen. Bei passendem Los im Status `posted` den geschlossenen Briefkasten mit `/gq probe mail` neu prüfen und innerhalb von 30 Sekunden öffnen. Nur bei eindeutigem Beleg und Abholhinweis das Geld nehmen. Briefkasten schließen, mit demselben Befehl erneut prüfen und öffnen. Bei passendem Goldzugang den angezeigten Bestätigungsbefehl innerhalb von drei Minuten nach dem ersten Scan eingeben. Keine weiteren Goldbewegungen und kein Reload in diesem Zeitfenster. Bei REVIEW anhalten. Die Prüfung gleicht bezahlte und erstattete Kaution getrennt ab.
 
@@ -12,7 +22,7 @@ Nur für ein vollständig beobachtetes Testlos mit einzelner Verkaufspost. Nach 
 
 ## Ein Addon ab 0.5.12
 
-WoW beenden. Im Mac-Menü **GQ → Check for Updates… → Install v0.5.15…** wählen. Nach dem Neustart der App die Synchronisierung mit dem bereits verbundenen Forever-Ordner abwarten. Die App installiert die Diagnose zusammen mit dem Hauptaddon. Beim ersten Wechsel WoW vollständig neu starten, damit die zusätzlichen Dateien und gespeicherten Variablen geladen werden. Im Addon-Menü genügt **GoblinQuant**. Die alte **GoblinQuant Probe** kann deaktiviert bleiben.
+WoW beenden. Im Mac-Menü **GQ → Check for Updates… → Install v0.5.16…** wählen. Nach dem Neustart der App die Synchronisierung mit dem bereits verbundenen Forever-Ordner abwarten. Die App installiert die Diagnose zusammen mit dem Hauptaddon. Beim ersten Wechsel WoW vollständig neu starten, damit die zusätzlichen Dateien und gespeicherten Variablen geladen werden. Im Addon-Menü genügt **GoblinQuant**. Die alte **GoblinQuant Probe** kann deaktiviert bleiben.
 
 Mit `/gq info` die Version prüfen und `/gq probe lot` aufrufen. Ohne neues Testlos erscheint „No tracked lot.“. Die früheren Diagnoseberichte und Testlose bleiben beim separaten Addon. Ein dort begonnenes Testlos zuerst dort abschließen.
 

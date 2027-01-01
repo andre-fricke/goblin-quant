@@ -10,6 +10,12 @@ Für die erste Version genügt eine kleine Auswahl liquider Waren. Sofort nach A
 
 **Erfolg messen.** Bestätigte abgeholte Nettoerlöse abzüglich anteiliger Einkaufskosten und verlorener Kautionen durch alle aktiven Handelsminuten teilen. Gebühren genau einmal abziehen. Zeit für Wege zum AH und Briefkasten, Scans, leere Besuche, Wiederholungen und Korrekturen einschließen. Offene Ware, gebundenes Gold, Rückläufer und Verluste getrennt ausweisen. Geschlossene Testbestände einschließlich aller Ausstiege bilanzieren, damit liegen gebliebene Ware das Urteil nicht verzerrt. Papierergebnisse getrennt halten.
 
+## Erster Assistent · 0.5.16
+
+Pro Charakter lassen sich sechs unterschiedliche Artikel mit je einem Los beobachten. Ein Klick auf Track bindet das frische Angebot mit Preis, Menge und nach Möglichkeit Entscheidungsnummer. Nur der Spieler löst Käufe, Abholungen und Einstellungen aus. Dabei zählt die gesamte bezahlte Menge. Erst eine passende Rechnung, die Veränderung des Posteingangs und der Taschen- oder Goldabgleich belegen die Abholung. Die letzte Bestätigung schreibt in das bisherige Handelsbuch. Teilmengen und unklare Zuordnungen erhalten keine automatische Gutschrift.
+
+Das erste Zeitmodell prüft nach Abholung den günstigsten fremden Preis. Ab Zielpreis soll das ganze Los sofort für zwei Stunden eingestellt werden. Darunter wird eine erneute Prüfung nach einer Stunde oder beim nächsten Besuch vorgeschlagen. Das ist eine Heuristik. Suchergebnisse gelten höchstens 30 Sekunden. Das folgende Zielbild geht über diesen Stand hinaus.
+
 ## Einstellplan in AH und Tooltip
 
 Der Spieler besucht das AH ein- bis zweimal täglich zu selbst gewählten Zeiten. Die erste Zeile jeder Empfehlung beantwortet zwei Fragen. Was soll ich jetzt tun? Wann soll ich die Ware einstellen oder erneut prüfen? Dieses Zielbild hat Vorrang vor früheren Planungen. Die folgenden Abschnitte zu 0.5.x beschreiben weiterhin den laufenden Papierhandel.

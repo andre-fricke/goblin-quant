@@ -4,6 +4,12 @@
 
 - Änderungen an VERSION auf main bauen und veröffentlichen die geprüfte App über GitHub Releases. Dashboard, HTTP-Kennung und App-Paket übernehmen die Versionsnummer aus derselben Datei.
 
+## v0.5.16 · 01.01.2027
+
+- Positionsfenster im AH und am Briefkasten für bis zu sechs verschiedene Artikel. Neue Positionen laufen über Track, Select, Watch und Confirm. Käufe, Abholungen und Einstellungen bleiben manuell.
+- Gemeinsamer Einstellhinweis für Positionsfenster und unterstützte Item-Tooltips. Die erste Regel empfiehlt sofortiges Einstellen nach frischer Preisprüfung oder eine spätere Prüfung.
+- Bestätigte Erlöse bleiben im bisherigen Handelsbuch. Unklare Mengen und Belege führen zu keiner Gutschrift. Die neue Bedienung ist bislang offline getestet.
+
 ## v0.5.15 · 30.12.2026
 
 - Das Handelsbuch zeigt gezahlte, erstattete und verlorene Kaution getrennt an. Bei vollständigem Verkauf darf die Erstattung geringer ausfallen. Die Gebühr muss mit dem Anhang übereinstimmen.

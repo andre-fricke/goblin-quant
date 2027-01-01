@@ -1,6 +1,6 @@
 # GoblinQuant · Roadmap
 
-Stand 30.12.2026 · Release-Stand 0.5.15. Veröffentlichung über den signierten Mac-Build. Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
+Stand 01.01.2027 · Release-Stand 0.5.16. Veröffentlichung über den signierten Mac-Build. Die folgenden Versionsnummern sind Planungsziele. Der Abschnitt „Entwicklungsverlauf“ dokumentiert frühere Entscheidungen und damalige Prüfstände.
 
 ## Ziel bis 1.0
 
@@ -100,8 +100,10 @@ Die Anwendung hat zwei verschiedene Entscheidungswege. Die Simulation nutzt die 
 - [x] **0.5.14 · Offline.** Separate Schlüsselbundkomponente, 169 Python-Tests und fünf Node-Tests bestanden. Der Mac-Build prüft den Zugriff zweier Revisionen im isolierten Schlüsselbund ohne Dialog.
 - [x] **29.–30.12.2026 · Live · Build 71619.** General list mit 24 Artikeln geprüft. Nach manueller Prüfung von Preisstufen und neuer Kaufgelegenheit sechs Raw Winter Squid für 240c gekauft. Abweichend vom ursprünglichen Ziel zu 58c je Stück eingestellt. Gold sank beim Einstellen von 99g 97s 46c auf 99g 97s 44c. Ein Verkäuferbrief für alle sechs bestätigt 348c brutto, 1c Erstattung, 17c Gebühr und 332c Anhang. REVIEW in 0.5.14 wegen 2c gezahlter Kaution. Die Ursache der Differenz bleibt offen.
 - [x] **0.5.15 · Offline.** Den bisherigen REVIEW-Fall mit neuem Vergleich erneut geprüft. Bei simuliertem Goldzugang von 332c genau eine Buchung über +90c, auch nach erneutem Bestätigen und Neuladen. Fehlerhafte Belege und widersprüchliche Wiederholungen geprüft.
-- [ ] **Vorrang · Live.** Dasselbe offene Los mit der vorhandenen Post prüfen. Goldzugang, manuelle Bestätigung und Fortbestand nach Reload am Client offen. Kein neuer Kauf erforderlich.
-- [ ] **Mac.** Sync mit 0.5.14 belegt. Beim Update auf 0.5.15 erneute Synchronisierung ohne Passwortdialog am Nutzergerät prüfen.
+- [x] **Live · 01.01.2027 · Forever 1.60.1.71619.** 0.5.15 hat den vollständigen Verkauf von sechs Raw Winter Squid nach manueller Auswahl und Bestätigung einmal erfasst. Einkauf 240c, gezahlte Kaution 2c, Verkauf 348c, Erstattung 1c, Gebühr 17c, Abholung 332c, Netto +90c. Zweite Anzeige unverändert. Kein Beleg für die Rentabilität der Strategie oder die automatische Verknüpfung mit der ursprünglichen Empfehlung.
+- [x] **Mac · 01.01.2027.** Update über die App auf 0.5.15 ohne erneute Passwortabfrage bestätigt.
+- [x] **0.5.16 · Offline.** Positionsfenster, Auswahl aus einem aktuellen Angebot, Zuordnung von Kaufpost, manueller Abholung, Posting und Zahlung. Zwei parallele Artikel, +90c und −11c, abgelaufene und unvollständige Preise, doppelte Belege, unterbrochene Abholung, gemischter Bestand und Tooltip mit simulierten Schnittstellen geprüft. 169 Python- und fünf Node-Tests sowie Lua-Tests einschließlich Lua 5.1. Keine neue Strategie.
+- [ ] **Als Nächstes ohne Kauf.** Nach vollständigem WoW-Neustart Handelsbuch mit Positionsfenster vergleichen. Bei leerem Bestand einen bestätigten Verkauf und +90c erwarten. Lesbarkeit, Bedienung und vorhandene Client-APIs kontrollieren. Danach erst mit separater Freigabe den Weg von Track bis Confirm prüfen. Keine doppelte Anrechnung auf den Papierhandel. Eine Woche Beobachtung bei ein bis zwei Besuchen täglich nach funktionalem Nachweis.
 - [ ] **Danach · Ingame prüfen.** Für den nächsten separat freigegebenen Handel die einmalige Bestätigung, erneute Eingabe und Fortbestand nach Reload prüfen. Teilverkäufe, Rückläufer und abgebrochene Käufe bleiben offen.
 - [ ] **Belege verbinden.** Bestätigte Ereignisse und manuelle Ersatzbestätigung für einen Charakter und ein Los abbilden. Testdaten isoliert halten. Bei Neustart, Teilkauf, veränderten Preisen, gemischtem Privatbestand, unbekannter Entnahme und doppelter Post keine doppelte Buchung oder Freigabe. Mengen und Gold vor und nach jedem Schritt abgleichen.
 

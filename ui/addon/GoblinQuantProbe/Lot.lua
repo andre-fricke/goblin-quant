@@ -23,8 +23,8 @@ end
 function G.describe(lot)
     return ("#%d x%d / paid %dc / %s"):format(lot.item,lot.n,lot.cost,lot.state)
 end
-function G.compare(run)
-    local lot=_G[lotKey]
+function G.compare(run,position)
+    local lot=position or _G[lotKey]
     if not lot then return end
     if run.total==0 then return "No evidence. Lot unchanged." end
     if run.total~=1 or run.shown~=1 or #run.rows~=1 then

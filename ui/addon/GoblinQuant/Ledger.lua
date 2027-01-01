@@ -94,6 +94,33 @@ local function show(say)
     if lot then say(G.describe(lot)..(lot.blocked and " / REVIEW: "..lot.blocked or "")) end
     if validWindow(lot) and pending.after then say("Verify, then /gq ledger confirm "..pending.id) end
 end
+local function commit(lot,receipt,say)
+    local id=key(lot)
+    if not eligible(lot) or entries()[id] or receipt.id~=id then return false end
+    local gross=lot.unit*lot.n
+    if wallet()~=receipt.after or receipt.after-receipt.before~=receipt.amount
+        or not copper(receipt.refund) or receipt.refund>lot.spent
+        or not copper(receipt.fee) or receipt.fee>gross
+        or receipt.amount~=gross-receipt.fee+receipt.refund then
+        say("REVIEW: cash discrepancy") return false
+    end
+    local sequence=1
+    for _ in pairs(entries()) do sequence=sequence+1 end
+    if type(GetServerTime)~="function" then say("REVIEW: missing server clock.") return end
+    local stamp=GetServerTime()
+    if not copper(stamp) or stamp==0 then say("REVIEW: invalid server time.") return end
+    local entry={id=id,sequence=sequence,item=lot.item,n=lot.n,cost=lot.cost,
+        gross=gross,deposit=lot.spent,refund=receipt.refund,fee=receipt.fee,payout=receipt.amount,
+        net=receipt.amount-lot.spent-lot.cost,confirmed=stamp}
+    GoblinQuantLedger=GoblinQuantLedger or {}
+    GoblinQuantLedger[id]=entry
+    return true
+end
+function G.commitPosition(lot,receipt)
+    if GoblinQuantTestLot or not lot or not receipt or receipt.lot~=lot
+        or GetTime()<receipt.started or GetTime()-receipt.started>180 then return end
+    return commit(lot,receipt,print)
+end
 function G.ledger(msg,say)
     if msg=="" then show(say) return end
     local lookup=msg:match("^show (%d+)$")
@@ -105,23 +132,7 @@ function G.ledger(msg,say)
     if not eligible(lot) or not validWindow(lot) or pending.id~=id or not pending.after then
         say("REVIEW: no verified collection for this auction.") return
     end
-    local gross=lot.unit*lot.n
-    if wallet()~=pending.after or pending.after-pending.before~=pending.amount
-        or not copper(pending.refund) or pending.refund>lot.spent
-        or not copper(pending.fee) or pending.fee>gross
-        or pending.amount~=gross-pending.fee+pending.refund then
-        say(reject(lot,"cash discrepancy")) return
-    end
-    local sequence=1
-    for _ in pairs(entries()) do sequence=sequence+1 end
-    if type(GetServerTime)~="function" then say("REVIEW: missing server clock.") return end
-    local stamp=GetServerTime()
-    if not copper(stamp) or stamp==0 then say("REVIEW: invalid server time.") return end
-    local entry={id=id,sequence=sequence,item=lot.item,n=lot.n,cost=lot.cost,
-        gross=gross,deposit=lot.spent,refund=pending.refund,fee=pending.fee,payout=pending.amount,
-        net=pending.amount-lot.spent-lot.cost,confirmed=stamp}
-    GoblinQuantLedger=GoblinQuantLedger or {}
-    GoblinQuantLedger[id]=entry
+    if not commit(lot,pending,say) then reject(lot,"cash discrepancy") return end
     pending=nil
     GoblinQuantTestLot=nil
     show(say)

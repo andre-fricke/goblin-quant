@@ -387,3 +387,4 @@ print("Adaptive V3 manual, automatic, owner exclusions and expired reference pas
 # Exercise collection and reload in a fresh VM with the Forever event fixture.
 from pathlib import Path
 LuaRuntime().execute(Path(__file__).with_name("verify_ledger.lua").read_text())
+LuaRuntime().execute(Path(__file__).with_name("verify_positions.lua").read_text())

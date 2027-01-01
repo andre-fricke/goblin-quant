@@ -57,7 +57,7 @@ class ExchangeTests(unittest.TestCase):
             toc = (target/"GoblinQuant.toc").read_text()
             self.assertIn("## Version: "+g.VERSION, toc)
             self.assertIn("## SavedVariablesPerCharacter: GoblinQuantDiagnostics, GoblinQuantTestLot, GoblinQuantLedger",toc)
-            for name in ("ProbeMail.lua","ProbeLot.lua","Ledger.lua","Probe.lua"):
+            for name in ("ProbeMail.lua","ProbeLot.lua","Ledger.lua","Positions.lua","Probe.lua"):
                 self.assertIn(name,toc.splitlines())
                 self.assertTrue((target/name).read_bytes())
             self.assertEqual((target/"References.lua").read_bytes(), watch)

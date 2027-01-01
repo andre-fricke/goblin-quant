@@ -9,7 +9,7 @@ local function matches(template,subject)
     return left and #left+#right>0 and #subject>#left+#right and
         subject:sub(1,#left)==left and (#right==0 or subject:sub(-#right)==right)
 end
-local function inspect(index)
+local function inspect(index,resolve)
     local _,_,_,subject,money,cod,_,count,_,_,_,reply,gm=GetInboxHeaderInfo(index)
     if gm or reply or amount(cod)~=0 or type(subject)~="string" then return end
     local kind,invoiceItem,_,a,b,c,d,e=GetInboxInvoiceInfo(index)
@@ -22,7 +22,10 @@ local function inspect(index)
     end
     local row={kind=kind,money=amount(money),items={}}
     if invoice then
-        if kind=="seller" then row.nameMatch=G.invoiceMatches(invoiceItem) end
+        if kind=="seller" then
+            row.nameMatch=G.invoiceMatches(invoiceItem)
+            if resolve then row.position=resolve(invoiceItem) end
+        end
         -- Observe positions only. Do not assign financial meanings by guesswork.
         row.fields={amount(a),amount(b),amount(c),amount(d),amount(e)}
     end
@@ -39,14 +42,14 @@ local function inspect(index)
     end
     return row
 end
-function G.mailRead()
+function G.mailRead(resolve)
     local shown,total=GetInboxNumItems()
     if not amount(shown) or not amount(total) or shown>100 or shown>total then
         return nil,"Counts unavailable"
     end
     local report={shown=shown,total=total,rows={},skipped=0}
     for i=1,shown do
-        local row=inspect(i)
+        local row=inspect(i,resolve)
         if row then table.insert(report.rows,row) else report.skipped=report.skipped+1 end
     end
     local check,all=GetInboxNumItems()
